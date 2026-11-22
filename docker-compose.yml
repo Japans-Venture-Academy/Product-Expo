@@ -1,0 +1,21 @@
+# Local development: runs the Next.js dev server in a container.
+# The Supabase stack runs separately via `supabase start` (Supabase CLI).
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      # Poll for file changes: macOS file events don't reliably reach Linux containers.
+      WATCHPACK_POLLING: "true"
+    volumes:
+      # Bind-mount the source so edits on the Mac show up in the container.
+      - .:/app
+      # Anonymous volumes keep the container's own node_modules (Linux binaries
+      # from `npm ci`) and .next build cache from being hidden by the bind mount.
+      - /app/node_modules
+      - /app/.next
+    extra_hosts:
+      # Makes host.docker.internal (the Mac, where Supabase listens) resolve on
+      # Linux too; Docker Desktop already provides it on macOS.
+      - "host.docker.internal:host-gateway"
