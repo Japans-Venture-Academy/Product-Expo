@@ -1,0 +1,44 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+
+// A tiny localStorage store React components can subscribe to. Every access is
+// wrapped in try/catch: storage can throw in private mode or in-app browsers.
+
+const listeners = new Set<() => void>();
+
+export function readStored(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function writeStored(key: string, value: string | null): void {
+  try {
+    if (value === null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, value);
+  } catch {
+    // Storage unavailable: the value just isn't remembered.
+  }
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  window.addEventListener("storage", listener);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener("storage", listener);
+  };
+}
+
+// undefined while rendering on the server / before hydration; then the value.
+export function useStoredValue(key: string | null): string | null | undefined {
+  return useSyncExternalStore(
+    subscribe,
+    () => (key ? readStored(key) : null),
+    () => undefined,
+  );
+}
