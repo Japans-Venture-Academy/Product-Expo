@@ -42,3 +42,8 @@ export function useStoredValue(key: string | null): string | null | undefined {
     () => undefined,
   );
 }
+
+// Set once this phone has saved investments in the current event (epoch), so
+// the bottom nav can stop pulsing the Invest tab for them. A reset starts a
+// new epoch, which brings the dot back.
+export const investedKey = (epoch: string) => `jva:invested:${epoch}`;

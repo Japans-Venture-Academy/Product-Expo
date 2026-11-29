@@ -98,29 +98,29 @@ test("the whole event, end to end", async ({ browser }) => {
     await expect(host.getByRole("list", { name: "Questions" })).toContainText("Aurora Labs · Aiko");
   });
 
-  await test.step("investing: self-invest impossible, over budget rejected, demand bars update", async () => {
+  await test.step("investing: self-invest impossible, sliders stop at the budget, demand bars update", async () => {
     await adminToggle(host, "Open investing", "Close investing");
 
     await kenji.goto("/invest");
     await expect(kenji.getByText("You can't invest in your own startup.")).toBeVisible(LIVE);
-    await expect(kenji.getByRole("spinbutton", { name: "Aurora Labs" })).toHaveCount(0);
+    await expect(kenji.getByRole("slider", { name: "Aurora Labs" })).toHaveCount(0);
 
     await aiko.goto("/invest");
-    await aiko.getByRole("spinbutton", { name: "Kumo Pay" }).fill("600000");
-    await aiko.getByRole("spinbutton", { name: "Midori Grid" }).fill("600000");
-    await expect(aiko.getByText("¥200,000 over budget")).toBeVisible();
-    await aiko.getByRole("button", { name: "Save investments" }).click();
-    // (Next.js also renders an empty role="alert" route announcer, so filter.)
-    await expect(aiko.getByRole("alert").filter({ hasText: "That's more than your budget." })).toBeVisible();
-    await shot(aiko, "03-over-budget");
+    await aiko.getByRole("slider", { name: "Kumo Pay" }).fill("600000");
+    await expect(aiko.getByTestId("budget-left")).toHaveText("¥400,000");
+    // Asking for ¥600,000 more only gets what's left: the total can't pass the budget.
+    // (The server rejects over-budget totals too; see the db tests.)
+    await aiko.getByRole("slider", { name: "Midori Grid" }).fill("600000");
+    await expect(aiko.getByRole("slider", { name: "Midori Grid" })).toHaveValue("400000");
+    await expect(aiko.getByTestId("budget-left")).toHaveText("¥0");
+    await shot(aiko, "03-full-tank");
 
-    await aiko.getByRole("spinbutton", { name: "Midori Grid" }).fill("400000");
     await aiko.getByRole("button", { name: "Save investments" }).click();
     await expect(aiko.getByText(/Investments saved/)).toBeVisible();
 
     // Kenji's phone picks up Aiko's investment from the totals view.
     await expect(kenji.getByTestId("demand-kumo")).toHaveText("¥600,000 raised · 1 investor", DEMAND);
-    await kenji.getByRole("spinbutton", { name: "Kumo Pay" }).fill("250000");
+    await kenji.getByRole("slider", { name: "Kumo Pay" }).fill("250000");
     await kenji.getByRole("button", { name: "Save investments" }).click();
     await expect(kenji.getByText(/Investments saved/)).toBeVisible();
     await expect(aiko.getByTestId("demand-kumo")).toHaveText("¥850,000 raised · 2 investors", DEMAND);

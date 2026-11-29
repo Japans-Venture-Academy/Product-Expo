@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { adminLogin } from "@/actions/admin";
-import { buttonClass, Card, inputClass, Notice, Page } from "@/components/ui";
+import { buttonClass, Card, inputClass, labelClass, Notice, Page } from "@/components/ui";
 
 export function AdminLogin() {
   const router = useRouter();
@@ -27,10 +27,10 @@ export function AdminLogin() {
   }
 
   return (
-    <Page title="Admin">
+    <Page title="Admin" eyebrow="Product Expo · control room">
       <Card>
         <form onSubmit={onSubmit}>
-          <label htmlFor="admin-password" className="block text-sm font-medium">
+          <label htmlFor="admin-password" className={labelClass}>
             Admin password
           </label>
           <input

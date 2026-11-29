@@ -16,7 +16,7 @@ import {
   type AdminOverview,
   type PhaseFlag,
 } from "@/actions/admin";
-import { Card, inputClass, Loading, Notice, Page, secondaryButtonClass } from "@/components/ui";
+import { Card, faintClass, inputClass, labelClass, Loading, mutedClass, Notice, Page, secondaryButtonClass } from "@/components/ui";
 import { STARTUPS } from "@/content/startups";
 import { groupColor } from "@/lib/grouping";
 import type { ActionResult } from "@/lib/types";
@@ -74,24 +74,24 @@ export function AdminPanel() {
   for (const a of attendees) if (a.groupIndex !== null) groupSizes.set(a.groupIndex, (groupSizes.get(a.groupIndex) ?? 0) + 1);
 
   return (
-    <Page title="Admin">
+    <Page title="Admin" eyebrow="Product Expo · control room">
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
 
       <Card>
-        <p className="text-sm text-gray-600">
+        <p className="text-sm tabular-nums text-white/75">
           {attendees.length} registered · {overview.guessers} guessed · {overview.investors} invested
         </p>
       </Card>
 
       <Card>
-        <h2 className="mb-3 font-semibold">Phases</h2>
+        <h2 className="mb-3 text-lg font-bold">Phases</h2>
         <ul className="space-y-2">
           {PHASES.map(({ flag, on, off, oneWay }) => {
             const value = state[flag];
             return (
               <li key={flag} className="flex items-center justify-between gap-2">
-                <span className="text-sm">
-                  <span className={`mr-2 inline-block h-2 w-2 rounded-full ${value ? "bg-green-500" : "bg-gray-300"}`} />
+                <span className="flex items-center text-sm capitalize">
+                  <span className={`mr-2.5 inline-block h-2 w-2 rounded-full ${value ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" : "bg-white/20"}`} />
                   {flag.replace("_", " ")}
                 </span>
                 <button
@@ -109,7 +109,7 @@ export function AdminPanel() {
       </Card>
 
       <Card>
-        <h2 className="mb-2 font-semibold">Current pitch: {startupName(state.current_pitch)}</h2>
+        <h2 className="mb-3 text-lg font-bold">Current pitch: {startupName(state.current_pitch)}</h2>
         <div className="flex gap-2">
           <label htmlFor="pitch" className="sr-only">
             Current pitch
@@ -129,13 +129,13 @@ export function AdminPanel() {
       </Card>
 
       <Card>
-        <h2 className="mb-2 font-semibold">Announcement</h2>
+        <h2 className="mb-3 text-lg font-bold">Announcement</h2>
         <label htmlFor="announcement" className="sr-only">
           Announcement
         </label>
         <textarea id="announcement" className={`${inputClass} h-20`} maxLength={280} value={announcement} onChange={(e) => setAnnouncement(e.target.value)} />
-        <div className="mt-2 flex items-center justify-between">
-          <span className="text-xs text-gray-500">
+        <div className="mt-2 flex items-center justify-between gap-3">
+          <span className={`text-xs ${faintClass}`}>
             Last (#{state.announcement_seq}): {state.announcement ?? "—"}
           </span>
           <button
@@ -150,8 +150,8 @@ export function AdminPanel() {
       </Card>
 
       <Card>
-        <h2 className="mb-2 font-semibold">Groups</h2>
-        <p className="mb-2 text-sm text-gray-600">
+        <h2 className="mb-2 text-lg font-bold">Groups</h2>
+        <p className={`mb-3 text-sm ${mutedClass}`}>
           {groupSizes.size === 0
             ? "Not formed yet."
             : [...groupSizes].sort(([a], [b]) => a - b).map(([g, n]) => `${groupColor(g).name}: ${n}`).join(" · ")}
@@ -167,12 +167,12 @@ export function AdminPanel() {
       </Card>
 
       <Card>
-        <h2 className="mb-2 font-semibold">Questions ({questions.length})</h2>
-        <ul className="divide-y divide-gray-100" aria-label="Questions">
+        <h2 className="mb-2 text-lg font-bold">Questions ({questions.length})</h2>
+        <ul className="divide-y divide-white/[0.07]" aria-label="Questions">
           {questions.map((q) => (
-            <li key={q.id} className="flex items-start justify-between gap-2 py-2">
+            <li key={q.id} className={`flex items-start justify-between gap-2 py-2.5 ${q.starred ? "-mx-2 rounded-xl bg-amber-400/10 px-2" : ""}`}>
               <div className="text-sm">
-                <p className="text-xs text-gray-500">
+                <p className={`text-xs ${faintClass}`}>
                   {startupName(q.startupId)} · {q.author}
                 </p>
                 <p>{q.body}</p>
@@ -186,13 +186,13 @@ export function AdminPanel() {
       </Card>
 
       <Card>
-        <h2 className="mb-2 font-semibold">Attendees ({attendees.length})</h2>
-        <ul className="divide-y divide-gray-100" aria-label="Attendees">
+        <h2 className="mb-2 text-lg font-bold">Attendees ({attendees.length})</h2>
+        <ul className="divide-y divide-white/[0.07]" aria-label="Attendees">
           {attendees.map((a) => (
             <li key={a.id} className="flex items-center justify-between gap-2 py-2 text-sm">
               <div>
                 <p className="font-medium">{a.name}</p>
-                <p className="text-xs capitalize text-gray-500">
+                <p className={`text-xs capitalize ${faintClass}`}>
                   {a.role}
                   {a.organization ? ` · ${a.organization}` : ""}
                   {a.startupId ? ` · ${startupName(a.startupId)}` : ""}
@@ -217,13 +217,13 @@ export function AdminPanel() {
         </ul>
       </Card>
 
-      <Card className="border-red-200">
-        <h2 className="mb-2 font-semibold text-red-700">Reset event</h2>
-        <p className="mb-2 text-sm text-gray-600">Deletes every attendee, guess, investment and question, and closes all phases.</p>
-        <label htmlFor="reset-confirm" className="text-sm">
+      <Card className="border-jva-hi/45">
+        <h2 className="mb-2 text-lg font-bold text-jva-text">Reset event</h2>
+        <p className={`mb-3 text-sm ${mutedClass}`}>Deletes every attendee, guess, investment and question, and closes all phases.</p>
+        <label htmlFor="reset-confirm" className={labelClass}>
           Type RESET to confirm
         </label>
-        <div className="mt-1 flex gap-2">
+        <div className="mt-1.5 flex gap-2">
           <input id="reset-confirm" className={inputClass} value={resetText} onChange={(e) => setResetText(e.target.value)} />
           <button
             type="button"

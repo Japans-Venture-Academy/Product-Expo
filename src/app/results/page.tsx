@@ -4,11 +4,20 @@ import { useEffect, useState } from "react";
 
 import { getQuizResults } from "@/actions/guess";
 import { getInvestingResults, type InvestingResults } from "@/actions/invest";
-import { Card, Loading, Notice, Page } from "@/components/ui";
+import { Bar, Card, Loading, mutedClass, Notice, Page } from "@/components/ui";
 import { STARTUPS } from "@/content/startups";
 import { formatYen } from "@/lib/constants";
 import { useAttendeeQuery } from "@/lib/identity";
 import { useEventState } from "@/lib/useEventState";
+
+function SectionTitle({ children, first = false }: { children: string; first?: boolean }) {
+  return (
+    <h2 className={`mb-3 flex items-center gap-3 text-xs font-medium uppercase tracking-[0.32em] text-white/55 ${first ? "" : "mt-8"}`}>
+      {children}
+      <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-r from-jva/60 to-transparent" />
+    </h2>
+  );
+}
 
 function QuizSection({ revealed }: { revealed: boolean }) {
   // Refetch when the admin reveals the quiz.
@@ -20,41 +29,45 @@ function QuizSection({ revealed }: { revealed: boolean }) {
 
   return (
     <>
-      <Card className="text-center">
-        <p className="text-sm text-gray-600">Your quiz score</p>
-        <p className="text-4xl font-bold" data-testid="quiz-score">
-          {quiz.myScore}/{STARTUPS.length}
+      <Card className="py-6 text-center">
+        <p className="eyebrow">Your quiz score</p>
+        <p className="mt-2 text-6xl font-black tabular-nums tracking-[-0.05em]" data-testid="quiz-score">
+          <span className="grad-text">{quiz.myScore}</span>
+          <span className="text-white/35">/{STARTUPS.length}</span>
         </p>
         {quiz.myRank && (
-          <p className="mt-1 text-sm text-gray-600">
-            Rank {quiz.myRank} of {quiz.entrants}
+          <p className={`mt-2 text-sm ${mutedClass}`}>
+            Rank <span className="font-bold text-white">{quiz.myRank}</span> of {quiz.entrants}
           </p>
         )}
       </Card>
       <Card>
-        <h3 className="font-semibold">The real answers</h3>
-        <ul className="mt-2 space-y-3 text-sm">
+        <h3 className="text-lg font-bold">The real answers</h3>
+        <ul className="mt-3 space-y-3.5 text-sm">
           {STARTUPS.map((s) => {
             const correct = quiz.answers[s.id];
             const mine = quiz.myGuesses[s.id];
             return (
               <li key={s.id}>
-                <p className="font-medium">
+                <p className="font-bold">
                   {mine === correct ? "✅" : "❌"} {s.name}
                 </p>
-                <p className="text-gray-700">{s.quizOptions[correct]}</p>
+                <p className="mt-0.5 text-white/70">{s.quizOptions[correct]}</p>
               </li>
             );
           })}
         </ul>
       </Card>
       <Card>
-        <h3 className="font-semibold">Leaderboard</h3>
-        <ol className="mt-2 space-y-1 text-sm">
+        <h3 className="text-lg font-bold">Leaderboard</h3>
+        <ol className="mt-3 space-y-1 text-sm">
           {quiz.leaderboard.map((row) => (
-            <li key={row.rank} className={`flex justify-between rounded px-2 py-1 ${row.isMe ? "bg-indigo-50 font-semibold" : ""}`}>
+            <li
+              key={row.rank}
+              className={`flex justify-between rounded-xl px-3 py-2 tabular-nums ${row.isMe ? "border border-jva-hi/50 bg-jva/20 font-bold" : "text-white/80"}`}
+            >
               <span>
-                {row.rank}. {row.name}
+                <span className={row.rank <= 3 ? "text-jva-text" : "text-white/45"}>{row.rank}.</span> {row.name}
               </span>
               <span>{row.score} pts</span>
             </li>
@@ -91,30 +104,30 @@ function InvestingSection({ revealed }: { revealed: boolean }) {
   const max = Math.max(1, winner.total);
   return (
     <>
-      <Card className="bg-gradient-to-br from-amber-50 to-white text-center">
-        <p className="text-sm font-medium text-amber-700">🏆 Audience Award</p>
-        <p className="mt-1 text-3xl font-bold" data-testid="audience-award">
+      <Card live className="bg-gradient-to-b from-amber-400/[0.14] to-transparent py-7 text-center">
+        <p className="text-xs font-bold uppercase tracking-[0.3em] text-amber-300">🏆 Audience Award</p>
+        <p className="mt-3 text-4xl font-black tracking-[-0.04em] drop-shadow-[0_0_24px_rgba(255,170,60,0.35)]" data-testid="audience-award">
           {winner.name}
         </p>
-        <p className="mt-1 text-sm text-gray-600">
+        <p className={`mt-2 text-sm tabular-nums ${mutedClass}`}>
           {formatYen(winner.total)} from {winner.investorCount} investors
         </p>
       </Card>
       <Card>
-        <h3 className="font-semibold">Ranking</h3>
-        <ol className="mt-3 space-y-3">
+        <h3 className="text-lg font-bold">Ranking</h3>
+        <ol className="mt-3 space-y-3.5">
           {results.ranking.map((row, i) => (
             <li key={row.startupId}>
-              <div className="flex justify-between text-sm">
-                <span className="font-medium">
-                  {i + 1}. {row.name}
+              <div className="flex justify-between gap-2 text-sm tabular-nums">
+                <span className="font-bold">
+                  <span className={i === 0 ? "text-amber-300" : "text-white/45"}>{i + 1}.</span> {row.name}
                 </span>
-                <span>
+                <span className="text-white/70">
                   {formatYen(row.total)} · {row.investorCount}
                 </span>
               </div>
-              <div className="mt-1 h-2 overflow-hidden rounded-full bg-gray-100">
-                <div className="h-full rounded-full bg-amber-500" style={{ width: `${(row.total / max) * 100}%` }} />
+              <div className="mt-1.5">
+                <Bar percent={(row.total / max) * 100} tone={i === 0 ? "gold" : "red"} />
               </div>
             </li>
           ))}
@@ -129,9 +142,9 @@ export default function ResultsPage() {
   if (!state) return <Page title="Results"><Loading /></Page>;
   return (
     <Page title="Results">
-      <h2 className="mb-2 text-lg font-semibold">Quiz</h2>
+      <SectionTitle first>Quiz</SectionTitle>
       <QuizSection revealed={state.quiz_revealed} />
-      <h2 className="mb-2 mt-6 text-lg font-semibold">Investing</h2>
+      <SectionTitle>Investing</SectionTitle>
       <InvestingSection revealed={state.investing_revealed} />
     </Page>
   );

@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
+import { buttonClass } from "@/components/ui";
 import { useStoredValue, writeStored } from "@/lib/storage";
 import { useEventState } from "@/lib/useEventState";
 
@@ -27,17 +28,16 @@ export function AnnouncementOverlay() {
   if (state.announcement_seq <= Number(stored)) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6">
-      <div role="dialog" aria-modal="true" aria-labelledby="announcement-title" className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-        <h2 id="announcement-title" className="text-lg font-bold">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-6">
+      <div role="dialog" aria-modal="true" aria-labelledby="announcement-title" className="panel panel--live rise w-full max-w-sm bg-[#0c0a10] p-6">
+        <p className="eyebrow">
+          From the stage <span className="text-jva">·</span> live
+        </p>
+        <h2 id="announcement-title" className="mt-2 text-2xl font-black tracking-tight">
           📣 Announcement
         </h2>
-        <p className="mt-3 whitespace-pre-wrap text-gray-800">{state.announcement}</p>
-        <button
-          type="button"
-          className="mt-6 w-full rounded-xl bg-indigo-600 px-4 py-3 font-semibold text-white"
-          onClick={() => writeStored(key, String(state.announcement_seq))}
-        >
+        <p className="mt-3 whitespace-pre-wrap text-lg leading-snug text-white/85">{state.announcement}</p>
+        <button type="button" className={`${buttonClass} mt-6`} onClick={() => writeStored(key, String(state.announcement_seq))}>
           Got it
         </button>
       </div>

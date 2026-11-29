@@ -2,33 +2,91 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
 
-const LINKS = [
-  { href: "/dashboard", label: "Home" },
-  { href: "/guess", label: "Quiz" },
-  { href: "/pitch", label: "Pitch" },
-  { href: "/invest", label: "Invest" },
-  { href: "/results", label: "Results" },
-  { href: "/group", label: "Group" },
+import { investedKey, useStoredValue } from "@/lib/storage";
+import type { EventState } from "@/lib/types";
+import { useEventState } from "@/lib/useEventState";
+
+// Simple 24px line icons (stroke = currentColor) so they follow the tab colour.
+const ICONS: Record<string, ReactNode> = {
+  home: <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z" />,
+  quiz: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6" />
+      <path d="M12 17h.01" />
+    </>
+  ),
+  pitch: (
+    <>
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
+    </>
+  ),
+  invest: <path d="M4 18 9.5 12.5l3.5 3.5L20 9M14.5 9H20v5.5" />,
+  results: (
+    <>
+      <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z" />
+      <path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 3.6M17 6h2.5a2.5 2.5 0 0 1-2.6 3.6" />
+    </>
+  ),
+  group: (
+    <>
+      <circle cx="9" cy="8.5" r="3.2" />
+      <path d="M3.5 19.5a5.5 5.5 0 0 1 11 0" />
+      <path d="M15.5 5.6a3.2 3.2 0 0 1 0 6M17 14.3a5.5 5.5 0 0 1 3.5 5.2" />
+    </>
+  ),
+};
+
+// A tab shows a pulsing red dot while its phase is live, so people know
+// where to go without the host having to say it.
+// `done` = this phone already did the thing, so stop calling them there.
+const LINKS: { href: string; label: string; icon: string; live?: (s: EventState, done: { invested: boolean }) => boolean }[] = [
+  { href: "/dashboard", label: "Home", icon: "home" },
+  { href: "/guess", label: "Quiz", icon: "quiz", live: (s) => s.guessing_open },
+  { href: "/pitch", label: "Pitch", icon: "pitch", live: (s) => s.qa_open },
+  { href: "/invest", label: "Invest", icon: "invest", live: (s, done) => s.investing_open && !done.invested },
+  { href: "/results", label: "Results", icon: "results" },
+  { href: "/group", label: "Group", icon: "group" },
 ];
 
 const HIDDEN_ON = ["/", "/register", "/admin"];
 
 export function BottomNav() {
   const pathname = usePathname();
+  const { state } = useEventState();
+  const invested = useStoredValue(state ? investedKey(state.event_epoch) : null) === "1";
   if (HIDDEN_ON.includes(pathname)) return null;
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 backdrop-blur">
-      <ul className="mx-auto flex max-w-md justify-between px-2 pb-[env(safe-area-inset-bottom)]">
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.08] bg-[#08070c]/95">
+      {/* thin red line along the top edge, like the site's scrolled nav */}
+      <span aria-hidden="true" className="absolute inset-x-0 -top-px h-px bg-gradient-to-r from-transparent via-jva/70 to-transparent" />
+      <ul className="mx-auto flex max-w-md justify-between px-1 pb-[env(safe-area-inset-bottom)]">
         {LINKS.map((link) => {
           const active = pathname === link.href;
+          const live = !!(state && link.live?.(state, { invested }));
           return (
             <li key={link.href} className="flex-1">
               <Link
                 href={link.href}
                 aria-current={active ? "page" : undefined}
-                className={`block py-3 text-center text-xs font-medium ${active ? "text-indigo-600" : "text-gray-500"}`}
+                className={`relative flex flex-col items-center gap-1 pb-2.5 pt-2.5 text-[10.5px] font-medium tracking-wide transition-colors ${active ? "text-white" : "text-white/45"}`}
               >
+                {active && (
+                  <span aria-hidden="true" className="absolute -top-px left-1/2 h-[2px] w-8 -translate-x-1/2 rounded-full bg-jva-hi shadow-[0_0_12px_2px_rgba(255,40,30,0.7)]" />
+                )}
+                <span className="relative">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className={`h-[22px] w-[22px] fill-none stroke-current stroke-[1.8] [stroke-linecap:round] [stroke-linejoin:round] ${active ? "text-jva-text drop-shadow-[0_0_6px_rgba(255,60,40,0.6)]" : ""}`}
+                  >
+                    {ICONS[link.icon]}
+                  </svg>
+                  {live && <span aria-hidden="true" className="live-dot absolute -right-1.5 -top-1" />}
+                </span>
                 {link.label}
               </Link>
             </li>
