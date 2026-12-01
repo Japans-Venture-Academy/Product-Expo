@@ -13,6 +13,7 @@ export type ErrorCode =
   | "QA_CLOSED"
   | "UNAUTHORIZED"
   | "GROUPS_LOCKED"
+  | "UNKNOWN_PROFILE"
   | "SERVER_ERROR";
 
 const MESSAGES: Record<ErrorCode, string> = {
@@ -26,6 +27,7 @@ const MESSAGES: Record<ErrorCode, string> = {
   QA_CLOSED: "Questions are closed right now.",
   UNAUTHORIZED: "Admin login required.",
   GROUPS_LOCKED: "Groups are already revealed and can't be re-formed.",
+  UNKNOWN_PROFILE: "We couldn't find that person. Ask them to show their QR code again.",
   SERVER_ERROR: "Something went wrong. Please try again.",
 };
 

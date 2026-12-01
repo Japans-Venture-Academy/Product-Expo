@@ -42,8 +42,16 @@ export async function register(
     instagram?: string;
     linkedin?: string;
   },
+  // Start from a scanned QR link instead of the home page: the phone is asked
+  // to join first and comes back to that profile afterwards.
+  scannedPath?: string,
 ): Promise<void> {
-  await page.goto("/");
+  if (scannedPath) {
+    await page.goto(scannedPath);
+    await page.getByRole("link", { name: "Join the Expo" }).click();
+  } else {
+    await page.goto("/");
+  }
   await expect(page).toHaveURL(/\/register/);
 
   // Step 1: about you
@@ -67,7 +75,7 @@ export async function register(
   if (person.instagram) await page.getByLabel(/Instagram handle/).fill(person.instagram);
   if (person.linkedin) await page.getByLabel(/LinkedIn profile link/).fill(person.linkedin);
   await page.getByRole("button", { name: "Join the Expo" }).click();
-  await expect(page.getByRole("heading", { name: `Hi, ${person.name}` })).toBeVisible();
+  if (!scannedPath) await expect(page.getByRole("heading", { name: `Hi, ${person.name}` })).toBeVisible();
 }
 
 // Click an admin button and wait until the panel shows the flipped label,

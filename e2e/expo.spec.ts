@@ -153,6 +153,28 @@ test("the whole event, end to end", async ({ browser }) => {
     await shot(aiko, "06-group");
   });
 
+  await test.step("networking QR: scanning opens the person's profile and questions for them", async () => {
+    const qr = aiko.getByTestId("my-qr");
+    await expect(qr.locator("svg")).toBeVisible();
+    const path = await qr.getAttribute("data-meet-path");
+    expect(path).toMatch(/^\/meet\?code=[0-9a-f]{12}$/);
+
+    // Kenji "scans" Aiko's code (the phone camera just opens the link).
+    await kenji.goto(path!);
+    await expect(kenji.getByRole("heading", { name: /^Aiko\.?$/ })).toBeVisible();
+    await expect(kenji.getByText("You both like AI.")).toBeVisible();
+    await expect(kenji.getByRole("list", { name: "Questions for Aiko" }).getByRole("listitem")).toHaveCount(5);
+    await expect(kenji.getByRole("link", { name: /Instagram/ })).toHaveAttribute("href", "https://instagram.com/aiko.t");
+    await shot(kenji, "06b-meet");
+
+    // Someone who hasn't joined yet signs up first, then lands on Aiko's profile.
+    const newcomer = await newPhone(browser);
+    await register(newcomer, { name: "Rin", role: "student", sectors: ["Fintech"] }, path!);
+    await expect(newcomer).toHaveURL(/\/meet\?code=/);
+    await expect(newcomer.getByRole("heading", { name: /^Aiko\.?$/ })).toBeVisible();
+    await expect(newcomer.getByText("You both like Fintech.")).toBeVisible();
+  });
+
   await test.step("stale id: admin deletes Mei → her next action lands on /register (R4)", async () => {
     host.once("dialog", (dialog) => dialog.accept());
     await host.getByRole("button", { name: "Delete Mei" }).click();

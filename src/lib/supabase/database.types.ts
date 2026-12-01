@@ -34,6 +34,7 @@ export type Database = {
           intro: string | null;
           linkedin: string | null;
           looking_for: string[];
+          meet_code: string;
           name: string;
           organization: string | null;
           role: string;
@@ -52,6 +53,7 @@ export type Database = {
           intro?: string | null;
           linkedin?: string | null;
           looking_for?: string[];
+          meet_code?: string;
           name: string;
           organization?: string | null;
           role: string;
@@ -69,6 +71,7 @@ export type Database = {
           intro?: string | null;
           linkedin?: string | null;
           looking_for?: string[];
+          meet_code?: string;
           name?: string;
           organization?: string | null;
           role?: string;

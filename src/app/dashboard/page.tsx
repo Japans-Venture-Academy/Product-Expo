@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { getMe } from "@/actions/attendee";
 import { MeetYourMatch } from "@/components/MeetYourMatch";
+import { MyQrCode } from "@/components/MyQrCode";
 import { Card, linkClass, Loading, mutedClass, Notice, Page } from "@/components/ui";
 import { INTERNSHIPS } from "@/content/internships";
 import { STARTUPS } from "@/content/startups";
@@ -55,6 +56,8 @@ export default function DashboardPage() {
           ))}
         </ul>
       </Card>
+
+      <MyQrCode meetCode={me.meetCode} />
 
       <Card>
         <h2 className="text-lg font-bold">Today</h2>

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as adminActions from "@/actions/admin";
-import { getMatches, getMe, getMyGroup, registerAttendee, setShowInMatches } from "@/actions/attendee";
+import { getMatches, getMe, getMeetProfile, getMyGroup, registerAttendee, setShowInMatches } from "@/actions/attendee";
 import { getMyGuesses, getQuizResults, submitGuess } from "@/actions/guess";
 import { getInvestingResults, getMyInvestments, submitInvestments } from "@/actions/invest";
 import { askQuestion } from "@/actions/qa";
@@ -347,5 +347,94 @@ describe("meet your match", () => {
     expect(await setShowInMatches(me, "yes")).toMatchObject({ ok: false, code: "INVALID_INPUT" });
     expect(await setShowInMatches(randomUUID(), true)).toMatchObject({ ok: false, code: "UNKNOWN_ATTENDEE" });
     expect(await getMatches(randomUUID())).toMatchObject({ ok: false, code: "UNKNOWN_ATTENDEE" });
+  });
+});
+
+describe("networking QR codes (/meet)", () => {
+  async function meetCodeOf(token: string): Promise<string> {
+    const r = await getMe(token);
+    if (!r.ok) throw new Error(r.code);
+    return r.data.meetCode;
+  }
+
+  it("gives every attendee their own random 12-character code", async () => {
+    const codes = [await meetCodeOf(await register()), await meetCodeOf(await register({ name: "Ken" }))];
+    for (const c of codes) expect(c).toMatch(/^[0-9a-f]{12}$/);
+    expect(codes[0]).not.toBe(codes[1]);
+  });
+
+  it("shows the scanned person's public profile, what you share and questions for them", async () => {
+    const me = await register({ name: "Aiko", sectors: ["AI", "Fintech"], lookingFor: ["cofounder"] });
+    const ken = await register({
+      name: "Ken Sato",
+      role: "founder",
+      startupId: STARTUPS[0].id,
+      organization: "Waseda",
+      sectors: ["AI", "Climate"],
+      lookingFor: ["cofounder", "hire"],
+      intro: "Building batteries",
+      instagram: "ken.s",
+      linkedin: "",
+      email: "ken@x.io",
+    });
+
+    const r = await getMeetProfile(me, await meetCodeOf(ken));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.data).toMatchObject({
+      name: "Ken Sato",
+      role: "founder",
+      organization: "Waseda",
+      startupName: STARTUPS[0].name,
+      intro: "Building batteries",
+      sectors: ["AI", "Climate"],
+      lookingFor: ["cofounder", "hire"],
+      instagram: "ken.s",
+      linkedin: null,
+      sharedSectors: ["AI"],
+      sharedGoals: ["cofounder"],
+      isMe: false,
+    });
+    expect(r.data.questions.length).toBeGreaterThanOrEqual(3);
+    expect(r.data.questions.length).toBeLessThanOrEqual(5);
+    expect(r.data.questions[0]).toContain(STARTUPS[0].name);
+  });
+
+  it("recognises your own code", async () => {
+    const me = await register();
+    const r = await getMeetProfile(me, await meetCodeOf(me));
+    expect(r.ok && r.data).toMatchObject({ isMe: true, sharedSectors: [], sharedGoals: [] });
+  });
+
+  it("needs a registered scanner and a real code", async () => {
+    const me = await register();
+    const code = await meetCodeOf(me);
+    expect(await getMeetProfile(randomUUID(), code)).toMatchObject({ ok: false, code: "UNKNOWN_ATTENDEE" });
+    for (const bad of ["000000000000", "not-a-code", "", 42, null, `${code}'; drop table attendees;--`]) {
+      expect(await getMeetProfile(me, bad)).toMatchObject({ ok: false, code: "UNKNOWN_PROFILE" });
+    }
+    // Codes are case-insensitive and ignore stray spaces (typed or copied).
+    expect((await getMeetProfile(me, ` ${code.toUpperCase()} `)).ok).toBe(true);
+  });
+
+  it("never sends emails, ids or device tokens", async () => {
+    const me = await register();
+    const ken = await register({ name: "Ken", email: "ken.secret@x.io" });
+    const payload = JSON.stringify(await getMeetProfile(me, await meetCodeOf(ken)));
+    expect(payload).toContain("Ken");
+    for (const secret of ["ken.secret@x.io", "aiko@gmail.com", me, ken, "device_token", "email", '"id"']) {
+      expect(payload).not.toContain(secret);
+    }
+    const { data } = await admin.from("attendees").select("id");
+    for (const { id } of data ?? []) expect(payload).not.toContain(id);
+  });
+
+  it("puts your own code on the group page once groups are revealed", async () => {
+    await loginAdmin();
+    const me = await register();
+    await adminActions.formGroupsAction();
+    await setState({ groups_revealed: true });
+    const r = await getMyGroup(me);
+    expect(r.ok && r.data.revealed && r.data.myMeetCode).toBe(await meetCodeOf(me));
   });
 });

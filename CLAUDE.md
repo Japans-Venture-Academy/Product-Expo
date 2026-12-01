@@ -29,7 +29,8 @@ Attendee journey (all on their phone, opened from a QR code; no install, no acco
 5. **Invest** (`/invest`): split up to **¥1,000,000** of virtual money across startups (never your own). Live "demand bars" show the totals while investing is open.
 6. **Results** (`/results`): quiz score, rank and leaderboard; investment ranking and the **Audience Award** (the most-funded startup).
 7. **Group** (`/group`): a colored networking group (about 20 people each), members' profiles and links, and conversation starters.
-8. **Timeline** and **Team** pages; **announcements** pop up on every phone.
+8. **Networking QR** (`/meet?code=…`): every attendee gets a personal QR code at sign-up (shown on the dashboard and group page). Scanning it with the phone camera opens that person's profile, links, what you share, and 3 to 5 questions picked for them. Only registered attendees can open it.
+9. **Timeline** and **Team** pages; **announcements** pop up on every phone.
 
 The **admin** (`/admin`, password) controls everything by hand: open/close each phase, set the current pitch, send announcements, see questions, delete fake attendees, form/reveal groups, and run a guarded reset.
 
@@ -79,6 +80,7 @@ Each rule has a test. If a change makes one of these tests fail, the change is w
 | Correct answers are never sent before `quiz_revealed`; the ranking is never sent before `investing_revealed`. | `src/actions/guess.ts`, `invest.ts`, the `investment_totals` view | "results before the reveal…" |
 | Responses contain only public fields: **never** `device_token` (and no other attendee's id on attendee pages). | all actions | "payloads never contain device tokens" |
 | Social links are built from validated values: Instagram is stored as a handle (`^[A-Za-z0-9._]{1,30}$`); LinkedIn must be `https://` on `linkedin.com` or a `*.linkedin.com` subdomain. | `src/lib/validation.ts` | `validation.test.ts` |
+| QR codes carry only the public `meet_code` (12 random hex chars), never `device_token` or `id`. `/meet` needs a registered scanner and returns public fields only. | `0003_meet_codes.sql`, `getMeetProfile` in `src/actions/attendee.ts` | "networking QR codes (/meet)" tests |
 | Groups: re-forming is refused once `groups_revealed`; revealing is one-way (only a reset clears it). Late registrants are auto-placed in a least-full group. | `assign_groups`, `src/actions/admin.ts`, `src/lib/grouping.ts` | `grouping.test.ts`, action tests |
 
 ## 5. Decisions already made (ask the owner before revisiting)
@@ -99,7 +101,7 @@ Accepted limitations: two registrations racing exactly at `MAX_ATTENDEES` can ov
 
 ```
 src/content/          ← event content (startups, answers, internships, sectors, starters, timeline, team)
-src/app/              ← pages: register, dashboard, guess, pitch, invest, results, group, timeline, team, admin
+src/app/              ← pages: register, dashboard, guess, pitch, invest, results, group, meet, timeline, team, admin
 src/actions/          ← server actions (attendee, guess, invest, qa, admin): ALL rule checks
 src/lib/              ← helpers
   scoring.ts grouping.ts matching.ts validation.ts   ← pure logic, unit-tested
@@ -107,8 +109,8 @@ src/lib/              ← helpers
   identity.ts storage.ts useEventState.tsx supabase/browser.ts ← browser side (token, polling)
   supabase/database.types.ts                          ← GENERATED from the DB; don't edit by hand
   types.ts constants.ts                               ← result/error types, BUDGET, poll intervals
-src/components/       ← AnnouncementOverlay, BottomNav, ConnectionBanner, ui.tsx (Page, Card, Notice…)
-supabase/migrations/  ← database schema (0001_init.sql)
+src/components/       ← AnnouncementOverlay, BottomNav, ConnectionBanner, MeetYourMatch, MyQrCode, ui.tsx (Page, Card, Notice…)
+supabase/migrations/  ← database schema (0001_init.sql, then 0002, 0003…)
 e2e/                  ← Playwright end-to-end test (the whole event flow)
 scripts/load-test.mts ← 200 simulated phones
 ```
@@ -137,6 +139,7 @@ The db/e2e/load tests refuse to run unless Supabase is on localhost. Never weake
 - `startups.ts`: exactly 5 startups, each with `quizOptions`: one true description + 2 decoys.
 - `answers.server.ts`: the index of the true option per startup (**0 = first, 1 = second, 2 = third**). TypeScript fails if a startup is missing here.
 - `internships.ts`, `timeline.ts`, `team.ts`, `sectors.ts`, `starters.ts` (every sector needs starters; tsc enforces it).
+- `questions.ts`: questions for the `/meet` page (every sector, goal and role needs at least one; tsc enforces it). Placeholders `{startup}`, `{sector}`, `{org}` are filled in per person.
 - Then run `npm run typecheck && npm test`.
 
 **Add or change a database column/table/function**
@@ -169,6 +172,7 @@ Add a test in `src/actions/actions.db.test.ts`. Admin actions start with `if (!(
 ## 9. Gotchas (learned the hard way)
 
 - **Next.js 16.4 is newer than your training data.** Read `node_modules/next/dist/docs/` before using an unfamiliar Next API.
+- **No dynamic route segments** like `/meet/[code]`: `BottomNav` and `AnnouncementOverlay` read `usePathname()` in the root layout, which fails the build on a dynamic path. Use a query string (`/meet?code=…`) inside `<Suspense>` instead.
 - **Cache Components:** a server component that reads `cookies()`/`headers()`/search params must sit inside `<Suspense>` (see `src/app/admin/page.tsx`); `useSearchParams()` too (see `register/page.tsx`). `npm run build` catches violations.
 - **Server actions run one at a time per browser.** Never poll through an action; polling reads Supabase directly (`browserClient()`).
 - **Hidden routes stay in the page.** Cache Components keeps visited pages mounted with `display:none`. In Playwright, use `getByRole(...)` and anchored text; plain `getByText` can match the hidden page. Next also renders an empty `role="alert"` route announcer, so filter alerts by text.

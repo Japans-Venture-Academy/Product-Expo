@@ -6,6 +6,7 @@ import { STARTUPS } from "@/content/startups";
 import { ensureGroup, findAttendee, getEventState, guarded, selectAll } from "@/lib/attendee.server";
 import { groupColor } from "@/lib/grouping";
 import { pickStarters, rankMatches, recommendInternship } from "@/lib/matching";
+import { personalQuestions } from "@/lib/questions";
 import { serviceClient } from "@/lib/supabase/server";
 import { fail, ok, type ActionResult } from "@/lib/types";
 import { validateRegistration } from "@/lib/validation";
@@ -58,6 +59,9 @@ export type Me = {
   lookingFor: string[];
   showInMatches: boolean;
   internship: Internship | null;
+  // Public code behind this attendee's networking QR (/meet?code=<code>). Not a
+  // secret: it only lets other attendees view the profile.
+  meetCode: string;
 };
 
 export async function getMe(token: string): Promise<ActionResult<Me>> {
@@ -74,6 +78,7 @@ export async function getMe(token: string): Promise<ActionResult<Me>> {
       lookingFor: me.looking_for,
       showInMatches: me.show_in_matches,
       internship: recommendInternship(me.sectors, INTERNSHIPS),
+      meetCode: me.meet_code,
     });
   });
 }
@@ -92,7 +97,16 @@ export type GroupMemberView = {
 
 export type MyGroup =
   | { revealed: false }
-  | { revealed: true; groupIndex: number; colorName: string; colorHex: string; members: GroupMemberView[]; starters: string[] };
+  | {
+      revealed: true;
+      groupIndex: number;
+      colorName: string;
+      colorHex: string;
+      members: GroupMemberView[];
+      starters: string[];
+      // Your own QR code, shown on the group page for scanning each other.
+      myMeetCode: string;
+    };
 
 export async function getMyGroup(token: string): Promise<ActionResult<MyGroup>> {
   return guarded<MyGroup>(async () => {
@@ -129,6 +143,7 @@ export async function getMyGroup(token: string): Promise<ActionResult<MyGroup>> 
       colorHex: color.hex,
       members,
       starters: pickStarters(members),
+      myMeetCode: me.meet_code,
     });
   });
 }
@@ -198,5 +213,74 @@ export async function setShowInMatches(token: string, show: unknown): Promise<Ac
     const { error } = await serviceClient().from("attendees").update({ show_in_matches: show }).eq("id", me.id);
     if (error) throw error;
     return ok(null);
+  });
+}
+
+// The /meet page: what you see after scanning someone's QR code. Only
+// registered attendees can look people up (the scanner's token is checked),
+// and only public profile fields come back: never email, ids or device tokens.
+export type MeetProfile = {
+  name: string;
+  role: Role;
+  organization: string | null;
+  startupName: string | null;
+  intro: string | null;
+  sectors: string[];
+  lookingFor: string[];
+  instagram: string | null;
+  linkedin: string | null;
+  sharedSectors: string[];
+  sharedGoals: string[];
+  questions: string[];
+  isMe: boolean;
+};
+
+const MEET_CODE = /^[0-9a-f]{12}$/;
+
+export async function getMeetProfile(token: string, code: unknown): Promise<ActionResult<MeetProfile>> {
+  return guarded(async () => {
+    const me = await findAttendee(token);
+    if (!me) return fail("UNKNOWN_ATTENDEE");
+    const meetCode = typeof code === "string" ? code.trim().toLowerCase() : "";
+    if (!MEET_CODE.test(meetCode)) return fail("UNKNOWN_PROFILE");
+
+    const { data: them, error } = await serviceClient()
+      .from("attendees")
+      .select("id, name, role, organization, startup_id, intro, sectors, looking_for, instagram, linkedin, meet_code")
+      .eq("meet_code", meetCode)
+      .maybeSingle();
+    if (error) throw error;
+    if (!them) return fail("UNKNOWN_PROFILE");
+
+    const isMe = them.id === me.id;
+    const sharedSectors = isMe ? [] : them.sectors.filter((s) => me.sectors.includes(s));
+    const sharedGoals = isMe ? [] : them.looking_for.filter((g) => me.looking_for.includes(g));
+    const startupName = STARTUPS.find((s) => s.id === them.startup_id)?.name ?? null;
+    return ok({
+      name: them.name,
+      role: them.role as Role,
+      organization: them.organization,
+      startupName,
+      intro: them.intro,
+      sectors: them.sectors,
+      lookingFor: them.looking_for,
+      instagram: them.instagram,
+      linkedin: them.linkedin,
+      sharedSectors,
+      sharedGoals,
+      questions: personalQuestions(
+        {
+          seed: them.meet_code,
+          role: them.role as Role,
+          organization: them.organization,
+          startupName,
+          intro: them.intro,
+          sectors: them.sectors,
+          lookingFor: them.looking_for,
+        },
+        sharedSectors,
+      ),
+      isMe,
+    });
   });
 }

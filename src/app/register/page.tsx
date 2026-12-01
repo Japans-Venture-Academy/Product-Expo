@@ -112,9 +112,16 @@ function Progress({ step }: { step: number }) {
   );
 }
 
+// Where to go after joining. Only a scanned QR's /meet page is allowed, so the
+// link can't send people to another site.
+const NEXT_PATH = /^\/meet\?code=[0-9a-f]{12}$/;
+
 function RegisterForm() {
   const router = useRouter();
-  const stale = useSearchParams().get("reason") === "stale";
+  const searchParams = useSearchParams();
+  const stale = searchParams.get("reason") === "stale";
+  const nextParam = searchParams.get("next") ?? "";
+  const afterJoin = NEXT_PATH.test(nextParam) ? nextParam : "/dashboard";
   const token = useStoredToken();
   const inApp = useIsInAppBrowser();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -137,10 +144,11 @@ function RegisterForm() {
 
   const pitching = STARTUPS.find((s) => s.id === startupId);
 
-  // Already registered on this phone: go straight to the dashboard.
+  // Already registered on this phone: go straight on (the dashboard, or the
+  // profile whose QR they scanned).
   useEffect(() => {
-    if (token) router.replace("/dashboard");
-  }, [token, router]);
+    if (token) router.replace(afterJoin);
+  }, [token, router, afterJoin]);
 
   // On a new step, start at the top and move screen-reader focus to its title.
   const firstRender = useRef(true);
@@ -205,7 +213,7 @@ function RegisterForm() {
       });
       if (result.ok) {
         saveToken(result.data.deviceToken);
-        router.replace("/dashboard");
+        router.replace(afterJoin);
         return;
       }
       const fieldErrors = result.fieldErrors ?? {};

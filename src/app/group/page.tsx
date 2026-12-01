@@ -1,6 +1,7 @@
 "use client";
 
 import { getMyGroup } from "@/actions/attendee";
+import { MyQrCode } from "@/components/MyQrCode";
 import { Card, faintClass, linkClass, Loading, mutedClass, Notice, Page } from "@/components/ui";
 import { useAttendeeQuery } from "@/lib/identity";
 import { useEventState } from "@/lib/useEventState";
@@ -39,6 +40,12 @@ export default function GroupPage() {
           <p className="mt-1 text-sm font-medium opacity-90">sign · {group.members.length} people</p>
         </div>
       </div>
+
+      <MyQrCode
+        meetCode={group.myMeetCode}
+        title="Scan each other"
+        hint="Meet someone? Scan each other's QR codes with your phone camera to see their links and questions picked just for them."
+      />
 
       <Card>
         <h2 className="text-lg font-bold">Conversation starters</h2>

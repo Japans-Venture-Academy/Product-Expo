@@ -85,6 +85,7 @@ All event content lives in `src/content/`. You can ask Claude, for example: *"Re
 | `internships.ts` | The internship board (used for recommendations) |
 | `sectors.ts` | Interest sectors people can pick |
 | `starters.ts` | Conversation starters for groups |
+| `questions.ts` | Questions shown when someone scans a person's networking QR code (picked per person from their profile) |
 | `timeline.ts`, `team.ts` | The schedule and the organizing team |
 
 **Still needed from organizers:** the real 5 startups, each with 1 true and 2 believable fake one-liners.
