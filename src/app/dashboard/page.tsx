@@ -3,18 +3,25 @@
 import Link from "next/link";
 
 import { getMe } from "@/actions/attendee";
-import { Card, Loading, Notice, Page } from "@/components/ui";
+import { Card, linkClass, Loading, mutedClass, Notice, Page } from "@/components/ui";
 import { INTERNSHIPS } from "@/content/internships";
 import { STARTUPS } from "@/content/startups";
 import { useAttendeeQuery } from "@/lib/identity";
 import { useEventState } from "@/lib/useEventState";
 
-function StatusRow({ href, label, status }: { href: string; label: string; status: string }) {
+function StatusRow({ href, label, status, live = false }: { href: string; label: string; status: string; live?: boolean }) {
   return (
     <li>
-      <Link href={href} className="flex items-center justify-between py-3">
+      <Link href={href} className="group flex items-center justify-between gap-3 py-3.5">
         <span className="font-medium">{label}</span>
-        <span className="text-sm text-gray-500">{status} ›</span>
+        <span
+          className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-medium ${
+            live ? "border-jva-hi/60 bg-jva/20 text-white" : "border-white/10 bg-white/[0.03] text-white/55"
+          }`}
+        >
+          {live && <span className="live-dot" aria-hidden="true" />}
+          {status} <span aria-hidden="true" className="text-white/40 transition-transform group-active:translate-x-0.5">›</span>
+        </span>
       </Link>
     </li>
   );
@@ -32,53 +39,70 @@ export default function DashboardPage() {
   return (
     <Page title={`Hi, ${me.name}`}>
       <Card>
-        <p className="text-sm capitalize text-gray-600">
-          {me.role}
+        <p className="eyebrow">Your badge</p>
+        <p className="mt-2 text-sm capitalize text-white/85">
+          <span className="font-bold text-jva-text">{me.role}</span>
           {me.organization ? ` · ${me.organization}` : ""}
           {me.startupName ? ` · pitching with ${me.startupName}` : ""}
         </p>
-        <p className="mt-1 text-sm text-gray-600">Interests: {me.sectors.join(", ")}</p>
+        <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Interests">
+          {me.sectors.map((s) => (
+            <li key={s} className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-0.5 text-xs text-white/70">
+              {s}
+            </li>
+          ))}
+        </ul>
       </Card>
 
       <Card>
-        <h2 className="font-semibold">Today</h2>
-        <ul className="mt-1 divide-y divide-gray-100">
-          <StatusRow href="/guess" label="Quiz: what do they do?" status={state?.guessing_open ? "Open" : state?.quiz_revealed ? "Revealed" : "Closed"} />
-          <StatusRow href="/pitch" label="Now pitching" status={pitching?.name ?? "—"} />
-          <StatusRow href="/invest" label="Invest ¥1,000,000" status={state?.investing_open ? "Open" : state?.investing_revealed ? "Revealed" : "Closed"} />
+        <h2 className="text-lg font-bold">Today</h2>
+        <ul className="mt-1 divide-y divide-white/[0.07]">
+          <StatusRow
+            href="/guess"
+            label="Quiz: what do they do?"
+            status={state?.guessing_open ? "Open" : state?.quiz_revealed ? "Revealed" : "Closed"}
+            live={!!state?.guessing_open}
+          />
+          <StatusRow href="/pitch" label="Now pitching" status={pitching?.name ?? "—"} live={!!pitching} />
+          <StatusRow
+            href="/invest"
+            label="Invest ¥1,000,000"
+            status={state?.investing_open ? "Open" : state?.investing_revealed ? "Revealed" : "Closed"}
+            live={!!state?.investing_open}
+          />
           <StatusRow href="/results" label="Results" status={state?.quiz_revealed || state?.investing_revealed ? "Available" : "Later"} />
           <StatusRow href="/group" label="Networking group" status={state?.groups_revealed ? "Revealed" : "Later"} />
         </ul>
       </Card>
 
       <Card>
-        <h2 className="font-semibold">Internship pick for you</h2>
+        <h2 className="text-lg font-bold">Internship pick for you</h2>
         {me.internship ? (
-          <div className="mt-2 rounded-xl bg-indigo-50 p-3">
-            <p className="font-medium">
-              {me.internship.role} · {me.internship.company}
+          <div className="mt-3 rounded-2xl border border-jva-hi/30 bg-gradient-to-br from-jva/20 to-transparent p-3.5">
+            <p className="font-bold">
+              {me.internship.role} <span className="text-jva-text">·</span> {me.internship.company}
             </p>
-            <p className="mt-1 text-sm text-gray-700">{me.internship.description}</p>
+            <p className={`mt-1 text-sm ${mutedClass}`}>{me.internship.description}</p>
           </div>
         ) : (
-          <p className="mt-2 text-sm text-gray-600">No close match for your sectors. Browse the full board below.</p>
+          <p className={`mt-2 text-sm ${mutedClass}`}>No close match for your sectors. Browse the full board below.</p>
         )}
         <details className="mt-3">
-          <summary className="cursor-pointer text-sm text-indigo-600">All internships ({INTERNSHIPS.length})</summary>
-          <ul className="mt-2 space-y-2 text-sm">
+          <summary className={`cursor-pointer text-sm ${linkClass}`}>All internships ({INTERNSHIPS.length})</summary>
+          <ul className="mt-3 space-y-2 text-sm text-white/75">
             {INTERNSHIPS.map((i) => (
               <li key={i.id}>
-                <span className="font-medium">{i.company}</span> — {i.role}
+                <span className="font-medium text-white">{i.company}</span> — {i.role}
               </li>
             ))}
           </ul>
         </details>
       </Card>
 
-      <p className="text-center text-sm">
-        <Link href="/timeline" className="text-indigo-600">Timeline</Link>
-        <span className="mx-2 text-gray-400">·</span>
-        <Link href="/team" className="text-indigo-600">Organizing team</Link>
+      <p className="mt-6 text-center text-sm">
+        <Link href="/timeline" className={linkClass}>Timeline</Link>
+        <span className="mx-3 text-jva">·</span>
+        <Link href="/team" className={linkClass}>Organizing team</Link>
       </p>
     </Page>
   );

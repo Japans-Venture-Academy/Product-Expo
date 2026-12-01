@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 
 import { registerAttendee } from "@/actions/attendee";
-import { buttonClass, Card, inputClass, Notice, Page } from "@/components/ui";
+import { buttonClass, Card, errorTextClass, faintClass, inputClass, labelClass, mutedClass, Notice, Page } from "@/components/ui";
 import { SECTORS } from "@/content/sectors";
 import { ROLES, type Role } from "@/content/starters";
 import { STARTUPS } from "@/content/startups";
@@ -76,7 +76,14 @@ function RegisterForm() {
   }
 
   return (
-    <Page title="Welcome to the JVA Product Expo">
+    <Page
+      title="Welcome to the JVA Product Expo"
+      lead={
+        <>
+          Three months of building. <span className="text-jva-text">One night to launch.</span>
+        </>
+      }
+    >
       {stale && <Notice tone="error">Please register again — we couldn&apos;t find your previous registration.</Notice>}
       {inApp && (
         <Notice>
@@ -85,28 +92,28 @@ function RegisterForm() {
       )}
       <form onSubmit={onSubmit} noValidate>
         <Card>
-          <label className="block text-sm font-medium" htmlFor="name">
+          <label className={labelClass} htmlFor="name">
             Your name
           </label>
           <input id="name" className={`${inputClass} mt-1`} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="name" />
-          {errors.name && <p className="mt-1 text-sm text-red-600">{errors.name}</p>}
+          {errors.name && <p className={errorTextClass}>{errors.name}</p>}
 
-          <fieldset className="mt-4">
-            <legend className="text-sm font-medium">I am a…</legend>
+          <fieldset className="mt-5">
+            <legend className={labelClass}>I am a…</legend>
             <div className="mt-2 grid grid-cols-3 gap-2">
               {ROLES.map((r) => (
-                <label key={r} className={`rounded-lg border px-2 py-2 text-center text-sm capitalize ${role === r ? "border-indigo-600 bg-indigo-50 font-semibold" : "border-gray-300"}`}>
+                <label key={r} className={`cursor-pointer rounded-xl border px-2 py-2.5 text-center text-sm capitalize transition-colors ${role === r ? "border-jva-hi/80 bg-jva/20 font-bold text-white shadow-[0_0_18px_-6px_rgba(255,40,30,0.8)]" : "border-white/15 bg-white/[0.03] text-white/70"}`}>
                   <input type="radio" name="role" value={r} className="sr-only" checked={role === r} onChange={() => setRole(r)} />
                   {r}
                 </label>
               ))}
             </div>
-            {errors.role && <p className="mt-1 text-sm text-red-600">{errors.role}</p>}
+            {errors.role && <p className={errorTextClass}>{errors.role}</p>}
           </fieldset>
 
           {role === "founder" && (
-            <div className="mt-4">
-              <label className="block text-sm font-medium" htmlFor="startup">
+            <div className="mt-5">
+              <label className={labelClass} htmlFor="startup">
                 Are you pitching today?
               </label>
               <select id="startup" className={`${inputClass} mt-1`} value={startupId} onChange={(e) => setStartupId(e.target.value)}>
@@ -117,44 +124,44 @@ function RegisterForm() {
                   </option>
                 ))}
               </select>
-              {errors.startupId && <p className="mt-1 text-sm text-red-600">{errors.startupId}</p>}
+              {errors.startupId && <p className={errorTextClass}>{errors.startupId}</p>}
             </div>
           )}
 
-          <label className="mt-4 block text-sm font-medium" htmlFor="organization">
-            School or company <span className="font-normal text-gray-500">(optional)</span>
+          <label className={`${labelClass} mt-5`} htmlFor="organization">
+            School or company <span className={`font-normal normal-case tracking-normal ${faintClass}`}>(optional)</span>
           </label>
           <input id="organization" className={`${inputClass} mt-1`} value={organization} onChange={(e) => setOrganization(e.target.value)} maxLength={80} />
         </Card>
 
         <Card>
           <fieldset>
-            <legend className="text-sm font-medium">Sectors you&apos;re interested in</legend>
+            <legend className={labelClass}>Sectors you&apos;re interested in</legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {SECTORS.map((sector) => (
-                <label key={sector} className={`rounded-full border px-3 py-1 text-sm ${sectors.includes(sector) ? "border-indigo-600 bg-indigo-600 text-white" : "border-gray-300"}`}>
+                <label key={sector} className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-sm transition-colors ${sectors.includes(sector) ? "border-transparent bg-gradient-to-r from-orange via-jva to-ember font-medium text-white" : "border-white/15 bg-white/[0.03] text-white/70"}`}>
                   <input type="checkbox" className="sr-only" checked={sectors.includes(sector)} onChange={() => toggleSector(sector)} />
                   {sector}
                 </label>
               ))}
             </div>
-            {errors.sectors && <p className="mt-1 text-sm text-red-600">{errors.sectors}</p>}
+            {errors.sectors && <p className={errorTextClass}>{errors.sectors}</p>}
           </fieldset>
         </Card>
 
         <Card>
-          <p className="text-sm text-gray-600">Shared only with your networking group.</p>
-          <label className="mt-3 block text-sm font-medium" htmlFor="instagram">
-            Instagram handle <span className="font-normal text-gray-500">(optional)</span>
+          <p className={`text-sm ${mutedClass}`}>Shared only with your networking group.</p>
+          <label className={`${labelClass} mt-4`} htmlFor="instagram">
+            Instagram handle <span className={`font-normal normal-case tracking-normal ${faintClass}`}>(optional)</span>
           </label>
           <input id="instagram" className={`${inputClass} mt-1`} value={instagram} onChange={(e) => setInstagram(e.target.value)} placeholder="@yourhandle" autoCapitalize="none" />
-          {errors.instagram && <p className="mt-1 text-sm text-red-600">{errors.instagram}</p>}
+          {errors.instagram && <p className={errorTextClass}>{errors.instagram}</p>}
 
-          <label className="mt-4 block text-sm font-medium" htmlFor="linkedin">
-            LinkedIn profile URL <span className="font-normal text-gray-500">(optional)</span>
+          <label className={`${labelClass} mt-5`} htmlFor="linkedin">
+            LinkedIn profile URL <span className={`font-normal normal-case tracking-normal ${faintClass}`}>(optional)</span>
           </label>
           <input id="linkedin" type="url" className={`${inputClass} mt-1`} value={linkedin} onChange={(e) => setLinkedin(e.target.value)} placeholder="https://www.linkedin.com/in/…" autoCapitalize="none" />
-          {errors.linkedin && <p className="mt-1 text-sm text-red-600">{errors.linkedin}</p>}
+          {errors.linkedin && <p className={errorTextClass}>{errors.linkedin}</p>}
         </Card>
 
         {message && <Notice tone="error">{message}</Notice>}

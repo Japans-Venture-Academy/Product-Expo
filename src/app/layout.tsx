@@ -10,12 +10,14 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "JVA Product Expo",
   description: "Guess, invest and network at the JVA Product Expo",
+  icons: { icon: "/favicon.png", apple: "/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#4f46e5",
+  themeColor: "#0a0a0f",
+  colorScheme: "dark",
 };
 
 // One EventStateProvider for the whole app, so every page, the announcement
@@ -23,7 +25,19 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-gray-50 text-gray-900 antialiased">
+      <head>
+        {/* Satoshi, the JVA brand typeface (same source as the event site). */}
+        <link rel="preconnect" href="https://api.fontshare.com" crossOrigin="" />
+        <link rel="preconnect" href="https://cdn.fontshare.com" crossOrigin="" />
+        <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900,401,501&display=swap" />
+      </head>
+      <body className="min-h-screen bg-canvas font-sans text-white antialiased">
+        {/* Fixed JVA backdrop: red swirl, vignette and starfield (CSS only). */}
+        <div className="backdrop" aria-hidden="true">
+          <div className="backdrop__swirl" />
+          <div className="backdrop__vignette" />
+          <div className="backdrop__stars" />
+        </div>
         <EventStateProvider>
           <ConnectionBanner />
           {children}

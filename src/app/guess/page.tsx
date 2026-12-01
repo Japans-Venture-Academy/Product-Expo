@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { getMyGuesses, submitGuess } from "@/actions/guess";
-import { Card, Loading, Notice, Page } from "@/components/ui";
+import { Card, faintClass, linkClass, Loading, Notice, Page } from "@/components/ui";
 import { STARTUPS } from "@/content/startups";
 import { useAttendeeQuery, useResultHandler } from "@/lib/identity";
 import { useEventState } from "@/lib/useEventState";
@@ -52,29 +52,48 @@ export default function GuessPage() {
         </Notice>
       ) : state.quiz_revealed ? (
         <Notice tone="success">
-          The answers are out! <Link href="/results" className="font-semibold underline">See your score</Link>
+          The answers are out! <Link href="/results" className={linkClass}>See your score</Link>
         </Notice>
       ) : (
         <Notice>Guessing is closed right now. Wait for the host to open it.</Notice>
       )}
       {error && <Notice tone="error">{error}</Notice>}
 
-      {STARTUPS.map((startup) => (
+      {/* progress through the five startups */}
+      <div className="mb-4 flex gap-1.5" aria-hidden="true">
+        {STARTUPS.map((s) => (
+          <span
+            key={s.id}
+            className={`h-1 flex-1 rounded-full transition-colors duration-500 ${guesses[s.id] !== undefined ? "bg-gradient-to-r from-orange to-jva shadow-[0_0_8px_rgba(255,60,40,0.6)]" : "bg-white/10"}`}
+          />
+        ))}
+      </div>
+
+      {STARTUPS.map((startup, n) => (
         <Card key={startup.id}>
           <fieldset disabled={!open}>
-            <legend className="text-lg font-semibold">{startup.name}</legend>
-            <div className="mt-2 space-y-2">
+            <legend className="flex w-full items-baseline gap-2.5 text-xl font-bold tracking-tight">
+              <span aria-hidden="true" className="font-mono text-xs font-medium text-jva-text">
+                {String(n + 1).padStart(2, "0")}
+              </span>
+              {startup.name}
+            </legend>
+            <div className="mt-3 space-y-2">
               {startup.quizOptions.map((option, index) => {
                 const selected = guesses[startup.id] === index;
                 return (
                   <label
                     key={index}
-                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm ${selected ? "border-indigo-600 bg-indigo-50" : "border-gray-200"} ${open ? "" : "cursor-default opacity-70"}`}
+                    className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 text-sm leading-relaxed transition-colors ${
+                      selected
+                        ? "border-jva-hi/75 bg-jva/[0.16] text-white shadow-[0_0_22px_-10px_rgba(255,40,30,0.9)]"
+                        : "border-white/10 bg-white/[0.025] text-white/75"
+                    } ${open ? "" : "cursor-default opacity-60"}`}
                   >
                     <input
                       type="radio"
                       name={startup.id}
-                      className="mt-0.5"
+                      className="mt-1 h-4 w-4 shrink-0 accent-jva"
                       checked={selected}
                       onChange={() => choose(startup.id, index)}
                     />
@@ -83,7 +102,7 @@ export default function GuessPage() {
                 );
               })}
             </div>
-            {saving === startup.id && <p className="mt-2 text-xs text-gray-500">Saving…</p>}
+            {saving === startup.id && <p className={`mt-2 text-xs ${faintClass}`}>Saving…</p>}
           </fieldset>
         </Card>
       ))}
