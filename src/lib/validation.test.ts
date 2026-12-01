@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { instagramUrl, normalizeInstagram, normalizeLinkedIn, validateRegistration } from "@/lib/validation";
+import { instagramUrl, normalizeEmail, normalizeInstagram, normalizeLinkedIn, validateRegistration } from "@/lib/validation";
 
 describe("normalizeInstagram", () => {
   it("strips a leading @ and keeps a valid handle", () => {
@@ -22,6 +22,20 @@ describe("normalizeInstagram", () => {
   it("builds the profile link itself", () => {
     expect(instagramUrl("jva.tokyo")).toBe("https://instagram.com/jva.tokyo");
   });
+});
+
+describe("normalizeEmail", () => {
+  it("trims and lowercases a valid address, any provider", () => {
+    expect(normalizeEmail("  Aiko@Gmail.COM ")).toEqual({ ok: true, value: "aiko@gmail.com" });
+    expect(normalizeEmail("ken@jva.tokyo")).toEqual({ ok: true, value: "ken@jva.tokyo" });
+  });
+
+  it.each(["", "   ", "aiko", "aiko@", "@gmail.com", "aiko@gmail", "a b@gmail.com", `${"a".repeat(250)}@x.io`])(
+    "rejects %j",
+    (input) => {
+      expect(normalizeEmail(input).ok).toBe(false);
+    },
+  );
 });
 
 describe("normalizeLinkedIn", () => {
@@ -55,6 +69,7 @@ describe("validateRegistration", () => {
     instagram: "@aiko",
     linkedin: "",
     startupId: "",
+    email: " Aiko@Gmail.com ",
   };
 
   it("returns a normalized registration", () => {
@@ -68,8 +83,39 @@ describe("validateRegistration", () => {
         instagram: "aiko",
         linkedin: null,
         startupId: null,
+        email: "aiko@gmail.com",
+        intro: null,
+        lookingFor: [],
+        showInMatches: false,
       },
     });
+  });
+
+  it("keeps the optional profile extras", () => {
+    const result = validateRegistration({
+      ...valid,
+      intro: "  CS student,\n  building   a study app ",
+      lookingFor: ["internship", "explore", "internship"],
+      showInMatches: true,
+    });
+    expect(result.ok && result.value).toMatchObject({
+      intro: "CS student, building a study app",
+      lookingFor: ["internship", "explore"],
+      showInMatches: true,
+    });
+  });
+
+  it("only opts in to Meet your match on a real true", () => {
+    for (const showInMatches of ["true", 1, "yes", null, undefined]) {
+      const result = validateRegistration({ ...valid, showInMatches });
+      expect(result.ok && result.value.showInMatches).toBe(false);
+    }
+  });
+
+  it("rejects an unknown goal and an over-long intro", () => {
+    const result = validateRegistration({ ...valid, lookingFor: ["world domination"], intro: "x".repeat(101) });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(Object.keys(result.fieldErrors).sort()).toEqual(["intro", "lookingFor"]);
   });
 
   it("reports every bad field", () => {
@@ -79,10 +125,11 @@ describe("validateRegistration", () => {
       role: "admin",
       sectors: ["Crypto"],
       linkedin: "javascript:alert(1)",
+      email: "",
     });
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(Object.keys(result.fieldErrors).sort()).toEqual(["linkedin", "name", "role", "sectors"]);
+      expect(Object.keys(result.fieldErrors).sort()).toEqual(["email", "linkedin", "name", "role", "sectors"]);
     }
   });
 

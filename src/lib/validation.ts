@@ -1,3 +1,4 @@
+import { GOALS, type GoalId } from "@/content/goals";
 import { SECTORS, type Sector } from "@/content/sectors";
 import { ROLES, type Role } from "@/content/starters";
 import { STARTUPS, type StartupId } from "@/content/startups";
@@ -13,6 +14,10 @@ export type Registration = {
   instagram: string | null;
   linkedin: string | null;
   startupId: StartupId | null;
+  email: string;
+  intro: string | null;
+  lookingFor: GoalId[];
+  showInMatches: boolean;
 };
 
 export type FieldErrors = Partial<Record<keyof Registration, string>>;
@@ -57,6 +62,17 @@ export function normalizeLinkedIn(input: string): Result<string | null> {
   return { ok: true, value: url.toString() };
 }
 
+// Deliberately loose: one @, something on each side, a dot in the domain.
+// Anything stricter rejects real addresses; organizers can follow up on typos.
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+export function normalizeEmail(input: string): Result<string> {
+  const email = input.trim().toLowerCase();
+  if (email === "") return { ok: false, error: "Enter your email" };
+  if (email.length > 254 || !EMAIL.test(email)) return { ok: false, error: "That doesn't look like an email, e.g. aiko@gmail.com" };
+  return { ok: true, value: email };
+}
+
 function asString(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
@@ -71,7 +87,7 @@ export function validateRegistration(
   if (name.length < 1 || name.length > 60) fieldErrors.name = "Enter your name (up to 60 characters)";
 
   const role = asString(input.role) as Role;
-  if (!ROLES.includes(role)) fieldErrors.role = "Pick founder, student or investor";
+  if (!ROLES.includes(role)) fieldErrors.role = "Pick student or investor";
 
   const organization = asString(input.organization).trim();
   if (organization.length > 80) fieldErrors.organization = "Up to 80 characters";
@@ -90,8 +106,22 @@ export function validateRegistration(
   const linkedin = normalizeLinkedIn(asString(input.linkedin));
   if (!linkedin.ok) fieldErrors.linkedin = linkedin.error;
 
-  // Only founders can name the startup they pitch with; it is optional because
-  // founders of other companies attend too.
+  const email = normalizeEmail(asString(input.email));
+  if (!email.ok) fieldErrors.email = email.error;
+
+  // One line, whitespace collapsed so it can't push the card layout around.
+  const intro = asString(input.intro).replace(/\s+/g, " ").trim();
+  if (intro.length > 100) fieldErrors.intro = "Keep it to 100 characters";
+
+  const rawGoals = Array.isArray(input.lookingFor) ? input.lookingFor : [];
+  // Duplicates are dropped quietly; anything not on the list is an error.
+  const uniqueGoals = [...new Set(rawGoals)];
+  const lookingFor = uniqueGoals.filter((g): g is GoalId => GOALS.some((goal) => goal.id === g));
+  if (lookingFor.length !== uniqueGoals.length) fieldErrors.lookingFor = "Pick from the list";
+
+  // Only someone pitching names a startup, and they are stored as a founder so
+  // they can't invest in it. The form sends role "founder" when a startup is
+  // picked; everyone else is a student or investor.
   const startupInput = asString(input.startupId);
   let startupId: StartupId | null = null;
   if (startupInput !== "") {
@@ -100,7 +130,7 @@ export function validateRegistration(
     else startupId = startup.id;
   }
 
-  if (Object.keys(fieldErrors).length > 0 || !instagram.ok || !linkedin.ok) {
+  if (Object.keys(fieldErrors).length > 0 || !instagram.ok || !linkedin.ok || !email.ok) {
     return { ok: false, fieldErrors };
   }
   return {
@@ -113,6 +143,10 @@ export function validateRegistration(
       instagram: instagram.value,
       linkedin: linkedin.value,
       startupId,
+      email: email.value,
+      intro: intro || null,
+      lookingFor,
+      showInMatches: input.showInMatches === true,
     },
   };
 }

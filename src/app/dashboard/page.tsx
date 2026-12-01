@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { getMe } from "@/actions/attendee";
+import { MeetYourMatch } from "@/components/MeetYourMatch";
 import { Card, linkClass, Loading, mutedClass, Notice, Page } from "@/components/ui";
 import { INTERNSHIPS } from "@/content/internships";
 import { STARTUPS } from "@/content/startups";
@@ -45,6 +46,7 @@ export default function DashboardPage() {
           {me.organization ? ` · ${me.organization}` : ""}
           {me.startupName ? ` · pitching with ${me.startupName}` : ""}
         </p>
+        {me.intro && <p className="mt-1.5 text-sm italic text-white/80">“{me.intro}”</p>}
         <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Interests">
           {me.sectors.map((s) => (
             <li key={s} className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-0.5 text-xs text-white/70">
@@ -74,6 +76,8 @@ export default function DashboardPage() {
           <StatusRow href="/group" label="Networking group" status={state?.groups_revealed ? "Revealed" : "Later"} />
         </ul>
       </Card>
+
+      <MeetYourMatch />
 
       <Card>
         <h2 className="text-lg font-bold">Internship pick for you</h2>
