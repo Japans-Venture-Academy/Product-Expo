@@ -23,7 +23,7 @@ A **phone-only web app** for JVA's one-day Product Expo. 5 bootcamp startups pit
 
 Attendee journey (all on their phone, opened from a QR code; no install, no account):
 1. **Register:** name, role (founder/student/investor), optional organization, interest sectors, optional Instagram/LinkedIn. Founders may pick the startup they pitch with.
-2. **Dashboard:** profile, the recommended internship (most sector overlap), status of each phase.
+2. **Dashboard:** profile, the recommended internship (most sector overlap), status of each phase, and a **QR card**: a QR code that opens `/card?id=<card_id>`, a public page with the attendee's name, role, intro, Instagram and LinkedIn. Anyone can open it, registered or not.
 3. **Quiz** (`/guess`): for each startup, pick the true one-line description out of 3. 1 point per correct answer.
 4. **Pitch + Q&A** (`/pitch`): shows who is on stage; attendees send questions while Q&A is open.
 5. **Invest** (`/invest`): split up to **¥1,000,000** of virtual money across startups (never your own). Live "demand bars" show the totals while investing is open.
@@ -78,6 +78,7 @@ Each rule has a test. If a change makes one of these tests fail, the change is w
 | Investing: total ≤ ¥1,000,000; no self-investing; integers ≥ 0; the lock + re-check stays inside one transaction. | `replace_investments` + `src/actions/invest.ts` | security + action tests, `npm run load-test` |
 | Correct answers are never sent before `quiz_revealed`; the ranking is never sent before `investing_revealed`. | `src/actions/guess.ts`, `invest.ts`, the `investment_totals` view | "results before the reveal…" |
 | Responses contain only public fields: **never** `device_token` (and no other attendee's id on attendee pages). | all actions | "payloads never contain device tokens" |
+| QR cards: `card_id` is a separate random id, never the device token or row id. The card page shows only public fields (no email, ids or tokens). | `0003_contact_cards.sql`, `getCard` in `src/actions/attendee.ts` | "QR contact cards" tests |
 | Social links are built from validated values: Instagram is stored as a handle (`^[A-Za-z0-9._]{1,30}$`); LinkedIn must be `https://` on `linkedin.com` or a `*.linkedin.com` subdomain. | `src/lib/validation.ts` | `validation.test.ts` |
 | Groups: re-forming is refused once `groups_revealed`; revealing is one-way (only a reset clears it). Late registrants are auto-placed in a least-full group. | `assign_groups`, `src/actions/admin.ts`, `src/lib/grouping.ts` | `grouping.test.ts`, action tests |
 

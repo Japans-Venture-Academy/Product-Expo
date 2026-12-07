@@ -32,6 +32,23 @@ test("the whole event, end to end", async ({ browser }) => {
     await register(kenji, { name: "Kenji", role: "founder", startup: "Aurora Labs", sectors: ["AI", "Healthtech"] });
   });
 
+  await test.step("QR card: Aiko shows her code, a stranger's phone opens her card", async () => {
+    await aiko.getByRole("button", { name: "Show QR" }).click();
+    await expect(aiko.getByRole("img", { name: "QR code for Aiko's card" })).toBeVisible();
+    const href = await aiko.getByRole("link", { name: "Preview my card" }).getAttribute("href");
+    expect(href).toMatch(/\/card\?id=[0-9a-f-]{36}$/);
+
+    // Someone who never registered: the card still opens, without the tab bar.
+    const stranger = await newPhone(browser);
+    await stranger.goto(href!);
+    await expect(stranger.getByRole("heading", { name: "Aiko", level: 1 })).toBeVisible();
+    await expect(stranger.getByRole("link", { name: "LinkedIn" })).toHaveAttribute("href", "https://www.linkedin.com/in/aiko");
+    await expect(stranger.getByRole("link", { name: "Instagram @aiko.t" })).toHaveAttribute("href", "https://instagram.com/aiko.t");
+    await expect(stranger.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+    await shot(stranger, "01b-qr-card");
+    await stranger.context().close();
+  });
+
   await test.step("admin logs in and opens guessing", async () => {
     await host.goto("/admin");
     await host.getByLabel("Admin password").fill(process.env.ADMIN_PASSWORD!);

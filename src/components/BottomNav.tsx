@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { useStoredToken } from "@/lib/identity";
 import { investedKey, useStoredValue } from "@/lib/storage";
 import type { EventState } from "@/lib/types";
 import { useEventState } from "@/lib/useEventState";
@@ -58,7 +59,11 @@ export function BottomNav() {
   const pathname = usePathname();
   const { state } = useEventState();
   const invested = useStoredValue(state ? investedKey(state.event_epoch) : null) === "1";
+  const token = useStoredToken();
   if (HIDDEN_ON.includes(pathname)) return null;
+  // A scanned QR card can be opened by someone who never registered: the tabs
+  // would only send them to /register, so hide them there.
+  if (pathname === "/card" && !token) return null;
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.08] bg-[#08070c]/95">
       {/* thin red line along the top edge, like the site's scrolled nav */}

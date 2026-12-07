@@ -3,7 +3,7 @@
 import { INTERNSHIPS, type Internship } from "@/content/internships";
 import type { Role } from "@/content/starters";
 import { STARTUPS } from "@/content/startups";
-import { ensureGroup, findAttendee, getEventState, guarded, selectAll } from "@/lib/attendee.server";
+import { ensureGroup, findAttendee, findCard, getEventState, guarded, selectAll } from "@/lib/attendee.server";
 import { groupColor } from "@/lib/grouping";
 import { pickStarters, rankMatches, recommendInternship } from "@/lib/matching";
 import { serviceClient } from "@/lib/supabase/server";
@@ -198,5 +198,46 @@ export async function setShowInMatches(token: string, show: unknown): Promise<Ac
     const { error } = await serviceClient().from("attendees").update({ show_in_matches: show }).eq("id", me.id);
     if (error) throw error;
     return ok(null);
+  });
+}
+
+// QR contact card. The owner's phone asks for its card id to draw the QR code;
+// the id is public on purpose (it is not the device token) and only opens the
+// card below.
+export type MyCard = { cardId: string; hasLinks: boolean };
+
+export async function getMyCard(token: string): Promise<ActionResult<MyCard>> {
+  return guarded(async () => {
+    const me = await findAttendee(token);
+    if (!me) return fail("UNKNOWN_ATTENDEE");
+    return ok({ cardId: me.card_id, hasLinks: !!(me.instagram || me.linkedin) });
+  });
+}
+
+// What someone sees after scanning a QR card. No token needed: the scanner may
+// not be registered. Public profile fields only: never email, ids or tokens.
+export type CardView = {
+  name: string;
+  role: Role;
+  organization: string | null;
+  startupName: string | null;
+  intro: string | null;
+  instagram: string | null;
+  linkedin: string | null;
+};
+
+export async function getCard(cardId: string): Promise<ActionResult<CardView>> {
+  return guarded(async () => {
+    const card = await findCard(cardId);
+    if (!card) return fail("CARD_NOT_FOUND");
+    return ok({
+      name: card.name,
+      role: card.role as Role,
+      organization: card.organization,
+      startupName: STARTUPS.find((s) => s.id === card.startup_id)?.name ?? null,
+      intro: card.intro,
+      instagram: card.instagram,
+      linkedin: card.linkedin,
+    });
   });
 }

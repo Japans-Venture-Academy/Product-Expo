@@ -25,6 +25,7 @@ export type Database = {
     Tables: {
       attendees: {
         Row: {
+          card_id: string;
           created_at: string;
           device_token: string;
           email: string | null;
@@ -43,6 +44,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          card_id?: string;
           created_at?: string;
           device_token?: string;
           email?: string | null;
@@ -60,6 +62,7 @@ export type Database = {
           startup_id?: string | null;
         };
         Update: {
+          card_id?: string;
           created_at?: string;
           device_token?: string;
           email?: string | null;
