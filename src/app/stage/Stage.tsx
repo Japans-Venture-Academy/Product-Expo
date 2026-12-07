@@ -95,8 +95,12 @@ const startupById = (id: string) => STARTUPS.find((s) => s.id === id);
 // "1 investor", "87 investors".
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
-function Big({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <p className={`font-black leading-[0.95] tracking-[-0.045em] ${className}`}>{children}</p>;
+function Big({ children, className = "", "data-testid": testId }: { children: ReactNode; className?: string; "data-testid"?: string }) {
+  return (
+    <p className={`font-black leading-[0.95] tracking-[-0.045em] ${className}`} data-testid={testId}>
+      {children}
+    </p>
+  );
 }
 
 function Label({ children, color }: { children: ReactNode; color?: string }) {
