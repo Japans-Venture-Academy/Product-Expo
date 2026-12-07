@@ -1,17 +1,20 @@
-import { Card, Page } from "@/components/ui";
+import { Card, mutedClass, Page } from "@/components/ui";
 import { TIMELINE } from "@/content/timeline";
 
 export default function TimelinePage() {
   return (
     <Page title="Timeline">
       <Card>
-        <ol className="relative ml-2 border-l border-line">
+        <ol className="relative ml-2 border-l border-transparent [border-image:linear-gradient(to_bottom,var(--color-jva),rgba(233,29,29,0.25),rgba(255,255,255,0.08))_1]">
           {TIMELINE.map((item) => (
-            <li key={`${item.time}-${item.title}`} className="mb-5 ml-4 last:mb-0">
-              <span className="absolute -left-1.5 mt-1.5 size-3 rounded-full bg-brand-hot shadow-[0_0_12px_rgb(255_26_26/0.7)]" />
-              <p className="font-mono text-[13px] font-medium tabular-nums text-brand-text">{item.time}</p>
-              <p className="text-lg font-bold leading-snug tracking-[-0.01em]">{item.title}</p>
-              {item.description && <p className="text-sm text-muted">{item.description}</p>}
+            <li key={`${item.time}-${item.title}`} className="relative mb-6 ml-5 last:mb-0">
+              <span
+                aria-hidden="true"
+                className="absolute -left-[26.5px] top-1.5 h-3 w-3 rounded-full border-2 border-canvas bg-jva-hi shadow-[0_0_10px_rgba(255,40,30,0.8)]"
+              />
+              <p className="font-mono text-xs font-medium tracking-wide text-jva-text">{item.time}</p>
+              <p className="mt-0.5 font-bold">{item.title}</p>
+              {item.description && <p className={`mt-0.5 text-sm ${mutedClass}`}>{item.description}</p>}
             </li>
           ))}
         </ol>

@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { getMyGuesses, submitGuess } from "@/actions/guess";
 import { getMyRecallResults, submitRecallAnswer, type RecallRoundResult } from "@/actions/recall";
-import { Card, linkClass, Loading, Notice, Page, sectionTitleClass } from "@/components/ui";
+import { Card, faintClass, linkClass, Loading, Notice, Page } from "@/components/ui";
 import { STARTUPS } from "@/content/startups";
 import { formatYen } from "@/lib/constants";
 import { useAttendeeQuery, useResultHandler } from "@/lib/identity";
@@ -13,7 +13,13 @@ import type { EventState } from "@/lib/types";
 import { useEventState } from "@/lib/useEventState";
 
 const optionClass = (selected: boolean, enabled: boolean) =>
-  `flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 text-sm transition-colors has-focus-visible:outline-2 has-focus-visible:outline-brand-hot ${selected ? "border-[rgb(255_60_40/0.6)] bg-linear-to-r from-brand/30 to-[rgb(8_4_6/0.62)] text-white" : "border-line-2 bg-[rgb(10_6_8/0.45)] text-fg/85"} ${enabled ? "" : "cursor-default opacity-70"}`;
+  `flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 text-sm leading-relaxed transition-colors ${
+    selected
+      ? "border-jva-hi/75 bg-jva/[0.16] text-white shadow-[0_0_22px_-10px_rgba(255,40,30,0.9)]"
+      : "border-white/10 bg-white/[0.025] text-white/75"
+  } ${enabled ? "" : "cursor-default opacity-60"}`;
+
+const radioClass = "mt-1 h-4 w-4 shrink-0 accent-jva";
 
 // One closed round: "Round Kumo Pay: 2/3 · +¥100,000 added to your fund",
 // then each question with the correct option and whether I got it.
@@ -21,13 +27,13 @@ function RoundResultCard({ round, own }: { round: RecallRoundResult; own: boolea
   const startup = STARTUPS.find((s) => s.id === round.startupId);
   if (!startup) return null;
   return (
-    <Card tone={round.score === 3 ? "gold" : "default"}>
+    <Card className={round.score === 3 ? "ring-1 ring-amber-300/50" : ""}>
       <p className="text-lg font-bold tracking-[-0.01em]" data-testid={`round-result-${round.startupId}`}>
         {own
           ? `Round ${startup.name}: your own startup, no bonus`
           : `Round ${startup.name}: ${round.score}/3 · ${round.bonus > 0 ? `+${formatYen(round.bonus)} added to your fund` : "no bonus this time"}`}
       </p>
-      {round.score === 3 && <p className="mt-1 text-sm font-bold text-gold">Perfect Due Diligence</p>}
+      {round.score === 3 && <p className="mt-1 text-sm font-bold text-amber-300">Perfect Due Diligence</p>}
       <ul className="mt-3 space-y-3 text-sm">
         {startup.recall.map((q) => {
           const correct = round.correct[q.id];
@@ -37,7 +43,7 @@ function RoundResultCard({ round, own }: { round: RecallRoundResult; own: boolea
             <li key={q.id} className="flex gap-3">
               <span
                 aria-hidden="true"
-                className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-xs font-extrabold text-ink ${right ? "bg-ok" : "bg-warn"}`}
+                className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-xs font-extrabold text-canvas ${right ? "bg-emerald-400" : "bg-jva-hi"}`}
               >
                 {right ? "✓" : "✗"}
               </span>
@@ -46,8 +52,8 @@ function RoundResultCard({ round, own }: { round: RecallRoundResult; own: boolea
                   <span className="sr-only">{right ? "Correct: " : "Wrong: "}</span>
                   {q.question}
                 </p>
-                <p className="text-muted">{q.options[correct]}</p>
-                {!right && mine !== undefined && <p className="text-xs text-faint">You said: {q.options[mine]}</p>}
+                <p className="text-white/60">{q.options[correct]}</p>
+                {!right && mine !== undefined && <p className="text-xs text-white/45">You said: {q.options[mine]}</p>}
               </div>
             </li>
           );
@@ -97,16 +103,18 @@ function RecallSection({ state }: { state: EventState }) {
   return (
     <section aria-label="Recall rounds" className="mb-8">
       {open && (
-        <Card>
-          <p className={sectionTitleClass}>Recall round · earn extra capital</p>
-          <h2 className="text-2xl font-black tracking-[-0.03em]">
+        <Card live>
+          <p className="eyebrow flex items-center gap-2.5">
+            <span className="live-dot" aria-hidden="true" /> Recall round · earn extra capital
+          </p>
+          <h2 className="mt-2 text-2xl font-black tracking-[-0.03em]">
             Round: {open.name} · 3 questions
           </h2>
           {open.id === ownStartupId ? (
-            <p className="mt-3 text-sm text-muted">You can&apos;t answer your own startup&apos;s round. Sit back and enjoy!</p>
+            <p className="mt-3 text-sm text-white/60">You can&apos;t answer your own startup&apos;s round. Sit back and enjoy!</p>
           ) : (
             <>
-              <p className="mt-1 text-sm text-muted">Answer from memory. You can change your answers until the round closes.</p>
+              <p className="mt-1 text-sm text-white/60">Answer from memory. You can change your answers until the round closes.</p>
               {error && (
                 <div className="mt-3">
                   <Notice tone="error">{error}</Notice>
@@ -117,7 +125,7 @@ function RecallSection({ state }: { state: EventState }) {
                 return (
                   <fieldset key={q.id} className="mt-5">
                     <legend className="font-bold">
-                      <span aria-hidden="true" className="mr-2 font-mono text-xs text-faint">
+                      <span aria-hidden="true" className="mr-2 font-mono text-xs text-white/45">
                         Q{n + 1}
                       </span>
                       {q.question}
@@ -128,7 +136,7 @@ function RecallSection({ state }: { state: EventState }) {
                           <input
                             type="radio"
                             name={q.id}
-                            className="mt-0.5 accent-brand-hot"
+                            className={radioClass}
                             checked={chosen === index}
                             onChange={() => choose(q.id, index)}
                           />
@@ -136,7 +144,7 @@ function RecallSection({ state }: { state: EventState }) {
                         </label>
                       ))}
                     </div>
-                    {saving === q.id && <p className="mt-2 text-xs text-muted">Saving…</p>}
+                    {saving === q.id && <p className="mt-2 text-xs text-white/60">Saving…</p>}
                   </fieldset>
                 );
               })}
@@ -145,8 +153,8 @@ function RecallSection({ state }: { state: EventState }) {
         </Card>
       )}
       {rounds.length > 0 && (
-        <p className="mb-3 text-center text-sm text-muted">
-          Due-diligence bonus so far: <span className="font-bold text-fg">+{formatYen(totalBonus)}</span>
+        <p className="mb-3 text-center text-sm text-white/60">
+          Due-diligence bonus so far: <span className="font-bold text-white">+{formatYen(totalBonus)}</span>
         </p>
       )}
       {[...rounds].reverse().map((round) => (
@@ -155,6 +163,7 @@ function RecallSection({ state }: { state: EventState }) {
     </section>
   );
 }
+
 
 export default function GuessPage() {
   const { token, result } = useAttendeeQuery(getMyGuesses);
@@ -201,20 +210,32 @@ export default function GuessPage() {
         </Notice>
       ) : state.quiz_revealed ? (
         <Notice tone="success">
-          The answers are out! <Link href="/results" className={`font-semibold ${linkClass}`}>See your score</Link>
+          The answers are out! <Link href="/results" className={linkClass}>See your score</Link>
         </Notice>
       ) : (
         <Notice>Deal Screening is closed right now. Wait for the host to open it.</Notice>
       )}
       {error && <Notice tone="error">{error}</Notice>}
 
+      {/* progress through the startups */}
+      <div className="mb-4 flex gap-1.5" aria-hidden="true">
+        {STARTUPS.map((s) => (
+          <span
+            key={s.id}
+            className={`h-1 flex-1 rounded-full transition-colors duration-500 ${guesses[s.id] !== undefined ? "bg-gradient-to-r from-orange to-jva shadow-[0_0_8px_rgba(255,60,40,0.6)]" : "bg-white/10"}`}
+          />
+        ))}
+      </div>
+
       {STARTUPS.map((startup, n) => (
         <Card key={startup.id}>
-          <p aria-hidden="true" className="mb-1 font-mono text-xs tracking-[0.08em] text-faint">
-            {String(n + 1).padStart(2, "0")} / {String(STARTUPS.length).padStart(2, "0")}
-          </p>
           <fieldset disabled={!open}>
-            <legend className="text-xl font-bold tracking-[-0.02em]">{startup.name}</legend>
+            <legend className="flex w-full items-baseline gap-2.5 text-xl font-bold tracking-tight">
+              <span aria-hidden="true" className="font-mono text-xs font-medium text-jva-text">
+                {String(n + 1).padStart(2, "0")}
+              </span>
+              {startup.name}
+            </legend>
             <div className="mt-3 space-y-2">
               {startup.quizOptions.map((option, index) => {
                 const selected = guesses[startup.id] === index;
@@ -223,7 +244,7 @@ export default function GuessPage() {
                     <input
                       type="radio"
                       name={startup.id}
-                      className="mt-0.5 accent-brand-hot"
+                      className={radioClass}
                       checked={selected}
                       onChange={() => choose(startup.id, index)}
                     />
@@ -232,7 +253,7 @@ export default function GuessPage() {
                 );
               })}
             </div>
-            {saving === startup.id && <p className="mt-2 text-xs text-muted">Saving…</p>}
+            {saving === startup.id && <p className={`mt-2 text-xs ${faintClass}`}>Saving…</p>}
           </fieldset>
         </Card>
       ))}

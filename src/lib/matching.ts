@@ -51,3 +51,22 @@ export function pickStarters(members: readonly { sectors: readonly string[]; rol
   starters.push(GENERAL_STARTERS[0]);
   return starters;
 }
+
+// "Meet your match": rank other people by what they share with you. One point
+// per shared sector and per shared goal. The most in common comes first; ties
+// keep the input order (A to Z from the database). Nobody is dropped, since a
+// one-day event list is small enough to browse.
+export type Matchable = { sectors: readonly string[]; lookingFor: readonly string[] };
+
+export function rankMatches<T extends Matchable>(
+  me: Matchable,
+  others: readonly T[],
+): (T & { sharedSectors: string[]; score: number })[] {
+  const scored = others.map((other, index) => {
+    const sharedSectors = other.sectors.filter((s) => me.sectors.includes(s));
+    const sharedGoals = other.lookingFor.filter((g) => me.lookingFor.includes(g));
+    return { index, value: { ...other, sharedSectors, score: sharedSectors.length + sharedGoals.length } };
+  });
+  scored.sort((a, b) => b.value.score - a.value.score || a.index - b.index);
+  return scored.map((s) => s.value);
+}

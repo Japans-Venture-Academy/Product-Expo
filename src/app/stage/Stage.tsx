@@ -1,9 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import QRCode from "qrcode";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
+import { QrCode } from "@/components/QrCode";
 import { STARTUPS } from "@/content/startups";
 import { formatYen, STATE_POLL_MS } from "@/lib/constants";
 import { clock, revealOrder, stageMode, type StageMode } from "@/lib/stage";
@@ -101,14 +101,13 @@ function Big({ children, className = "" }: { children: ReactNode; className?: st
 
 function Label({ children, color }: { children: ReactNode; color?: string }) {
   return (
-    <p className="text-[2.2vh] font-bold uppercase tracking-[0.4em] text-brand-text" style={color ? { color } : undefined}>
+    <p className="text-[2.2vh] font-bold uppercase tracking-[0.4em] text-jva-text" style={color ? { color } : undefined}>
       {children}
     </p>
   );
 }
 
 function Join({ eventCode, counts, hidden }: { eventCode: string | null; counts: StageData["counts"]; hidden: boolean }) {
-  const [qr, setQr] = useState<{ url: string; image: string } | null>(null);
   const [origin, setOrigin] = useState("");
   const url = eventCode && origin ? `${origin}/register?code=${encodeURIComponent(eventCode)}` : null;
 
@@ -116,33 +115,20 @@ function Join({ eventCode, counts, hidden }: { eventCode: string | null; counts:
     const timer = setTimeout(() => setOrigin(window.location.origin), 0);
     return () => clearTimeout(timer);
   }, []);
-  useEffect(() => {
-    if (!url) return;
-    let cancelled = false;
-    QRCode.toDataURL(url, { width: 900, margin: 1, errorCorrectionLevel: "M" }).then((image) => {
-      if (!cancelled) setQr({ url, image });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [url]);
 
   if (!eventCode) {
-    return <Big className="text-[6vh] text-warn">EVENT_CODE is not set on the server: nobody can register.</Big>;
+    return <Big className="text-[6vh] text-jva-text">EVENT_CODE is not set on the server: nobody can register.</Big>;
   }
   return (
     <div className="flex w-full items-center justify-center gap-[6vw]">
       <div className="grid size-[56vh] shrink-0 place-items-center rounded-[3vh] bg-white p-[2vh] shadow-[0_0_80px_rgb(255_255_255/0.25)]">
-        {qr?.url === url && (
-          // eslint-disable-next-line @next/next/no-img-element -- a generated data URL, nothing to optimize
-          <img src={qr.image} alt={`QR code to ${url}`} className="size-full [image-rendering:pixelated]" />
-        )}
+        {url && <QrCode text={url} label={`QR code to ${url}`} />}
       </div>
       <div className="min-w-0">
         <Label>Join the Fund</Label>
         <Big className="mt-[2vh] text-[9vh]">Scan to play investor.</Big>
-        <p className="mt-[2vh] text-[3vh] text-muted">or open {origin.replace(/^https?:\/\//, "")}/register</p>
-        <p className="mt-[5vh] text-[2.2vh] font-bold uppercase tracking-[0.4em] text-faint">Event code</p>
+        <p className="mt-[2vh] text-[3vh] text-white/60">or open {origin.replace(/^https?:\/\//, "")}/register</p>
+        <p className="mt-[5vh] text-[2.2vh] font-bold uppercase tracking-[0.4em] text-white/45">Event code</p>
         <p className="font-mono text-[12vh] font-black tracking-[0.08em]" data-testid="stage-code">
           {eventCode}
         </p>
@@ -201,7 +187,7 @@ function RecallResults({ startupId, stats }: { startupId: string; stats: Stats[]
         {s.recall.map((q) => {
           const stat = stats.find((x) => x.questionId === q.id);
           return (
-            <div key={q.id} className="gborder p-[3vh]" data-live="">
+            <div key={q.id} className="panel panel--live p-[3vh]">
               <p className="text-[3vh] font-bold leading-tight">{q.question}</p>
               <ul className="mt-[2.5vh] space-y-[1.2vh]">
                 {q.options.map((option, index) => {
@@ -209,7 +195,7 @@ function RecallResults({ startupId, stats }: { startupId: string; stats: Stats[]
                   return (
                     <li
                       key={index}
-                      className={`rounded-[1.5vh] px-[1.5vh] py-[1.2vh] text-[2.6vh] ${correct ? "font-black text-ink" : "border border-line-2 text-muted"}`}
+                      className={`rounded-[1.5vh] px-[1.5vh] py-[1.2vh] text-[2.6vh] ${correct ? "font-black text-canvas" : "border border-white/15 text-white/60"}`}
                       style={correct ? { backgroundColor: s.color } : undefined}
                     >
                       {correct && <span aria-hidden="true">✓ </span>}
@@ -289,9 +275,9 @@ function Reveal({ data, step, hidden }: { data: StageData; step: number; hidden:
           return (
             <li
               key={row.startupId}
-              className={`flex items-center gap-[3vh] rounded-[2.5vh] px-[3vh] py-[2.2vh] transition-all duration-700 ${winner ? "bg-gold/15 shadow-[0_0_80px_rgb(243_211_107/0.35)]" : "bg-white/4"}`}
+              className={`flex items-center gap-[3vh] rounded-[2.5vh] px-[3vh] py-[2.2vh] transition-all duration-700 ${winner ? "bg-amber-300/15 shadow-[0_0_80px_rgb(243_211_107/0.35)]" : "bg-white/4"}`}
             >
-              <span className="w-[8vh] font-mono text-[5vh] font-black text-faint">{i + 1}</span>
+              <span className="w-[8vh] font-mono text-[5vh] font-black text-white/45">{i + 1}</span>
               {visible ? (
                 <>
                   <div className="min-w-0 flex-1">
@@ -303,13 +289,13 @@ function Reveal({ data, step, hidden }: { data: StageData; step: number; hidden:
                     </div>
                   </div>
                   <div className="text-right tabular-nums">
-                    {winner && <p className="text-[2.2vh] font-bold uppercase tracking-[0.35em] text-gold">Audience Award</p>}
+                    {winner && <p className="text-[2.2vh] font-bold uppercase tracking-[0.35em] text-amber-300">Audience Award</p>}
                     <p className="text-[5vh] font-black">{hidden ? "¥ • • •" : formatYen(row.total)}</p>
-                    <p className="text-[2.6vh] text-muted">{hidden ? "\u00a0" : plural(row.investorCount, "investor")}</p>
+                    <p className="text-[2.6vh] text-white/60">{hidden ? "\u00a0" : plural(row.investorCount, "investor")}</p>
                   </div>
                 </>
               ) : (
-                <p className="flex-1 text-[6vh] font-black text-faint">?</p>
+                <p className="flex-1 text-[6vh] font-black text-white/45">?</p>
               )}
             </li>
           );
@@ -393,17 +379,17 @@ export function Stage({ eventCode }: { eventCode: string | null }) {
     <div className="fixed inset-0 z-[60] flex flex-col bg-[rgb(5_5_10/0.7)] px-[5vw] py-[4vh]" data-mode={mode.kind}>
       <header className="flex items-center justify-between">
         <div className="flex items-center gap-[2vh]">
-          <Image src="/jva-logo-white.png" alt="Japan's Venture Academy" width={640} height={529} unoptimized className="h-[6vh] w-auto [filter:var(--logo-glow)]" />
+          <Image src="/jva-logo-white.png" alt="Japan's Venture Academy" width={640} height={529} unoptimized className="h-[6vh] w-auto logo-glow" />
           <p className="text-[2.4vh] font-bold tracking-[-0.01em]">Product Expo 2026</p>
         </div>
-        <p className="rounded-full border border-line-2 px-[2vh] py-[0.8vh] text-[2vh] font-bold uppercase tracking-[0.3em] text-muted">
+        <p className="rounded-full border border-white/15 px-[2vh] py-[0.8vh] text-[2vh] font-bold uppercase tracking-[0.3em] text-white/60">
           {MODE_LABEL[mode.kind]}
           {hidden && " · numbers hidden"}
         </p>
       </header>
       <h1 className="sr-only">Stage: {MODE_LABEL[mode.kind]}</h1>
       <main className="flex min-h-0 flex-1 items-center justify-center">{content}</main>
-      <footer className="flex justify-between text-[1.6vh] text-faint">
+      <footer className="flex justify-between text-[1.6vh] text-white/45">
         <span>{error ? "⚠ Can't reach the event server. Retrying…" : "#JVAProductExpo"}</span>
         <span>H hide numbers · Space/→ next reveal · ← back · T timer · F fullscreen</span>
       </footer>

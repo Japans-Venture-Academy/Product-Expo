@@ -23,8 +23,8 @@ A **phone-only web app** for JVA's one-day Product Expo (Tue 15 Dec 2026). 4 boo
 
 Attendee journey (all on their phone, opened from a QR code; no install, no account):
 Pages are named after the investor journey; the routes stay the same.
-1. **Join the Fund** (`/register`): only while `registration_open` is on, and only with the **event code** (pre-filled from `/register?code=…`, the QR on the name cards and on stage). Then name, role (founder/student/investor), optional organization, interest sectors, optional Instagram/LinkedIn. Founders may pick the startup they pitch with.
-2. **Dashboard** (nav: Home): profile, the recommended internship (most sector overlap, with its booth), status of each phase.
+1. **Join the Fund** (`/register`): only while `registration_open` is on, and only with the **event code** (pre-filled from `/register?code=…`, the QR on the name cards and on stage). Then three short steps: name, role (student/investor, or the startup they pitch with, stored as founder), optional organization; interest sectors and optional goals; email (organizers only), optional LinkedIn/Instagram/one-line intro and the opt-in "Meet your match" switch.
+2. **Dashboard** (nav: Home): profile, status of each phase, a **QR card** (a QR code that opens `/card?id=<card_id>`, a public page with the attendee's name, role, intro, Instagram and LinkedIn; anyone can open it, registered or not), **Meet your match** (opted-in attendees, most in common first) and the recommended internship (most sector overlap, with its booth).
 3. **Deal Screening** (`/guess`, nav: Screening): for each startup, pick the true one-line description out of 3. 1 point per correct answer.
 4. **Pitch Meeting** (`/pitch`, nav: Pitch): shows who is on stage; attendees send questions ("Ask the Founder") while Q&A is open.
 5. **Recall rounds** (top of `/guess`): after each pitch the admin opens that team's round (3 questions, about 60–90 s, an announcement pops up). Answers can change until the admin closes the round; closing reveals the answers and adds **bonus capital**: 3/3 = +¥200,000 ("Perfect Due Diligence"), 2/3 = +¥100,000, 1/3 = +¥50,000. Founders can't answer their own startup's round.
@@ -85,6 +85,7 @@ Each rule has a test. If a change makes one of these tests fail, the change is w
 | Recall rounds: one open at a time; closed is final (its answers are out); founders can't answer their own round; investing can't open while a round is open, and a round can't open while investing is open. | `open_recall_round`, `close_recall_round`, `src/actions/recall.ts`, `setPhase` | `actions.db.test.ts` "recall rounds (F3)", `security.db.test.ts` | `replace_investments` + `src/actions/invest.ts` | security + action tests, `npm run load-test` |
 | Deal Screening answers are never sent before `quiz_revealed`; a recall round's answers are never sent (or stored in the DB) before that round is closed; the ranking is never sent before `investing_revealed`. | `src/actions/guess.ts`, `recall.ts`, `invest.ts`, `src/lib/recall.server.ts` (`closedRecallKey`), the views | "results before the reveal…", "recall rounds (F3)" |
 | Responses contain only public fields: **never** `device_token` (and no other attendee's id on attendee pages). | all actions | "payloads never contain device tokens" |
+| QR cards: `card_id` is a separate random id, never the device token or row id. The card page shows only public fields (no email, ids or tokens). | `0003_contact_cards.sql`, `getCard` in `src/actions/attendee.ts` | "QR contact cards" tests |
 | Social links are built from validated values: Instagram is stored as a handle (`^[A-Za-z0-9._]{1,30}$`); LinkedIn must be `https://` on `linkedin.com` or a `*.linkedin.com` subdomain. | `src/lib/validation.ts` | `validation.test.ts` |
 | Groups: re-forming is refused once `groups_revealed`; revealing is one-way (only a reset clears it). Late registrants are auto-placed in a least-full group. | `assign_groups`, `src/actions/admin.ts`, `src/lib/grouping.ts` | `grouping.test.ts`, action tests |
 
@@ -106,7 +107,7 @@ Accepted limitations: two registrations racing exactly at `MAX_ATTENDEES` can ov
 
 ```
 src/content/          ← event content (startups, answers, internships, sectors, starters, timeline, team)
-src/app/              ← pages: register, dashboard, guess, pitch, invest, results, group, timeline, team, admin, stage (projector)
+src/app/              ← pages: register, dashboard, guess, pitch, invest, results, group, card (QR contact card), timeline, team, admin, stage (projector)
 src/actions/          ← server actions (attendee, guess, recall, invest, qa, admin): ALL rule checks
 src/lib/              ← helpers
   scoring.ts grouping.ts matching.ts validation.ts recall.ts stage.ts ← pure logic, unit-tested
@@ -114,9 +115,11 @@ src/lib/              ← helpers
   identity.ts storage.ts useEventState.tsx supabase/browser.ts ← browser side (token, polling)
   supabase/database.types.ts                          ← GENERATED from the DB; don't edit by hand
   types.ts constants.ts                               ← result/error types, BUDGET, poll intervals
-src/components/       ← AnnouncementOverlay, BottomNav, ConnectionBanner, TopBar, Backdrop (WebGL swirl), Card, ui.tsx (Page, Notice…)
-                        Look = the JVA expo website (github.com/Japans-Venture-Academy/jvaproductexpo); tokens + .cta/.ghost/.gborder in src/app/globals.css
-supabase/migrations/  ← database schema (0001_init.sql, then one file per change, e.g. *_f3_recall.sql)
+src/components/       ← AnnouncementOverlay, BottomNav, ConnectionBanner, FuelRocket (Term Sheet gauge), MyQrCard, MeetYourMatch,
+                        QrCode (the only QR drawer, uqr: attendee cards + /stage), ui.tsx (Page, Card, Notice…)
+                        Look = the JVA expo website (github.com/Japans-Venture-Academy/jvaproductexpo); colors (jva, navy…) + .panel/.btn-cta/.eyebrow/.live-dot in src/app/globals.css
+supabase/migrations/  ← database schema, applied in file-name order: 0001_init, 0002_profile_details, 0003_contact_cards,
+                        then the timestamped F2–F5 files (2026…_f2_registration.sql …). New files: `supabase migration new` (timestamp sorts last)
 e2e/                  ← Playwright end-to-end test (the whole event flow)
 scripts/load-test.mts ← 200 simulated phones
 ```
@@ -138,6 +141,8 @@ Start the stack first (once per session): `supabase start`, then `docker compose
 Always run typecheck, lint, test, test:db and build. Also run test:e2e when you change pages or flows, and load-test when you change polling, investing or SQL. Check real exit codes: `cmd | tail` hides failures. In zsh, use `${pipestatus[1]}`.
 
 The db/e2e/load tests refuse to run unless Supabase is on localhost. Never weaken that guard.
+
+**CI:** `.github/workflows/checks.yml` runs all seven checks on every push and pull request (GitHub Actions, Node 22). It starts its own Supabase stack inside the runner and serves the production build on localhost:3000, so the guard above still holds and no secrets or cloud projects are involved. A red check on a PR means one of the commands above failed: open the run and read the failing step.
 
 ## 8. Recipes for common changes
 

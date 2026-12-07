@@ -29,26 +29,15 @@ export function AnnouncementOverlay() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-6">
-      <div
-        // Always on screen while open, so its navy edge always turns.
-        data-live=""
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="announcement-title"
-        className="gborder w-full max-w-sm bg-panel p-7 shadow-[0_40px_80px_-40px_rgb(0_0_0/0.95),0_0_60px_-20px_rgb(233_29_29/0.45)]"
-      >
-        <span aria-hidden="true" className="blob blob--tr" />
-        <span aria-hidden="true" className="blob blob--bl" />
-        <p aria-hidden="true" className="text-[11px] font-bold uppercase tracking-[0.35em] text-brand-text">From the host</p>
-        <h2 id="announcement-title" className="mt-2 text-2xl font-black tracking-[-0.03em]">
+      <div role="dialog" aria-modal="true" aria-labelledby="announcement-title" className="panel panel--live rise w-full max-w-sm bg-[#0c0a10] p-6">
+        <p className="eyebrow">
+          From the stage <span className="text-jva">·</span> live
+        </p>
+        <h2 id="announcement-title" className="mt-2 text-2xl font-black tracking-tight">
           📣 Announcement
         </h2>
-        <p className="mt-3 whitespace-pre-wrap text-fg/85">{state.announcement}</p>
-        <button
-          type="button"
-          className={`${buttonClass} mt-6`}
-          onClick={() => writeStored(key, String(state.announcement_seq))}
-        >
+        <p className="mt-3 whitespace-pre-wrap text-lg leading-snug text-white/85">{state.announcement}</p>
+        <button type="button" className={`${buttonClass} mt-6`} onClick={() => writeStored(key, String(state.announcement_seq))}>
           Got it
         </button>
       </div>

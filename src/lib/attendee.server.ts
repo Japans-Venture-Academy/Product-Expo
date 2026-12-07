@@ -20,6 +20,19 @@ export async function findAttendee(token: unknown): Promise<AttendeeRow | null> 
   return data;
 }
 
+// Look a contact card up by its public card id (the QR code). Selects only the
+// fields a card shows: never the device token, email or row id.
+export async function findCard(cardId: unknown) {
+  if (typeof cardId !== "string" || !UUID.test(cardId)) return null;
+  const { data, error } = await serviceClient()
+    .from("attendees")
+    .select("name, role, organization, startup_id, intro, instagram, linkedin")
+    .eq("card_id", cardId)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
 export async function getEventState(): Promise<EventState> {
   const { data, error } = await serviceClient().from("event_state").select("*").eq("id", 1).single();
   if (error) throw error;

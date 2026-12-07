@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
 import { askQuestion } from "@/actions/qa";
-import { buttonClass, Card, inputClass, linkClass, Loading, Notice, Page, Pill } from "@/components/ui";
+import { buttonClass, Card, faintClass, inputClass, linkClass, Loading, mutedClass, Notice, Page } from "@/components/ui";
 import { STARTUPS } from "@/content/startups";
 import { useDeviceToken, useResultHandler } from "@/lib/identity";
 import { useEventState } from "@/lib/useEventState";
@@ -50,15 +50,23 @@ export default function PitchPage() {
           </Link>
         </Notice>
       )}
-      <Card>
+      <Card live={!!startup} className="py-6">
         {startup ? (
           <>
-            <Pill tone="live">On stage</Pill>
-            <p className="mt-4 text-[2.6rem] font-black leading-none tracking-[-0.045em] [text-shadow:0_0_30px_rgb(255_60_40/0.35)]">{startup.name}</p>
-            <p className="mt-3 text-[13px] font-bold uppercase tracking-[0.28em] text-brand-text">{startup.sectors.join(" · ")}</p>
+            <p className="eyebrow flex items-center gap-2.5">
+              <span className="live-dot" aria-hidden="true" /> On stage
+            </p>
+            <p className="grad-text mt-3 pb-1 text-4xl font-black tracking-[-0.04em]">{startup.name}</p>
+            <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Sectors">
+              {startup.sectors.map((s) => (
+                <li key={s} className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-0.5 text-xs text-white/70">
+                  {s}
+                </li>
+              ))}
+            </ul>
           </>
         ) : (
-          <p className="text-muted">No pitch on stage right now.</p>
+          <p className={mutedClass}>No pitch on stage right now.</p>
         )}
       </Card>
 
@@ -68,15 +76,15 @@ export default function PitchPage() {
             <label htmlFor="question" className="block text-lg font-bold">
               Ask the Founder
             </label>
-            <p className="text-sm text-muted">Your question goes to {startup.name}.</p>
+            <p className={`text-sm ${mutedClass}`}>Your question goes to {startup.name}.</p>
             <textarea
               id="question"
-              className={`${inputClass} mt-2 h-28`}
+              className={`${inputClass} mt-3 h-28 resize-none`}
               value={body}
               onChange={(e) => setBody(e.target.value)}
               maxLength={280}
             />
-            <p className="mb-3 mt-1 text-right text-xs tabular-nums text-muted">{body.length}/280</p>
+            <p className={`mb-3 mt-1 text-right text-xs tabular-nums ${body.length > 250 ? "text-jva-text" : faintClass}`}>{body.length}/280</p>
             <button type="submit" className={buttonClass} disabled={sending || body.trim() === ""}>
               {sending ? "Sending…" : "Send question"}
             </button>

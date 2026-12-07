@@ -1,428 +1,27 @@
 @import "tailwindcss";
 
-/*
- * JVA look, copied from the JVA Product Expo website
- * (github.com/Japans-Venture-Academy/jvaproductexpo, assets/css/style.css):
- * black canvas, JVA red, Satoshi type, pill buttons with a dark arrow chip,
- * panels with an animated navy edge, a red swirl with stars behind it all.
- *
- * Change a color here and every page follows. Use them as Tailwind classes,
- * e.g. bg-surface, text-muted, border-line, bg-brand, text-brand-text.
- */
+/* =========================================================
+   JVA look, shared with the jvaproductexpo event site:
+   black canvas, JVA red, Satoshi type, red swirl + starfield,
+   dark panels with a soft red glow, pill buttons.
+   Everything here is plain CSS so it stays cheap on phones:
+   no WebGL, no blur filters, no backdrop-filter.
+   ========================================================= */
+
 @theme {
-  --color-ink: #0a0a0f; /* page background */
-  --color-panel: #0c0c12; /* solid surface: pop-ups, the sticky invest bar */
-  --color-surface: rgb(2 2 8 / 0.88); /* cards, slightly see-through over the swirl */
-  --color-raised: rgb(255 255 255 / 0.04); /* inputs, chips, bar tracks */
-  --color-line: rgb(255 255 255 / 0.1); /* dividers */
-  --color-line-2: rgb(255 255 255 / 0.16); /* borders of inputs and outline buttons */
-  --color-fg: #ffffff; /* main text */
-  --color-muted: rgb(255 255 255 / 0.65); /* secondary text */
-  --color-faint: rgb(255 255 255 / 0.4); /* small print */
-  --color-brand: #e91d1d; /* JVA red */
-  --color-brand-hot: #ff1a1a; /* brighter red: focus rings, glows */
-  --color-brand-text: #ff5a4a; /* red that reads well as small text */
-  --color-flare: #ff7a4a; /* orange end of the button gradient */
-  --color-ember: #b81e10; /* dark end of the button gradient */
-  --color-gold: #f3d36b; /* awards only */
-  --color-ok: #34d399; /* success */
-  --color-warn: #ff8a7a; /* errors: always shown with a "!" icon, never by color alone */
-  --color-caution: #f5b544; /* connection problems */
+  --font-sans: "Satoshi", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --color-canvas: #0a0a0f;
+  --color-panel: rgba(8, 6, 12, 0.78);
+  --color-jva: #e91d1d;
+  --color-jva-hi: #ff1a1a;
+  --color-jva-text: #ff5a4a;
+  --color-ember: #b81e10;
+  --color-orange: #ff7a4a;
+  --color-navy: #1e40af;
+  --color-navy-hi: #3b82f6;
 
   --ease-jva: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* next/font sets --font-satoshi on <html>; "inline" makes Tailwind read it there. */
-@theme inline {
-  --font-sans: var(--font-satoshi), system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-}
-
-:root {
-  /* Native controls (selects, number inputs, scrollbars) render dark too. */
-  color-scheme: dark;
-  --grad-red: linear-gradient(90deg, var(--color-flare), var(--color-brand) 60%, var(--color-ember));
-  --logo-glow: drop-shadow(0 0 10px rgb(255 255 255 / 0.7)) drop-shadow(0 0 30px rgb(255 255 255 / 0.4))
-    drop-shadow(0 0 70px rgb(255 255 255 / 0.2)) drop-shadow(0 0 140px rgb(255 255 255 / 0.1));
-}
-
-@layer base {
-  html {
-    -webkit-text-size-adjust: 100%;
-    text-size-adjust: 100%;
-    overflow-x: clip;
-  }
-  body {
-    font-size: 16px;
-    line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    overflow-x: clip;
-  }
-  h1,
-  h2,
-  h3 {
-    font-weight: 700;
-    letter-spacing: -0.025em;
-    line-height: 1.05;
-    text-wrap: balance;
-  }
-  :focus-visible {
-    outline: 2px solid var(--color-brand-hot);
-    outline-offset: 3px;
-    border-radius: 6px;
-  }
-  ::selection {
-    background: var(--color-brand);
-    color: #fff;
-  }
-}
-
-@layer components {
-  /* ---------- buttons ---------- */
-
-  /* Main button: red pill with a dark arrow chip on the left. */
-  .cta {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    min-height: 46px;
-    padding: 0.55rem 1.45rem 0.55rem 0.5rem;
-    border: 0;
-    border-radius: 999px;
-    cursor: pointer;
-    text-decoration: none;
-    white-space: nowrap;
-    font: 500 0.98rem/1 var(--font-sans);
-    color: #fff;
-    background: var(--grad-red);
-    box-shadow: 0 8px 24px -8px rgb(255 60 40 / 0.55);
-    transition:
-      transform 0.25s var(--ease-jva),
-      box-shadow 0.25s var(--ease-jva),
-      opacity 0.25s;
-    -webkit-tap-highlight-color: transparent;
-  }
-  /* the arrow chip */
-  .cta::before {
-    content: "";
-    flex: none;
-    width: 1.95rem;
-    height: 1.95rem;
-    border-radius: 50%;
-    background: var(--color-ink)
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17 17 7M8 7h9v9'/%3E%3C/svg%3E")
-      center / 15px no-repeat;
-    transition: transform 0.35s var(--ease-jva);
-  }
-  /* sheen sweep on hover */
-  .cta::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.35) 50%, transparent 70%);
-    transform: translateX(-120%);
-    transition: transform 0.7s var(--ease-jva);
-  }
-  .cta:active:not(:disabled) {
-    transform: scale(0.98);
-  }
-  .cta:disabled {
-    cursor: default;
-    opacity: 0.45;
-    box-shadow: none;
-  }
-
-  /* Outline button. */
-  .ghost {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 46px;
-    padding: 0.55rem 1.6rem;
-    border-radius: 999px;
-    border: 1px solid var(--color-line-2);
-    background: rgb(10 6 8 / 0.35);
-    font: 500 0.98rem/1 var(--font-sans);
-    color: rgb(255 255 255 / 0.85);
-    text-decoration: none;
-    cursor: pointer;
-    white-space: nowrap;
-    transition:
-      border-color 0.3s,
-      background 0.3s,
-      color 0.3s,
-      transform 0.25s var(--ease-jva);
-    -webkit-tap-highlight-color: transparent;
-  }
-  .ghost:active:not(:disabled) {
-    border-color: rgb(255 26 26 / 0.6);
-    background: rgb(255 26 26 / 0.1);
-    color: #fff;
-  }
-  .ghost:disabled {
-    cursor: default;
-    opacity: 0.45;
-  }
-
-  /* Hover effects only on devices with a real mouse, so they don't get
-     stuck on after a tap on a phone. */
-  @media (hover: hover) {
-    .cta:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 14px 34px -8px rgb(255 60 40 / 0.7);
-    }
-    .cta:hover:not(:disabled)::after {
-      transform: translateX(120%);
-    }
-    .cta:hover:not(:disabled)::before {
-      transform: rotate(45deg);
-    }
-    .ghost:hover:not(:disabled) {
-      border-color: rgb(255 26 26 / 0.6);
-      background: rgb(255 26 26 / 0.1);
-      color: #fff;
-      transform: translateY(-2px);
-    }
-  }
-
-  /* ---------- panels with the animated navy edge ---------- */
-  /* The edge only turns while the panel is on screen (data-live is set by
-     useLiveBorder in src/components/Card.tsx). */
-  .gborder {
-    --g1: #0b1e4d;
-    --g2: #1e40af;
-    --g3: #3b82f6;
-    --g4: #93c5fd;
-    position: relative;
-    border-radius: var(--r, 24px);
-    background: var(--color-surface);
-    isolation: isolate;
-    overflow: hidden;
-  }
-  .gborder::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    padding: 1.5px;
-    pointer-events: none;
-    z-index: 3;
-    background: conic-gradient(
-      from var(--ga),
-      var(--g1) 0deg,
-      var(--g2) 60deg,
-      var(--g3) 100deg,
-      var(--g4) 112deg,
-      var(--g3) 124deg,
-      var(--g2) 165deg,
-      var(--g1) 230deg,
-      var(--g1) 360deg
-    );
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask:
-      linear-gradient(#000 0 0) content-box exclude,
-      linear-gradient(#000 0 0);
-    animation: ga 9s linear infinite paused;
-  }
-  .gborder[data-live]::before {
-    animation-play-state: running;
-  }
-  .gborder--gold {
-    --g1: #3a2c08;
-    --g2: #8a6a12;
-    --g3: #f3d36b;
-    --g4: #fff3c4;
-  }
-  .gborder--danger {
-    --g1: #3a0d08;
-    --g2: #8f2318;
-    --g3: #ff8a7a;
-    --g4: #ffd0c8;
-  }
-  /* soft red glows in two corners of every panel */
-  .blob {
-    position: absolute;
-    width: 360px;
-    height: 360px;
-    border-radius: 50%;
-    background: radial-gradient(closest-side, rgb(255 26 26 / 0.16), transparent);
-    pointer-events: none;
-    z-index: -1;
-    opacity: 0.8;
-  }
-  .blob--tr {
-    top: -150px;
-    right: -150px;
-  }
-  .blob--bl {
-    bottom: -150px;
-    left: -150px;
-  }
-
-  /* ---------- small type ---------- */
-  .eyebrow {
-    font-size: 10px;
-    font-weight: 500;
-    letter-spacing: 0.28em;
-    text-transform: uppercase;
-    color: rgb(255 255 255 / 0.5);
-  }
-  .eyebrow span {
-    color: var(--color-brand);
-  }
-
-  /* thin red line that shimmers under page titles */
-  .shimmer {
-    display: block;
-    width: 88px;
-    height: 1px;
-    margin: 20px auto 0;
-    background: linear-gradient(90deg, transparent, rgb(255 26 26 / 0.8), transparent) 0 0 / 200% 100%;
-    animation: shimmer 6s linear infinite;
-  }
-
-  /* red line · diamond · twinkling star · diamond · red line */
-  .divider {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 64px;
-  }
-  .divider i {
-    flex: 1;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, rgb(233 29 29 / 0.3), rgb(233 29 29 / 0.5));
-  }
-  .divider i:last-child {
-    background: linear-gradient(270deg, transparent, rgb(233 29 29 / 0.3), rgb(233 29 29 / 0.5));
-  }
-  .divider b {
-    width: 6px;
-    height: 6px;
-    margin: 0 9px;
-    transform: rotate(45deg);
-    background: rgb(233 29 29 / 0.5);
-  }
-  .divider__star {
-    width: 18px;
-    height: 18px;
-    background: var(--color-brand-hot);
-    clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
-    animation: twinkle 3.2s ease-in-out infinite;
-  }
-
-  /* glowing white halo behind the big logo */
-  .halo {
-    position: absolute;
-    z-index: -1;
-    left: 50%;
-    top: 50%;
-    width: 46vmin;
-    height: 46vmin;
-    pointer-events: none;
-    background: radial-gradient(circle, rgb(255 255 255 / 0.2) 0%, rgb(255 255 255 / 0.07) 30%, transparent 65%);
-    animation: halo-pulse 4s ease-in-out infinite;
-    transform: translate(-50%, -50%);
-  }
-
-  /* glowing red line along the edge of the top bar and bottom menu */
-  .nav-line {
-    position: absolute;
-    left: 0;
-    right: 0;
-    height: 1px;
-    pointer-events: none;
-    background: linear-gradient(90deg, transparent, rgb(233 29 29 / 0.55), transparent);
-    transition: opacity 0.35s;
-  }
-  .nav-line::after {
-    content: "";
-    position: absolute;
-    inset: 0 0 -2px;
-    background: inherit;
-    filter: blur(3px);
-    opacity: 0.6;
-  }
-
-  /* ---------- fixed backdrop: red swirl + vignette + stars ---------- */
-  .backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    overflow: hidden;
-    /* shown when WebGL is unavailable */
-    background: radial-gradient(ellipse 55% 55% at 48% 46%, #5c0b0b, #1a0500 55%, #000 85%);
-  }
-  .backdrop__gl {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    transition: opacity 1.2s ease;
-  }
-  .backdrop__gl[data-on] {
-    opacity: 1;
-  }
-  .backdrop__vignette {
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(ellipse 75% 70% at 55% 50%, rgb(6 3 8 / 0.1), rgb(4 2 6 / 0.7) 78%),
-      radial-gradient(ellipse at center, transparent 40%, rgb(0 0 0 / 0.6) 95%);
-  }
-  .backdrop__dim {
-    position: absolute;
-    inset: 0;
-    background: #050307;
-    opacity: 0;
-    will-change: opacity;
-  }
-  .backdrop__stars,
-  .backdrop__stars::before,
-  .backdrop__stars::after {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-  }
-  .backdrop__stars {
-    background-image:
-      radial-gradient(1px 1px at 23px 41px, rgb(255 255 255 / 0.7), transparent 100%),
-      radial-gradient(1px 1px at 131px 17px, rgb(255 255 255 / 0.55), transparent 100%),
-      radial-gradient(1px 1px at 77px 152px, rgb(255 255 255 / 0.6), transparent 100%),
-      radial-gradient(1px 1px at 189px 99px, rgb(255 255 255 / 0.45), transparent 100%),
-      radial-gradient(1px 1px at 211px 187px, rgb(255 190 175 / 0.6), transparent 100%),
-      radial-gradient(1px 1px at 52px 203px, rgb(255 255 255 / 0.5), transparent 100%);
-    background-size: 233px 211px;
-  }
-  .backdrop__stars::before {
-    content: "";
-    background-image:
-      radial-gradient(1.5px 1.5px at 61px 83px, #fff, transparent 100%),
-      radial-gradient(1.4px 1.4px at 287px 211px, rgb(255 255 255 / 0.85), transparent 100%),
-      radial-gradient(1.5px 1.5px at 349px 47px, rgb(255 160 140 / 0.9), transparent 100%),
-      radial-gradient(1.3px 1.3px at 161px 318px, rgb(255 255 255 / 0.8), transparent 100%);
-    background-size: 397px 353px;
-  }
-  .backdrop__stars::after {
-    content: "";
-    animation: twinkle-bg 5s ease-in-out infinite;
-    background-image:
-      radial-gradient(2px 2px at 113px 389px, #fff, transparent 100%),
-      radial-gradient(2px 2px at 457px 131px, rgb(255 255 255 / 0.9), transparent 100%),
-      radial-gradient(1.8px 1.8px at 571px 463px, rgb(255 200 190 / 0.9), transparent 100%);
-    background-size: 619px 541px;
-  }
 }
 
 @property --ga {
@@ -430,31 +29,124 @@
   inherits: false;
   initial-value: 0deg;
 }
-@keyframes ga {
-  to {
-    --ga: 360deg;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: var(--color-canvas);
+    color: #fff;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  ::selection {
+    background: var(--color-jva);
+    color: #fff;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-jva-hi);
+    outline-offset: 3px;
+  }
+  /* number inputs: no spinner arrows on the dark fields */
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+  select option {
+    background: #14141c;
+    color: #fff;
   }
 }
-@keyframes shimmer {
-  from {
-    background-position: -200% 0;
-  }
+
+@layer components {
+/* ---------- fixed backdrop: red swirl, vignette, stars ---------- */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background: radial-gradient(ellipse 70% 55% at 50% 38%, #4a0909, #160400 55%, #000 88%);
+}
+/* A big pre-blurred gradient that slowly turns. Only `transform` animates,
+   which the GPU composites, so it costs almost nothing per frame. */
+.backdrop__swirl {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 170vmax;
+  height: 170vmax;
+  translate: -50% -50%;
+  background:
+    radial-gradient(closest-side at 38% 42%, rgba(233, 29, 29, 0.42), transparent 70%),
+    radial-gradient(closest-side at 64% 60%, rgba(255, 122, 74, 0.22), transparent 70%),
+    radial-gradient(closest-side at 55% 30%, rgba(184, 30, 16, 0.35), transparent 75%),
+    conic-gradient(from 0deg, transparent, rgba(120, 10, 10, 0.35), transparent 30%, rgba(90, 8, 8, 0.3) 55%, transparent 75%);
+  animation: swirl 60s linear infinite;
+  will-change: transform;
+}
+@keyframes swirl {
   to {
-    background-position: 200% 0;
+    transform: rotate(360deg);
   }
+}
+.backdrop__vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 45%, rgba(6, 3, 8, 0.15), rgba(4, 2, 6, 0.75) 80%),
+    radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.65) 95%);
+}
+.backdrop__stars,
+.backdrop__stars::before,
+.backdrop__stars::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.backdrop__stars {
+  background-image:
+    radial-gradient(1px 1px at 23px 41px, rgba(255, 255, 255, 0.7), transparent 100%),
+    radial-gradient(1px 1px at 131px 17px, rgba(255, 255, 255, 0.55), transparent 100%),
+    radial-gradient(1px 1px at 77px 152px, rgba(255, 255, 255, 0.6), transparent 100%),
+    radial-gradient(1px 1px at 189px 99px, rgba(255, 255, 255, 0.45), transparent 100%),
+    radial-gradient(1px 1px at 211px 187px, rgba(255, 190, 175, 0.6), transparent 100%),
+    radial-gradient(1px 1px at 52px 203px, rgba(255, 255, 255, 0.5), transparent 100%);
+  background-size: 233px 211px;
+}
+.backdrop__stars::before {
+  content: "";
+  background-image:
+    radial-gradient(1.5px 1.5px at 61px 83px, #fff, transparent 100%),
+    radial-gradient(1.4px 1.4px at 287px 211px, rgba(255, 255, 255, 0.85), transparent 100%),
+    radial-gradient(1.5px 1.5px at 349px 47px, rgba(255, 160, 140, 0.9), transparent 100%),
+    radial-gradient(1.3px 1.3px at 161px 318px, rgba(255, 255, 255, 0.8), transparent 100%);
+  background-size: 397px 353px;
+}
+.backdrop__stars::after {
+  content: "";
+  animation: twinkle 5s ease-in-out infinite;
+  background-image:
+    radial-gradient(2px 2px at 113px 389px, #fff, transparent 100%),
+    radial-gradient(2px 2px at 457px 131px, rgba(255, 255, 255, 0.9), transparent 100%),
+    radial-gradient(1.8px 1.8px at 571px 463px, rgba(255, 200, 190, 0.9), transparent 100%);
+  background-size: 619px 541px;
 }
 @keyframes twinkle {
-  0%,
-  100% {
-    transform: scale(0.85) rotate(0deg);
-    opacity: 0.8;
-  }
-  50% {
-    transform: scale(1.1) rotate(45deg);
-    opacity: 1;
-  }
-}
-@keyframes twinkle-bg {
   0%,
   100% {
     opacity: 0.35;
@@ -463,24 +155,378 @@
     opacity: 1;
   }
 }
-@keyframes halo-pulse {
-  0%,
-  100% {
-    opacity: 0.85;
-    transform: translate(-50%, -50%) scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1.03);
+
+/* ---------- brand bits ---------- */
+.logo-glow {
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.55)) drop-shadow(0 0 24px rgba(255, 255, 255, 0.25));
+}
+.eyebrow {
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+}
+/* Page titles end in a red full stop, like "Product Expo." on the site.
+   It's drawn by CSS so it never changes the heading's accessible name. */
+.title-dot::after {
+  content: ".";
+  color: #ff2a2a;
+}
+.grad-text {
+  background: linear-gradient(90deg, #ff9466, #ff4d3a 50%, #ff2a2a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ---------- panels ---------- */
+.panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--color-panel);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 18px 40px -24px rgba(0, 0, 0, 0.9);
+}
+/* soft red glow in the top-right corner of every panel */
+.panel::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -120px;
+  right: -120px;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 26, 26, 0.13), transparent);
+  pointer-events: none;
+}
+/* "live" panel: the animated navy edge from the JVA site */
+.panel--live {
+  border-color: transparent;
+}
+.panel--live::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--ga),
+    #0b1e4d 0deg,
+    var(--color-navy) 60deg,
+    var(--color-navy-hi) 100deg,
+    #93c5fd 112deg,
+    var(--color-navy-hi) 124deg,
+    var(--color-navy) 165deg,
+    #0b1e4d 230deg,
+    #0b1e4d 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  animation: ga 9s linear infinite;
+}
+@keyframes ga {
+  to {
+    --ga: 360deg;
   }
 }
 
-/* Phones set to "Reduce motion": no animations at all. */
+/* ---------- buttons ---------- */
+.btn-cta {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(90deg, var(--color-orange), var(--color-jva) 60%, var(--color-ember));
+  box-shadow: 0 10px 28px -10px rgba(255, 60, 40, 0.6);
+  transition:
+    transform 0.25s var(--ease-jva),
+    box-shadow 0.25s var(--ease-jva),
+    opacity 0.2s;
+}
+.btn-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.32) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.7s var(--ease-jva);
+}
+.btn-cta:not(:disabled):hover::after {
+  transform: translateX(120%);
+}
+.btn-cta:not(:disabled):active {
+  transform: scale(0.98);
+}
+.btn-cta:disabled {
+  box-shadow: none;
+}
+
+/* ---------- live dot (bottom nav, status rows) ---------- */
+.live-dot {
+  position: relative;
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-jva-hi);
+  box-shadow: 0 0 8px rgba(255, 40, 30, 0.9);
+}
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 40, 30, 0.7);
+  animation: ping 1.8s var(--ease-jva) infinite;
+}
+@keyframes ping {
+  from {
+    transform: scale(0.5);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+/* ---------- entrance ---------- */
+.rise {
+  animation: rise 0.55s var(--ease-jva) both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition-duration: 0.01ms !important;
+  .backdrop__swirl,
+  .backdrop__stars::after,
+  .panel--live::before,
+  .live-dot::after,
+  .rise {
+    animation: none;
+  }
+  .btn-cta,
+  .btn-cta::after {
+    transition: none;
+  }
+}
+}
+
+/* =========================================================
+   /invest: fuel sliders and the pixel rocket that launches on save.
+   ========================================================= */
+@layer components {
+  /* Range slider. The page sets --fill (this startup's amount) and --cap
+     (the most it can reach with the budget left) as percentages. */
+  .fuel-range {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 34px;
+    background: transparent;
+    cursor: pointer;
+  }
+  .fuel-range:disabled {
+    cursor: default;
+    opacity: 0.45;
+  }
+  .fuel-range:focus-visible {
+    outline: none;
+  }
+  .fuel-range::-webkit-slider-runnable-track {
+    height: 8px;
+    border-radius: 999px;
+    background:
+      linear-gradient(90deg, var(--color-orange), var(--color-jva)) 0 0 / var(--fill, 0%) 100% no-repeat,
+      linear-gradient(rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.17)) 0 0 / var(--cap, 100%) 100% no-repeat,
+      rgba(255, 255, 255, 0.05);
+  }
+  .fuel-range::-moz-range-track {
+    height: 8px;
+    border-radius: 999px;
+    background:
+      linear-gradient(90deg, var(--color-orange), var(--color-jva)) 0 0 / var(--fill, 0%) 100% no-repeat,
+      linear-gradient(rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.17)) 0 0 / var(--cap, 100%) 100% no-repeat,
+      rgba(255, 255, 255, 0.05);
+  }
+  /* small knob (16px) so it doesn't hide the grey "still available" part of the track */
+  .fuel-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
+    margin-top: -4px;
+    border-radius: 50%;
+    background: #fff;
+    border: 4px solid var(--color-jva);
+    box-shadow: 0 0 8px rgba(255, 40, 30, 0.7);
+    transition: transform 0.15s var(--ease-jva);
+  }
+  .fuel-range::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    border: 4px solid var(--color-jva);
+    box-shadow: 0 0 8px rgba(255, 40, 30, 0.7);
+  }
+  .fuel-range:not(:disabled):active::-webkit-slider-thumb {
+    transform: scale(1.25);
+  }
+  .fuel-range:focus-visible::-webkit-slider-thumb {
+    box-shadow:
+      0 0 0 3px rgba(255, 255, 255, 0.35),
+      0 0 8px rgba(255, 40, 30, 0.7);
+  }
+  .fuel-range:focus-visible::-moz-range-thumb {
+    box-shadow:
+      0 0 0 3px rgba(255, 255, 255, 0.35),
+      0 0 8px rgba(255, 40, 30, 0.7);
+  }
+
+  /* Rocket gauge: pixel sprite in FuelRocket.tsx; fuel fills in whole pixel rows */
+  /* pixel exhaust: hidden on the pad, two frames swap during launch */
+  .rocket-flame {
+    opacity: 0;
+  }
+  .pixel-flame-b {
+    opacity: 0;
+  }
+  .rocket-full {
+    filter: drop-shadow(0 0 10px rgba(255, 190, 60, 0.55));
+  }
+  /* drops back onto the pad (also plays on first load) */
+  .rocket-dock {
+    animation: rocket-dock 0.7s var(--ease-jva) both;
+  }
+  @keyframes rocket-dock {
+    from {
+      opacity: 0;
+      transform: translateY(-40px);
+    }
+  }
+  /* rumble on the pad, then lift off and leave the screen */
+  .rocket-launch {
+    position: relative;
+    z-index: 60;
+    animation: rocket-launch 1.9s cubic-bezier(0.55, 0, 0.85, 0.35) forwards;
+    /* keep the sprite's pixels sharp while it moves */
+    image-rendering: pixelated;
+  }
+  .rocket-launch .rocket-flame {
+    opacity: 1;
+  }
+  .rocket-launch .pixel-flame-a {
+    animation: pixel-frame 0.16s steps(1) infinite;
+  }
+  .rocket-launch .pixel-flame-b {
+    animation: pixel-frame 0.16s steps(1) infinite reverse;
+  }
+  @keyframes rocket-launch {
+    0% {
+      transform: translate(0, 0);
+    }
+    6% {
+      transform: translate(-1.5px, 1px);
+    }
+    12% {
+      transform: translate(1.5px, -1px);
+    }
+    18% {
+      transform: translate(-1px, 1px);
+    }
+    24% {
+      transform: translate(1px, 0);
+    }
+    30% {
+      transform: translate(0, 0);
+    }
+    100% {
+      transform: translate(0, -130vh);
+    }
+  }
+  @keyframes pixel-frame {
+    0% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rocket-dock {
+      animation: none;
+    }
+    /* no flight: a short glow so the save still feels confirmed
+       (and animationend still fires to reset the state) */
+    .rocket-launch {
+      animation: rocket-glow 0.6s ease-out;
+    }
+    @keyframes rocket-glow {
+      50% {
+        filter: drop-shadow(0 0 16px rgba(255, 120, 60, 0.9));
+      }
+    }
+  }
+}
+
+/* Short-lived "saved" toast on /invest: pops in, holds, then fades out.
+   The page removes it after the same 2.6s. */
+@layer components {
+  .toast-pop {
+    animation: toast-pop 2.6s var(--ease-jva) both;
+  }
+  @keyframes toast-pop {
+    0% {
+      opacity: 0;
+      transform: translateY(10px) scale(0.97);
+    }
+    12% {
+      opacity: 1;
+      transform: none;
+    }
+    82% {
+      opacity: 1;
+      transform: none;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .toast-pop {
+      animation-name: toast-fade;
+    }
+    @keyframes toast-fade {
+      0%,
+      100% {
+        opacity: 0;
+      }
+      10%,
+      85% {
+        opacity: 1;
+      }
+    }
   }
 }

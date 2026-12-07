@@ -19,7 +19,7 @@ import {
   type AdminOverview,
   type PhaseFlag,
 } from "@/actions/admin";
-import { Card, inputClass, Loading, Notice, Page, secondaryButtonClass, sectionTitleClass } from "@/components/ui";
+import { Card, faintClass, inputClass, labelClass, Loading, mutedClass, Notice, Page, secondaryButtonClass } from "@/components/ui";
 import { STARTUPS } from "@/content/startups";
 import { groupColor } from "@/lib/grouping";
 import type { ActionResult } from "@/lib/types";
@@ -78,35 +78,35 @@ export function AdminPanel() {
   for (const a of attendees) if (a.groupIndex !== null) groupSizes.set(a.groupIndex, (groupSizes.get(a.groupIndex) ?? 0) + 1);
 
   return (
-    <Page title="Admin">
+    <Page title="Admin" eyebrow="Product Expo · control room">
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
 
       <Card>
-        <p className="text-sm text-muted">
+        <p className="text-sm tabular-nums text-white/75">
           {attendees.length} registered · {overview.guessers} guessed · {overview.investors} invested
         </p>
         {overview.eventCodeSet ? (
-          <p className="mt-2 text-sm text-muted">
+          <p className="mt-2 text-sm text-white/60">
             Event code is set. It&apos;s shown with the QR on the{" "}
-            <Link href="/stage" target="_blank" className="font-semibold text-brand-text underline underline-offset-3">
+            <Link href="/stage" target="_blank" className="font-semibold text-jva-text underline underline-offset-3">
               stage page
             </Link>{" "}
             (projector laptop, admin login).
           </p>
         ) : (
-          <p className="mt-2 text-sm font-semibold text-warn">! EVENT_CODE is not set on the server: nobody can register.</p>
+          <p className="mt-2 text-sm font-semibold text-jva-text">! EVENT_CODE is not set on the server: nobody can register.</p>
         )}
       </Card>
 
       <Card>
-        <h2 className={sectionTitleClass}>Phases</h2>
+        <h2 className="mb-3 text-lg font-bold">Phases</h2>
         <ul className="space-y-2">
           {PHASES.map(({ flag, on, off, oneWay }) => {
             const value = state[flag];
             return (
               <li key={flag} className="flex items-center justify-between gap-2">
-                <span className="text-sm">
-                  <span className={`mr-2 inline-block size-2 rounded-full ${value ? "bg-ok shadow-[0_0_8px_var(--color-ok)]" : "bg-fg/25"}`} />
+                <span className="flex items-center text-sm capitalize">
+                  <span className={`mr-2.5 inline-block h-2 w-2 rounded-full ${value ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" : "bg-white/20"}`} />
                   {flag.replace("_", " ")}
                 </span>
                 <button
@@ -124,7 +124,7 @@ export function AdminPanel() {
       </Card>
 
       <Card>
-        <h2 className={sectionTitleClass}>Current pitch: {startupName(state.current_pitch)}</h2>
+        <h2 className="mb-3 text-lg font-bold">Current pitch: {startupName(state.current_pitch)}</h2>
         <div className="flex gap-2">
           <label htmlFor="pitch" className="sr-only">
             Current pitch
@@ -144,8 +144,8 @@ export function AdminPanel() {
       </Card>
 
       <Card>
-        <h2 className={sectionTitleClass}>Recall rounds</h2>
-        <p className="mb-3 text-sm text-muted">
+        <h2 className="mb-3 text-lg font-bold">Recall rounds</h2>
+        <p className="mb-3 text-sm text-white/60">
           After each team&apos;s Q&amp;A: open its round (phones get an announcement), wait about 60–90 s, then close it. Closing
           reveals the answers and adds the bonus. Closed is final. Investing can&apos;t open while a round is open.
         </p>
@@ -162,7 +162,7 @@ export function AdminPanel() {
               <li key={s.id} className="flex items-center justify-between gap-2">
                 <span className="text-sm">
                   <span
-                    className={`mr-2 inline-block size-2 rounded-full ${isOpen ? "bg-ok shadow-[0_0_8px_var(--color-ok)]" : closed ? "bg-fg/60" : "bg-fg/25"}`}
+                    className={`mr-2 inline-block size-2 rounded-full ${isOpen ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" : closed ? "bg-white/60" : "bg-white/25"}`}
                   />
                   {s.name} · {isOpen ? "open" : closed ? "closed" : "not run"}
                 </span>
@@ -188,13 +188,13 @@ export function AdminPanel() {
       </Card>
 
       <Card>
-        <h2 className={sectionTitleClass}>Announcement</h2>
+        <h2 className="mb-3 text-lg font-bold">Announcement</h2>
         <label htmlFor="announcement" className="sr-only">
           Announcement
         </label>
         <textarea id="announcement" className={`${inputClass} h-20`} maxLength={280} value={announcement} onChange={(e) => setAnnouncement(e.target.value)} />
-        <div className="mt-2 flex items-center justify-between">
-          <span className="text-xs text-muted">
+        <div className="mt-2 flex items-center justify-between gap-3">
+          <span className={`text-xs ${faintClass}`}>
             Last (#{state.announcement_seq}): {state.announcement ?? "—"}
           </span>
           <button
@@ -209,8 +209,8 @@ export function AdminPanel() {
       </Card>
 
       <Card>
-        <h2 className={sectionTitleClass}>Groups</h2>
-        <p className="mb-2 text-sm text-muted">
+        <h2 className="mb-2 text-lg font-bold">Groups</h2>
+        <p className={`mb-3 text-sm ${mutedClass}`}>
           {groupSizes.size === 0
             ? "Not formed yet."
             : [...groupSizes].sort(([a], [b]) => a - b).map(([g, n]) => `${groupColor(g).name}: ${n}`).join(" · ")}
@@ -226,12 +226,12 @@ export function AdminPanel() {
       </Card>
 
       <Card>
-        <h2 className={sectionTitleClass}>Questions ({questions.length})</h2>
-        <ul className="divide-y divide-line" aria-label="Questions">
+        <h2 className="mb-2 text-lg font-bold">Questions ({questions.length})</h2>
+        <ul className="divide-y divide-white/[0.07]" aria-label="Questions">
           {questions.map((q) => (
-            <li key={q.id} className="flex items-start justify-between gap-2 py-2">
+            <li key={q.id} className={`flex items-start justify-between gap-2 py-2.5 ${q.starred ? "-mx-2 rounded-xl bg-amber-400/10 px-2" : ""}`}>
               <div className="text-sm">
-                <p className="text-xs text-muted">
+                <p className={`text-xs ${faintClass}`}>
                   {startupName(q.startupId)} · {q.author}
                 </p>
                 <p>{q.body}</p>
@@ -245,18 +245,19 @@ export function AdminPanel() {
       </Card>
 
       <Card>
-        <h2 className={sectionTitleClass}>Attendees ({attendees.length})</h2>
-        <ul className="divide-y divide-line" aria-label="Attendees">
+        <h2 className="mb-2 text-lg font-bold">Attendees ({attendees.length})</h2>
+        <ul className="divide-y divide-white/[0.07]" aria-label="Attendees">
           {attendees.map((a) => (
             <li key={a.id} className="flex items-center justify-between gap-2 py-2 text-sm">
               <div>
                 <p className="font-medium">{a.name}</p>
-                <p className="text-xs capitalize text-muted">
+                <p className={`text-xs capitalize ${faintClass}`}>
                   {a.role}
                   {a.organization ? ` · ${a.organization}` : ""}
                   {a.startupId ? ` · ${startupName(a.startupId)}` : ""}
                   {a.groupIndex !== null ? ` · ${groupColor(a.groupIndex).name}` : ""}
                 </p>
+                {a.email && <p className={`break-all text-xs ${faintClass}`}>{a.email}</p>}
               </div>
               <button
                 type="button"
@@ -276,13 +277,13 @@ export function AdminPanel() {
         </ul>
       </Card>
 
-      <Card tone="danger">
-        <h2 className="mb-2 text-[11px] font-bold uppercase tracking-[0.35em] text-warn">Reset event</h2>
-        <p className="mb-2 text-sm text-muted">Deletes every attendee, guess, investment and question, and closes all phases.</p>
-        <label htmlFor="reset-confirm" className="text-sm">
+      <Card className="border-jva-hi/45">
+        <h2 className="mb-2 text-lg font-bold text-jva-text">Reset event</h2>
+        <p className={`mb-3 text-sm ${mutedClass}`}>Deletes every attendee, guess, investment and question, and closes all phases.</p>
+        <label htmlFor="reset-confirm" className={labelClass}>
           Type RESET to confirm
         </label>
-        <div className="mt-1 flex gap-2">
+        <div className="mt-1.5 flex gap-2">
           <input id="reset-confirm" className={inputClass} value={resetText} onChange={(e) => setResetText(e.target.value)} />
           <button
             type="button"

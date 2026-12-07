@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as adminActions from "@/actions/admin";
-import { getMe, getMyGroup, registerAttendee } from "@/actions/attendee";
+import { getCard, getMatches, getMe, getMyCard, getMyGroup, registerAttendee, setShowInMatches } from "@/actions/attendee";
 import { getMyGuesses, getQuizResults, submitGuess } from "@/actions/guess";
 import { getInvestingResults, getMyInvestments, submitInvestments } from "@/actions/invest";
 import { askQuestion } from "@/actions/qa";
@@ -36,6 +36,7 @@ const registration = {
   instagram: "@aiko.t",
   linkedin: "https://www.linkedin.com/in/aiko",
   startupId: "",
+  email: "Aiko@Gmail.com",
 };
 
 async function register(overrides: Record<string, unknown> = {}): Promise<string> {
@@ -59,8 +60,20 @@ beforeEach(async () => {
 describe("registration", () => {
   it("returns a device token and stores validated fields", async () => {
     const token = await register();
-    const { data } = await admin.from("attendees").select("instagram, linkedin, device_token").single();
-    expect(data).toEqual({ instagram: "aiko.t", linkedin: "https://www.linkedin.com/in/aiko", device_token: token });
+    const { data } = await admin.from("attendees").select("instagram, linkedin, email, show_in_matches, device_token").single();
+    expect(data).toEqual({
+      instagram: "aiko.t",
+      linkedin: "https://www.linkedin.com/in/aiko",
+      email: "aiko@gmail.com",
+      show_in_matches: false,
+      device_token: token,
+    });
+  });
+
+  it("requires an email", async () => {
+    const r = await registerAttendee({ ...registration, email: "" });
+    expect(r).toMatchObject({ ok: false, code: "INVALID_INPUT" });
+    expect(!r.ok && r.fieldErrors?.email).toBeTruthy();
   });
 
   it("rejects a javascript: LinkedIn link and a non-linkedin host (R3)", async () => {
@@ -448,10 +461,121 @@ describe("groups (R7) and token privacy (R5)", () => {
 
     const payloads = JSON.stringify([
       await getMyGroup(tokens[0]),
+      await getMatches(tokens[0]),
       await getQuizResults(tokens[0]),
       await adminActions.getAdminOverview(),
     ]);
     for (const t of tokens) expect(payloads).not.toContain(t);
     expect(payloads).not.toContain("device_token");
+  });
+});
+
+describe("meet your match", () => {
+  it("lists only people who opted in, never yourself, most in common first", async () => {
+    const me = await register({ name: "Aiko", sectors: ["AI", "Fintech"], lookingFor: ["internship"], showInMatches: true });
+    await register({ name: "Hidden", sectors: ["AI", "Fintech"], email: "hidden@x.io" });
+    await register({ name: "Ben", sectors: ["Climate"], showInMatches: true, email: "ben@x.io" });
+    await register({ name: "Cy", sectors: ["AI"], lookingFor: ["internship"], intro: "Hiring interns", showInMatches: true, email: "cy@x.io" });
+
+    const r = await getMatches(me);
+    expect(r.ok && r.data.visible).toBe(true);
+    expect(r.ok && r.data.matches.map((m) => m.name)).toEqual(["Cy", "Ben"]);
+    expect(r.ok && r.data.matches[0]).toEqual({
+      name: "Cy",
+      role: "student",
+      organization: "Keio",
+      sectors: ["AI"],
+      sharedSectors: ["AI"],
+      lookingFor: ["internship"],
+      intro: "Hiring interns",
+      instagram: "aiko.t",
+      linkedin: "https://www.linkedin.com/in/aiko",
+    });
+  });
+
+  it("never sends emails, ids or tokens to phones", async () => {
+    const me = await register({ showInMatches: true });
+    const other = await register({ name: "Ken", email: "ken.secret@x.io", showInMatches: true });
+    const payload = JSON.stringify(await getMatches(me));
+    expect(payload).toContain("Ken");
+    for (const secret of ["ken.secret@x.io", "aiko@gmail.com", me, other, "device_token", "email", '"id"']) {
+      expect(payload).not.toContain(secret);
+    }
+    const { data } = await admin.from("attendees").select("id");
+    for (const { id } of data ?? []) expect(payload).not.toContain(id);
+  });
+
+  it("lets you switch yourself on and off, and checks the token and input", async () => {
+    const me = await register();
+    const viewer = await register({ name: "Mei", email: "mei@x.io" });
+    const names = async () => {
+      const r = await getMatches(viewer);
+      return r.ok ? r.data.matches.map((m) => m.name) : null;
+    };
+    expect(await names()).toEqual([]);
+    expect(await setShowInMatches(me, true)).toEqual({ ok: true, data: null });
+    expect(await names()).toEqual(["Aiko"]);
+    expect(await setShowInMatches(me, false)).toEqual({ ok: true, data: null });
+    expect(await names()).toEqual([]);
+
+    expect(await setShowInMatches(me, "yes")).toMatchObject({ ok: false, code: "INVALID_INPUT" });
+    expect(await setShowInMatches(randomUUID(), true)).toMatchObject({ ok: false, code: "UNKNOWN_ATTENDEE" });
+    expect(await getMatches(randomUUID())).toMatchObject({ ok: false, code: "UNKNOWN_ATTENDEE" });
+  });
+});
+
+describe("QR contact cards", () => {
+  async function cardIdOf(token: string): Promise<string> {
+    const r = await getMyCard(token);
+    if (!r.ok) throw new Error(`getMyCard failed: ${r.code}`);
+    return r.data.cardId;
+  }
+
+  it("gives each attendee their own public card id, separate from the device token", async () => {
+    const aiko = await register();
+    const ken = await register({ name: "Ken", email: "ken@x.io", instagram: "", linkedin: "" });
+    const { data } = await admin.from("attendees").select("id, device_token, card_id").order("name");
+
+    expect(await getMyCard(aiko)).toEqual({ ok: true, data: { cardId: data![0].card_id, hasLinks: true } });
+    expect(await getMyCard(ken)).toEqual({ ok: true, data: { cardId: data![1].card_id, hasLinks: false } });
+    for (const row of data!) {
+      expect(row.card_id).not.toBe(row.device_token);
+      expect(row.card_id).not.toBe(row.id);
+    }
+    expect(await getMyCard(randomUUID())).toMatchObject({ ok: false, code: "UNKNOWN_ATTENDEE" });
+  });
+
+  it("opens for anyone with the card id and shows only public fields", async () => {
+    const token = await register({ intro: "CS student building a study app", startupId: "" });
+    const cardId = await cardIdOf(token);
+
+    const r = await getCard(cardId);
+    expect(r).toEqual({
+      ok: true,
+      data: {
+        name: "Aiko",
+        role: "student",
+        organization: "Keio",
+        startupName: null,
+        intro: "CS student building a study app",
+        instagram: "aiko.t",
+        linkedin: "https://www.linkedin.com/in/aiko",
+      },
+    });
+    const { data } = await admin.from("attendees").select("id").single();
+    const payload = JSON.stringify(r);
+    for (const secret of [token, data!.id, cardId, "aiko@gmail.com", "device_token", "email"]) {
+      expect(payload).not.toContain(secret);
+    }
+  });
+
+  it("refuses unknown, malformed and deleted cards, and device tokens used as card ids", async () => {
+    const token = await register();
+    const cardId = await cardIdOf(token);
+    for (const bad of [randomUUID(), "not-a-uuid", "", token]) {
+      expect(await getCard(bad)).toMatchObject({ ok: false, code: "CARD_NOT_FOUND" });
+    }
+    await admin.from("attendees").delete().eq("card_id", cardId);
+    expect(await getCard(cardId)).toMatchObject({ ok: false, code: "CARD_NOT_FOUND" });
   });
 });

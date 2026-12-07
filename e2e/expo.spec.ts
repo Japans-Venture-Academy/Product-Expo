@@ -33,6 +33,23 @@ test("the whole event, end to end", async ({ browser }) => {
     await register(kenji, { name: "Kenji", role: "founder", startup: "Aurora Labs", sectors: ["AI", "Healthtech"] });
   });
 
+  await test.step("QR card: Aiko shows her code, a stranger's phone opens her card", async () => {
+    await aiko.getByRole("button", { name: "Show QR" }).click();
+    await expect(aiko.getByRole("img", { name: "QR code for Aiko's card" })).toBeVisible();
+    const href = await aiko.getByRole("link", { name: "Preview my card" }).getAttribute("href");
+    expect(href).toMatch(/\/card\?id=[0-9a-f-]{36}$/);
+
+    // Someone who never registered: the card still opens, without the tab bar.
+    const stranger = await newPhone(browser);
+    await stranger.goto(href!);
+    await expect(stranger.getByRole("heading", { name: "Aiko", level: 1 })).toBeVisible();
+    await expect(stranger.getByRole("link", { name: "LinkedIn" })).toHaveAttribute("href", "https://www.linkedin.com/in/aiko");
+    await expect(stranger.getByRole("link", { name: "Instagram @aiko.t" })).toHaveAttribute("href", "https://instagram.com/aiko.t");
+    await expect(stranger.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+    await shot(stranger, "01b-qr-card");
+    await stranger.context().close();
+  });
+
   await test.step("admin logs in and opens guessing", async () => {
     await host.goto("/admin");
     await host.getByLabel("Admin password").fill(process.env.ADMIN_PASSWORD!);
@@ -248,12 +265,19 @@ test("registration needs the event code and an open registration (F2)", async ({
   await page.getByLabel("Event code").fill("WRONG-CODE");
   await page.getByLabel("Your name").fill("Nobody");
   await page.getByText("student", { exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByText("AI", { exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByLabel("Email", { exact: true }).fill("nobody@example.com");
   await page.getByRole("button", { name: "Join the Fund" }).click();
+  // The server refuses the code and the form jumps back to step 1, where the code is.
   await expect(page.getByRole("alert").filter({ hasText: "That event code doesn't match." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "About you" })).toBeVisible();
 
   // Letter case doesn't matter.
   await page.getByLabel("Event code").fill(EVENT_CODE.toLowerCase());
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: "Join the Fund" }).click();
   await expect(page.getByRole("heading", { name: "Hi, Nobody" })).toBeVisible();
 });

@@ -25,43 +25,58 @@ export type Database = {
     Tables: {
       attendees: {
         Row: {
+          card_id: string;
           created_at: string;
           device_token: string;
+          email: string | null;
           group_index: number | null;
           id: string;
           instagram: string | null;
+          intro: string | null;
           linkedin: string | null;
+          looking_for: string[];
           name: string;
           organization: string | null;
           role: string;
           sectors: string[];
+          show_in_matches: boolean;
           startup_id: string | null;
         };
         ComputedFields: never;
         Insert: {
+          card_id?: string;
           created_at?: string;
           device_token?: string;
+          email?: string | null;
           group_index?: number | null;
           id?: string;
           instagram?: string | null;
+          intro?: string | null;
           linkedin?: string | null;
+          looking_for?: string[];
           name: string;
           organization?: string | null;
           role: string;
           sectors?: string[];
+          show_in_matches?: boolean;
           startup_id?: string | null;
         };
         Update: {
+          card_id?: string;
           created_at?: string;
           device_token?: string;
+          email?: string | null;
           group_index?: number | null;
           id?: string;
           instagram?: string | null;
+          intro?: string | null;
           linkedin?: string | null;
+          looking_for?: string[];
           name?: string;
           organization?: string | null;
           role?: string;
           sectors?: string[];
+          show_in_matches?: boolean;
           startup_id?: string | null;
         };
         Relationships: [];

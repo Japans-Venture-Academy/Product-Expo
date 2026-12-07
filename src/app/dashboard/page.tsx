@@ -3,28 +3,30 @@
 import Link from "next/link";
 
 import { getMe } from "@/actions/attendee";
-import { Card, Hero, Loading, Notice, Page, Pill, secondaryButtonClass, sectionTitleClass, type PillTone } from "@/components/ui";
+import { MeetYourMatch } from "@/components/MeetYourMatch";
+import { MyQrCard } from "@/components/MyQrCard";
+import { Card, linkClass, Loading, mutedClass, Notice, Page } from "@/components/ui";
 import { INTERNSHIPS } from "@/content/internships";
 import { STARTUPS } from "@/content/startups";
 import { useAttendeeQuery } from "@/lib/identity";
 import { useEventState } from "@/lib/useEventState";
 
-function StatusRow({ href, label, status, tone }: { href: string; label: string; status: string; tone: PillTone }) {
+function StatusRow({ href, label, status, live = false }: { href: string; label: string; status: string; live?: boolean }) {
   return (
     <li>
-      <Link href={href} className="flex items-center justify-between gap-3 py-3.5">
-        <span className="font-medium text-fg/85">{label}</span>
-        <Pill tone={tone}>{status}</Pill>
+      <Link href={href} className="group flex items-center justify-between gap-3 py-3.5">
+        <span className="font-medium">{label}</span>
+        <span
+          className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-medium ${
+            live ? "border-jva-hi/60 bg-jva/20 text-white" : "border-white/10 bg-white/[0.03] text-white/55"
+          }`}
+        >
+          {live && <span className="live-dot" aria-hidden="true" />}
+          {status} <span aria-hidden="true" className="text-white/40 transition-transform group-active:translate-x-0.5">›</span>
+        </span>
       </Link>
     </li>
   );
-}
-
-// "Open" = act now (red), "Revealed"/"Available" = done, anything else = later.
-function phase(open: boolean | undefined, revealed: boolean | undefined, doneLabel = "Revealed"): { status: string; tone: PillTone } {
-  if (open) return { status: "Open", tone: "open" };
-  if (revealed) return { status: doneLabel, tone: "done" };
-  return { status: "Closed", tone: "later" };
 }
 
 export default function DashboardPage() {
@@ -37,70 +39,86 @@ export default function DashboardPage() {
   const pitching = STARTUPS.find((s) => s.id === state?.current_pitch);
   const recall = STARTUPS.find((s) => s.id === state?.recall_round);
   const roundsDone = state?.recall_closed.length ?? 0;
-  const anyResults = state?.quiz_revealed || state?.investing_revealed;
 
   return (
-    <Page title={`Hi, ${me.name}`} header={<Hero />}>
-      <div className="-mt-4 mb-6 text-center">
-        <p className="text-sm capitalize text-muted">
-          {me.role}
+    <Page title={`Hi, ${me.name}`}>
+      <Card>
+        <p className="eyebrow">Your badge</p>
+        <p className="mt-2 text-sm capitalize text-white/85">
+          <span className="font-bold text-jva-text">{me.role}</span>
           {me.organization ? ` · ${me.organization}` : ""}
           {me.startupName ? ` · pitching with ${me.startupName}` : ""}
         </p>
-        <ul className="mt-3 flex flex-wrap justify-center gap-1.5" aria-label="Interests">
-          {me.sectors.map((sector) => (
-            <li key={sector} className="rounded-lg border border-white/12 bg-raised px-3 py-1.5 text-[13px] font-medium text-fg/85">
-              {sector}
+        {me.intro && <p className="mt-1.5 text-sm italic text-white/80">“{me.intro}”</p>}
+        <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Interests">
+          {me.sectors.map((s) => (
+            <li key={s} className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-0.5 text-xs text-white/70">
+              {s}
             </li>
           ))}
-        </ul>
-      </div>
-
-      <Card>
-        <h2 className={sectionTitleClass}>Today</h2>
-        <ul className="-mt-1 divide-y divide-line">
-          <StatusRow href="/guess" label="Deal Screening" {...phase(state?.guessing_open, state?.quiz_revealed)} />
-          <StatusRow href="/pitch" label="Pitch Meeting" status={pitching?.name ?? "—"} tone={pitching ? "live" : "later"} />
-          <StatusRow
-            href="/guess"
-            label="Recall rounds"
-            status={recall ? `${recall.name}: open` : roundsDone > 0 ? `${roundsDone}/${STARTUPS.length} done` : "Later"}
-            tone={recall ? "open" : roundsDone > 0 ? "done" : "later"}
-          />
-          <StatusRow href="/invest" label="Term Sheet" {...phase(state?.investing_open, state?.investing_revealed)} />
-          <StatusRow href="/results" label="Exit Day" status={anyResults ? "Available" : "Later"} tone={anyResults ? "done" : "later"} />
         </ul>
       </Card>
 
       <Card>
-        <h2 className={sectionTitleClass}>Internship pick for you</h2>
+        <h2 className="text-lg font-bold">Today</h2>
+        <ul className="mt-1 divide-y divide-white/[0.07]">
+          <StatusRow
+            href="/guess"
+            label="Deal Screening"
+            status={state?.guessing_open ? "Open" : state?.quiz_revealed ? "Revealed" : "Closed"}
+            live={!!state?.guessing_open}
+          />
+          <StatusRow href="/pitch" label="Pitch Meeting" status={pitching?.name ?? "—"} live={!!pitching} />
+          <StatusRow
+            href="/guess"
+            label="Recall rounds"
+            status={recall ? `${recall.name}: open` : roundsDone > 0 ? `${roundsDone}/${STARTUPS.length} done` : "Later"}
+            live={!!recall}
+          />
+          <StatusRow
+            href="/invest"
+            label="Term Sheet"
+            status={state?.investing_open ? "Open" : state?.investing_revealed ? "Revealed" : "Closed"}
+            live={!!state?.investing_open}
+          />
+          <StatusRow href="/results" label="Exit Day" status={state?.quiz_revealed || state?.investing_revealed ? "Available" : "Later"} />
+        </ul>
+      </Card>
+
+      <MyQrCard name={me.name} />
+
+      <MeetYourMatch />
+
+      <Card>
+        <h2 className="text-lg font-bold">Internship pick for you</h2>
         {me.internship ? (
-          <div className="border-l-2 border-brand-hot bg-linear-to-r from-brand/12 to-transparent to-70% py-3 pl-4">
-            <p className="text-[17px] font-bold">
-              {me.internship.role} · {me.internship.company}
+          <div className="mt-3 rounded-2xl border border-jva-hi/30 bg-gradient-to-br from-jva/20 to-transparent p-3.5">
+            <p className="font-bold">
+              {me.internship.role} <span className="text-jva-text">·</span> {me.internship.company}
             </p>
-            <p className="mt-1 text-sm text-muted">{me.internship.description}</p>
-            {me.internship.booth && <p className="mt-1 text-sm font-medium text-brand-text">{me.internship.booth}</p>}
+            <p className={`mt-1 text-sm ${mutedClass}`}>{me.internship.description}</p>
+            {me.internship.booth && <p className="mt-1 text-sm font-medium text-jva-text">{me.internship.booth}</p>}
           </div>
         ) : (
-          <p className="text-sm text-muted">No close match for your sectors. Browse the full board below.</p>
+          <p className={`mt-2 text-sm ${mutedClass}`}>No close match for your sectors. Browse the full board below.</p>
         )}
         <details className="mt-3">
-          <summary className="cursor-pointer text-sm text-brand-text underline underline-offset-3">All internships ({INTERNSHIPS.length})</summary>
-          <ul className="mt-2 space-y-2 text-sm">
+          <summary className={`cursor-pointer text-sm ${linkClass}`}>All internships ({INTERNSHIPS.length})</summary>
+          <ul className="mt-3 space-y-2 text-sm text-white/75">
             {INTERNSHIPS.map((i) => (
               <li key={i.id}>
-                <span className="font-medium">{i.company}</span> — {i.role}
-                {i.booth && <span className="text-muted"> · booth</span>}
+                <span className="font-medium text-white">{i.company}</span> — {i.role}
+                {i.booth && <span className={mutedClass}> · booth</span>}
               </li>
             ))}
           </ul>
         </details>
       </Card>
 
-      <p className="flex justify-center gap-3">
-        <Link href="/timeline" className={secondaryButtonClass}>Timeline</Link>
-        <Link href="/team" className={secondaryButtonClass}>Organizing team</Link>
+      <p className="mt-6 text-center text-sm">
+        <Link href="/timeline" className={linkClass}>Timeline</Link>
+        <span className="mx-3 text-jva">·</span>
+        <Link href="/team" className={linkClass}>Organizing team</Link>
       </p>
     </Page>
   );

@@ -32,6 +32,7 @@ export type AdminOverview = {
     name: string;
     role: string;
     organization: string | null;
+    email: string | null;
     startupId: string | null;
     groupIndex: number | null;
     createdAt: string;
@@ -52,7 +53,7 @@ export async function getAdminOverview(): Promise<ActionResult<AdminOverview>> {
       selectAll((from, to) =>
         db
           .from("attendees")
-          .select("id, name, role, organization, startup_id, group_index, created_at")
+          .select("id, name, role, organization, email, startup_id, group_index, created_at")
           .order("created_at", { ascending: false })
           .range(from, to),
       ),
@@ -78,6 +79,7 @@ export async function getAdminOverview(): Promise<ActionResult<AdminOverview>> {
         name: a.name,
         role: a.role,
         organization: a.organization,
+        email: a.email,
         startupId: a.startup_id,
         groupIndex: a.group_index,
         createdAt: a.created_at,
