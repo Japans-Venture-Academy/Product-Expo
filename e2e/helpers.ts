@@ -32,16 +32,40 @@ export async function newPhone(browser: Browser): Promise<Page> {
 
 export async function register(
   page: Page,
-  person: { name: string; role: "founder" | "student" | "investor"; startup?: string; sectors: string[]; instagram?: string; linkedin?: string },
+  person: {
+    name: string;
+    // Pitching founders pick their startup instead of a role.
+    role: "founder" | "student" | "investor";
+    startup?: string;
+    sectors: string[];
+    email?: string;
+    instagram?: string;
+    linkedin?: string;
+  },
 ): Promise<void> {
   await page.goto("/");
   await expect(page).toHaveURL(/\/register/);
+
+  // Step 1: about you
   await page.getByLabel("Your name").fill(person.name);
-  await page.getByText(person.role, { exact: true }).click();
-  if (person.startup) await page.getByLabel("Are you pitching today?").selectOption({ label: person.startup });
+  if (person.startup) {
+    await page.getByText("Pitching on stage today?").click();
+    await page.getByLabel("Which startup are you pitching with?").selectOption({ label: person.startup });
+  } else {
+    await page.getByText(person.role, { exact: true }).click();
+  }
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+
+  // Step 2: interests
+  await expect(page.getByRole("heading", { name: "Your interests" })).toBeVisible();
   for (const sector of person.sectors) await page.getByText(sector, { exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+
+  // Step 3: stay connected
+  await expect(page.getByRole("heading", { name: "Stay connected" })).toBeVisible();
+  await page.getByLabel("Email", { exact: true }).fill(person.email ?? `${person.name.toLowerCase()}@example.com`);
   if (person.instagram) await page.getByLabel(/Instagram handle/).fill(person.instagram);
-  if (person.linkedin) await page.getByLabel(/LinkedIn profile URL/).fill(person.linkedin);
+  if (person.linkedin) await page.getByLabel(/LinkedIn profile link/).fill(person.linkedin);
   await page.getByRole("button", { name: "Join the Expo" }).click();
   await expect(page.getByRole("heading", { name: `Hi, ${person.name}` })).toBeVisible();
 }

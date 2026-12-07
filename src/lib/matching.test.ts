@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Internship } from "@/content/internships";
 import { GENERAL_STARTERS, STARTERS_BY_ROLE, STARTERS_BY_SECTOR } from "@/content/starters";
-import { pickStarters, recommendInternship, topSectors } from "@/lib/matching";
+import { pickStarters, rankMatches, recommendInternship, topSectors } from "@/lib/matching";
 
 const internships: Internship[] = [
   { id: "one", company: "One", role: "r", sectors: ["AI", "Healthtech"], description: "" },
@@ -49,5 +49,27 @@ describe("topSectors / pickStarters", () => {
 
   it("still returns a general starter for an empty group", () => {
     expect(pickStarters([])).toEqual([GENERAL_STARTERS[0]]);
+  });
+});
+
+describe("rankMatches", () => {
+  const me = { sectors: ["AI", "Fintech"], lookingFor: ["internship"] };
+  const person = (name: string, sectors: string[], lookingFor: string[] = []) => ({ name, sectors, lookingFor });
+
+  it("puts the most in common first and counts goals too", () => {
+    const ranked = rankMatches(me, [
+      person("Ann", ["Climate"]),
+      person("Ben", ["AI"]),
+      person("Cy", ["AI", "Fintech"]),
+      person("Dee", ["AI"], ["internship"]),
+    ]);
+    expect(ranked.map((r) => r.name)).toEqual(["Cy", "Dee", "Ben", "Ann"]);
+    expect(ranked[0]).toMatchObject({ sharedSectors: ["AI", "Fintech"], score: 2 });
+  });
+
+  it("keeps the input order on ties and drops nobody", () => {
+    const ranked = rankMatches(me, [person("Zoe", ["SaaS"]), person("Abe", ["Hardware"])]);
+    expect(ranked.map((r) => r.name)).toEqual(["Zoe", "Abe"]);
+    expect(ranked.every((r) => r.sharedSectors.length === 0)).toBe(true);
   });
 });

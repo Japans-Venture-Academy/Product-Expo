@@ -64,6 +64,7 @@ export default function GroupPage() {
                 {m.role}
                 {m.organization ? ` · ${m.organization}` : ""}
               </p>
+              {m.intro && <p className="mt-1 text-sm italic leading-snug text-white/80">“{m.intro}”</p>}
               <p className={`text-xs ${faintClass}`}>{m.sectors.join(", ")}</p>
               <p className="mt-1.5 flex gap-4 text-sm">
                 {/* Links are built from validated values only (R3/D15). */}

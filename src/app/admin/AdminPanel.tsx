@@ -198,6 +198,7 @@ export function AdminPanel() {
                   {a.startupId ? ` · ${startupName(a.startupId)}` : ""}
                   {a.groupIndex !== null ? ` · ${groupColor(a.groupIndex).name}` : ""}
                 </p>
+                {a.email && <p className={`break-all text-xs ${faintClass}`}>{a.email}</p>}
               </div>
               <button
                 type="button"
