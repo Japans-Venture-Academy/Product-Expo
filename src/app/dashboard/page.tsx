@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { getMe } from "@/actions/attendee";
 import { MeetYourMatch } from "@/components/MeetYourMatch";
+import { MyQrCard } from "@/components/MyQrCard";
 import { Card, linkClass, Loading, mutedClass, Notice, Page } from "@/components/ui";
 import { INTERNSHIPS } from "@/content/internships";
 import { STARTUPS } from "@/content/startups";
@@ -76,6 +77,8 @@ export default function DashboardPage() {
           <StatusRow href="/group" label="Networking group" status={state?.groups_revealed ? "Revealed" : "Later"} />
         </ul>
       </Card>
+
+      <MyQrCard name={me.name} />
 
       <MeetYourMatch />
 
