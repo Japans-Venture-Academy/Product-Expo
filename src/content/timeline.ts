@@ -1,4 +1,4 @@
-// PLACEHOLDER: replace with the real event schedule.
+// The schedule for Tue 15 Dec 2026, Sakura Deeptech Shibuya (EXPO_CHANGES.md §1).
 
 export type TimelineItem = {
   time: string; // "HH:MM", local venue time
@@ -7,11 +7,34 @@ export type TimelineItem = {
 };
 
 export const TIMELINE: readonly TimelineItem[] = [
-  { time: "13:00", title: "Doors open", description: "Scan the QR code and register." },
-  { time: "13:30", title: "Opening and quiz", description: "Guess what each startup does." },
-  { time: "14:00", title: "Startup pitches" },
-  { time: "15:30", title: "Virtual investing", description: "Invest your ¥1,000,000." },
-  { time: "16:00", title: "Results and Audience Award" },
-  { time: "16:15", title: "Networking groups" },
-  { time: "17:30", title: "Close" },
+  {
+    time: "18:45",
+    title: "Doors open",
+    description: "Check in at reception and find a seat. Join the fund with the event code and start Deal Screening.",
+  },
+  {
+    time: "19:00",
+    title: "Opening",
+    description: "Deal Screening is still open. The MC explains the game and the prizes.",
+  },
+  {
+    time: "19:15",
+    title: "Startup pitches",
+    description: "4 teams, each with a 3-minute pitch and 5 minutes of Q&A. A short recall round after each team earns you extra capital.",
+  },
+  {
+    time: "20:00",
+    title: "Invest in startups",
+    description: "Term Sheet: invest your fund (¥1,000,000 plus your recall bonus).",
+  },
+  {
+    time: "20:10",
+    title: "Networking & startup booths",
+    description: "Deal Screening answers are out. Visit the booth of your internship pick.",
+  },
+  {
+    time: "20:50",
+    title: "Results & closing",
+    description: "Audience Award, your Investor Report, lucky draw, judges' award and group photo.",
+  },
 ];

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-import { Loading } from "@/components/ui";
+import { Hero, Loading } from "@/components/ui";
 import { useStoredToken } from "@/lib/identity";
 
 // The QR code opens this page: registered phones go to their dashboard,
@@ -18,11 +18,10 @@ export default function Home() {
   }, [token, router]);
 
   return (
-    <main className="mx-auto max-w-md px-4 pt-6">
-      <h1 className="text-2xl font-bold">JVA Product Expo</h1>
-      <div className="mt-4">
-        <Loading />
-      </div>
+    <main className="mx-auto grid max-w-md justify-items-center px-4 pt-16">
+      <h1 className="sr-only">JVA Product Expo</h1>
+      <Hero />
+      <Loading />
     </main>
   );
 }

@@ -5,8 +5,9 @@
 //   npm run load-test -- --keep  # leaves the seeded data for inspection
 //
 // What it simulates:
-// - 200 phones polling event_state every 3s and investment_totals every 5s
-//   with the public anon key, exactly like the browser does.
+// - 200 phones polling event_state every 3s and investing_progress (the
+//   "87 people have invested" count, F4) every 5s with the public anon key,
+//   exactly like the browser does.
 // - The admin opening and closing investing; each phone records how long it
 //   took to see the change (success criterion: every phone within 5s).
 // - Every attendee submitting investments from "two tabs" at once through
@@ -28,9 +29,9 @@ if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(URL_)) {
 
 const CLIENTS = 200;
 const BUDGET = 1_000_000;
-const STARTUPS = ["aurora", "kumo", "midori", "sensei", "tsugi"];
+const STARTUPS = ["aurora", "kumo", "midori", "sensei"];
 const STATE_POLL_MS = 3_000;
-const DEMAND_POLL_MS = 5_000;
+const PROGRESS_POLL_MS = 5_000;
 const KEEP = process.argv.includes("--keep");
 
 const service = createClient(URL_, SERVICE, { auth: { persistSession: false } });
@@ -80,7 +81,7 @@ async function main() {
   const seenAfter: number[] = [];
   const phones = Array.from({ length: CLIENTS }, async (_, i) => {
     await sleep((i / CLIENTS) * STATE_POLL_MS);
-    let lastDemand = 0;
+    let lastProgress = 0;
     let seenGeneration = 0;
     while (running) {
       const state = (await anonGet("event_state?select=investing_open&id=eq.1")) as { investing_open: boolean }[] | null;
@@ -88,9 +89,9 @@ async function main() {
         seenAfter.push(Date.now() - flipAt);
         seenGeneration = flipGeneration;
       }
-      if (Date.now() - lastDemand >= DEMAND_POLL_MS) {
-        lastDemand = Date.now();
-        await anonGet("investment_totals?select=*");
+      if (Date.now() - lastProgress >= PROGRESS_POLL_MS) {
+        lastProgress = Date.now();
+        await anonGet("investing_progress?select=investor_count");
       }
       await sleep(STATE_POLL_MS);
     }
@@ -158,7 +159,7 @@ async function main() {
   const overBudget = [...totals.values()].filter((t) => t > BUDGET).length;
   console.log(`  ${totals.size} attendees invested · attendees over budget: ${overBudget}`);
 
-  await sleep(DEMAND_POLL_MS + 1_000); // let a demand-poll round run with data
+  await sleep(PROGRESS_POLL_MS + 1_000); // let a progress-poll round run with data
   const closedOk = await flip(false, "Close investing");
   running = false;
   await Promise.all(phones);

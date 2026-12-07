@@ -6,8 +6,16 @@ export type ErrorCode =
   | "UNKNOWN_ATTENDEE"
   | "INVALID_INPUT"
   | "REGISTRATION_FULL"
+  | "REGISTRATION_CLOSED"
+  | "INVALID_EVENT_CODE"
   | "GUESSING_CLOSED"
   | "INVESTING_CLOSED"
+  | "INVESTING_OPEN"
+  | "RECALL_CLOSED"
+  | "OWN_ROUND"
+  | "RECALL_ROUND_OPEN"
+  | "RECALL_ALREADY_CLOSED"
+  | "NO_RECALL_ROUND"
   | "OVER_BUDGET"
   | "SELF_INVEST"
   | "QA_CLOSED"
@@ -19,8 +27,16 @@ const MESSAGES: Record<ErrorCode, string> = {
   UNKNOWN_ATTENDEE: "We couldn't find your registration. Please register again.",
   INVALID_INPUT: "Please check your input.",
   REGISTRATION_FULL: "Registration is full.",
+  REGISTRATION_CLOSED: "Registration isn't open right now. Ask the reception desk.",
+  INVALID_EVENT_CODE: "That event code doesn't match. Check the code on your name card or on the screen.",
   GUESSING_CLOSED: "Guessing is closed.",
   INVESTING_CLOSED: "Investing is closed.",
+  INVESTING_OPEN: "Close investing before opening a recall round.",
+  RECALL_CLOSED: "This recall round is closed.",
+  OWN_ROUND: "You can't answer your own startup's round.",
+  RECALL_ROUND_OPEN: "A recall round is still open. Close it first.",
+  RECALL_ALREADY_CLOSED: "That round is already closed: its answers are out.",
+  NO_RECALL_ROUND: "No recall round is open.",
   OVER_BUDGET: "That's more than your budget.",
   SELF_INVEST: "You can't invest in your own startup.",
   QA_CLOSED: "Questions are closed right now.",

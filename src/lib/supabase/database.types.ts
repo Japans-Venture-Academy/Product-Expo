@@ -79,6 +79,9 @@ export type Database = {
           investing_revealed: boolean;
           qa_open: boolean;
           quiz_revealed: boolean;
+          recall_closed: string[];
+          recall_round: string | null;
+          registration_open: boolean;
           updated_at: string;
         };
         ComputedFields: never;
@@ -94,6 +97,9 @@ export type Database = {
           investing_revealed?: boolean;
           qa_open?: boolean;
           quiz_revealed?: boolean;
+          recall_closed?: string[];
+          recall_round?: string | null;
+          registration_open?: boolean;
           updated_at?: string;
         };
         Update: {
@@ -108,6 +114,9 @@ export type Database = {
           investing_revealed?: boolean;
           qa_open?: boolean;
           quiz_revealed?: boolean;
+          recall_closed?: string[];
+          recall_round?: string | null;
+          registration_open?: boolean;
           updated_at?: string;
         };
         Relationships: [];
@@ -205,8 +214,75 @@ export type Database = {
           },
         ];
       };
+      recall_answers: {
+        Row: {
+          attendee_id: string;
+          option_index: number;
+          question_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attendee_id: string;
+          option_index: number;
+          question_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          attendee_id?: string;
+          option_index?: number;
+          question_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "recall_answers_attendee_id_fkey";
+            columns: ["attendee_id"];
+            isOneToOne: false;
+            referencedRelation: "attendees";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      recall_key: {
+        Row: {
+          correct_index: number;
+          question_id: string;
+          startup_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          correct_index: number;
+          question_id: string;
+          startup_id: string;
+        };
+        Update: {
+          correct_index?: number;
+          question_id?: string;
+          startup_id?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
+      attendee_counts: {
+        Row: {
+          founders: number | null;
+          investors: number | null;
+          students: number | null;
+          total: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      investing_progress: {
+        Row: {
+          investor_count: number | null;
+          total_deployed: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       investment_totals: {
         Row: {
           investor_count: number | null;
@@ -216,10 +292,24 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      recall_question_stats: {
+        Row: {
+          answer_count: number | null;
+          correct_count: number | null;
+          correct_index: number;
+          percent_correct: number | null;
+          question_id: string;
+          startup_id: string;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
     };
     Functions: {
       announce: { Args: { p_text: string }; Returns: number };
       assign_groups: { Args: { p_assignments: Json }; Returns: undefined };
+      close_recall_round: { Args: { p_key: Json; p_startup: string }; Returns: undefined };
+      open_recall_round: { Args: { p_startup: string }; Returns: undefined };
       replace_investments: {
         Args: { p_allocations: Json; p_allowed: string[]; p_attendee: string; p_budget: number };
         Returns: undefined;

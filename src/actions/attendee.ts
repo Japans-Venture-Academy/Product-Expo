@@ -4,6 +4,7 @@ import { INTERNSHIPS, type Internship } from "@/content/internships";
 import type { Role } from "@/content/starters";
 import { STARTUPS } from "@/content/startups";
 import { ensureGroup, findAttendee, getEventState, guarded } from "@/lib/attendee.server";
+import { eventCodeMatches } from "@/lib/event-code.server";
 import { groupColor } from "@/lib/grouping";
 import { pickStarters, recommendInternship } from "@/lib/matching";
 import { serviceClient } from "@/lib/supabase/server";
@@ -12,6 +13,15 @@ import { validateRegistration } from "@/lib/validation";
 
 export async function registerAttendee(input: unknown): Promise<ActionResult<{ deviceToken: string }>> {
   return guarded(async () => {
+    // F2: only while the admin has registration open, and only with the event
+    // code from the name card / stage (compared on the server, case-insensitive).
+    const state = await getEventState();
+    if (!state.registration_open) return fail("REGISTRATION_CLOSED");
+    const code = typeof input === "object" && input !== null ? (input as Record<string, unknown>).eventCode : undefined;
+    if (!eventCodeMatches(code)) {
+      return fail("INVALID_EVENT_CODE", { eventCode: "Check the code on your name card or on the screen" });
+    }
+
     const valid = validateRegistration(input);
     if (!valid.ok) return fail("INVALID_INPUT", valid.fieldErrors);
 

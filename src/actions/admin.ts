@@ -1,11 +1,13 @@
 "use server";
 
+import { RECALL_ANSWERS } from "@/content/answers.server";
 import { STARTUPS } from "@/content/startups";
 import { endAdminSession, isAdmin, passwordMatches, startAdminSession } from "@/lib/admin-auth";
 import { getEventState, guarded, selectAll } from "@/lib/attendee.server";
+import { eventCode } from "@/lib/event-code.server";
 import { formGroups } from "@/lib/grouping";
 import { serviceClient } from "@/lib/supabase/server";
-import { fail, ok, type ActionResult, type EventState } from "@/lib/types";
+import { fail, ok, type ActionResult, type ErrorCode, type EventState } from "@/lib/types";
 
 // Every action below checks the admin cookie itself: server actions are public
 // POST endpoints, so hiding the /admin UI is not a security boundary.
@@ -23,6 +25,8 @@ export async function adminLogout(): Promise<ActionResult> {
 
 export type AdminOverview = {
   state: EventState;
+  // Whether EVENT_CODE is set (F2). The code itself is shown only on /stage (F5).
+  eventCodeSet: boolean;
   attendees: {
     id: string;
     name: string;
@@ -35,13 +39,15 @@ export type AdminOverview = {
   questions: { id: number; startupId: string; body: string; starred: boolean; createdAt: string; author: string }[];
   guessers: number;
   investors: number;
+  // How many people answered at least one question of the open recall round.
+  recallAnswerers: number;
 };
 
 export async function getAdminOverview(): Promise<ActionResult<AdminOverview>> {
   if (!(await isAdmin())) return fail("UNAUTHORIZED");
   return guarded(async () => {
     const db = serviceClient();
-    const [state, attendees, questions, guesses, investments] = await Promise.all([
+    const [state, attendees, questions, guesses, investments, recallAnswers] = await Promise.all([
       getEventState(),
       selectAll((from, to) =>
         db
@@ -57,10 +63,16 @@ export async function getAdminOverview(): Promise<ActionResult<AdminOverview>> {
         .limit(200),
       selectAll((from, to) => db.from("guesses").select("attendee_id").order("attendee_id").range(from, to)),
       selectAll((from, to) => db.from("investments").select("attendee_id").order("attendee_id").range(from, to)),
+      selectAll((from, to) =>
+        db.from("recall_answers").select("attendee_id, question_id").order("attendee_id").order("question_id").range(from, to),
+      ),
     ]);
+    const openRound = STARTUPS.find((s) => s.id === state.recall_round);
+    const openQuestionIds = new Set<string>(openRound?.recall.map((q) => q.id) ?? []);
     if (questions.error) throw questions.error;
     return ok({
       state,
+      eventCodeSet: eventCode() !== null,
       attendees: attendees.map((a) => ({
         id: a.id,
         name: a.name,
@@ -80,11 +92,13 @@ export async function getAdminOverview(): Promise<ActionResult<AdminOverview>> {
       })),
       guessers: new Set(guesses.map((g) => g.attendee_id)).size,
       investors: new Set(investments.map((i) => i.attendee_id)).size,
+      recallAnswerers: new Set(recallAnswers.filter((a) => openQuestionIds.has(a.question_id)).map((a) => a.attendee_id)).size,
     });
   });
 }
 
 const PHASE_FLAGS = [
+  "registration_open",
   "guessing_open",
   "quiz_revealed",
   "qa_open",
@@ -101,8 +115,17 @@ export async function setPhase(flag: PhaseFlag, value: boolean): Promise<ActionR
     // Revealing groups is one-way: hiding them would allow re-forming groups
     // people have already seen (R7/D19). Only a full reset clears it.
     if (flag === "groups_revealed" && !value) return fail("GROUPS_LOCKED");
+    const db = serviceClient();
+    // Investing can't open while a recall round is open (F3): the budgets
+    // would still be changing. One conditional UPDATE, so it can't race
+    // open_recall_round(), which checks investing_open under a row lock.
+    if (flag === "investing_open" && value) {
+      const { data, error } = await db.from("event_state").update({ investing_open: true }).eq("id", 1).is("recall_round", null).select("id");
+      if (error) throw error;
+      return data.length === 1 ? ok(null) : fail("RECALL_ROUND_OPEN");
+    }
     const patch: Partial<Record<PhaseFlag, boolean>> = { [flag]: value };
-    const { error } = await serviceClient().from("event_state").update(patch).eq("id", 1);
+    const { error } = await db.from("event_state").update(patch).eq("id", 1);
     if (error) throw error;
     return ok(null);
   });
@@ -114,6 +137,56 @@ export async function setCurrentPitch(startupId: string | null): Promise<ActionR
     if (startupId !== null && !STARTUPS.some((s) => s.id === startupId)) return fail("INVALID_INPUT");
     const { error } = await serviceClient().from("event_state").update({ current_pitch: startupId }).eq("id", 1);
     if (error) throw error;
+    return ok(null);
+  });
+}
+
+// Errors raised by open_recall_round() / close_recall_round() → result codes.
+const RECALL_SQL_ERRORS: Record<string, ErrorCode> = {
+  RECALL_ROUND_OPEN: "RECALL_ROUND_OPEN",
+  RECALL_ALREADY_CLOSED: "RECALL_ALREADY_CLOSED",
+  INVESTING_OPEN: "INVESTING_OPEN",
+  NO_RECALL_ROUND: "NO_RECALL_ROUND",
+};
+
+// Open one startup's recall round (F3): only if no round is open, the round
+// was never closed (closed is final: its answers are out) and investing is
+// closed. Every phone gets an announcement.
+export async function openRecallRound(startupId: string): Promise<ActionResult> {
+  if (!(await isAdmin())) return fail("UNAUTHORIZED");
+  return guarded(async () => {
+    const startup = STARTUPS.find((s) => s.id === startupId);
+    if (!startup) return fail("INVALID_INPUT");
+    const db = serviceClient();
+    const { error } = await db.rpc("open_recall_round", { p_startup: startup.id });
+    if (error) {
+      const code = RECALL_SQL_ERRORS[error.message];
+      if (code) return fail(code);
+      throw error;
+    }
+    const { error: announceError } = await db.rpc("announce", { p_text: `Recall round: ${startup.name}, 60 seconds!` });
+    if (announceError) throw announceError;
+    return ok(null);
+  });
+}
+
+// Close the open round: its answer key goes into the database (for the public
+// stats view) at the same moment the round is marked closed.
+export async function closeRecallRound(): Promise<ActionResult> {
+  if (!(await isAdmin())) return fail("UNAUTHORIZED");
+  return guarded(async () => {
+    const state = await getEventState();
+    const startup = STARTUPS.find((s) => s.id === state.recall_round);
+    if (!startup) return fail("NO_RECALL_ROUND");
+    const { error } = await serviceClient().rpc("close_recall_round", {
+      p_startup: startup.id,
+      p_key: startup.recall.map((q) => ({ question_id: q.id, correct_index: RECALL_ANSWERS[q.id] })),
+    });
+    if (error) {
+      const code = RECALL_SQL_ERRORS[error.message];
+      if (code) return fail(code);
+      throw error;
+    }
     return ok(null);
   });
 }

@@ -4,11 +4,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 
 import { registerAttendee } from "@/actions/attendee";
-import { buttonClass, Card, inputClass, Notice, Page } from "@/components/ui";
+import { buttonClass, Card, Hero, inputClass, Notice, Page } from "@/components/ui";
 import { SECTORS } from "@/content/sectors";
 import { ROLES, type Role } from "@/content/starters";
 import { STARTUPS } from "@/content/startups";
 import { saveToken, useStoredToken } from "@/lib/identity";
+import { useEventState } from "@/lib/useEventState";
 
 // In-app browsers (LINE, Instagram, Facebook) keep their own storage, so a
 // profile made there is lost when the attendee switches to Safari or Chrome.
@@ -24,9 +25,13 @@ function useIsInAppBrowser(): boolean {
 
 function RegisterForm() {
   const router = useRouter();
-  const stale = useSearchParams().get("reason") === "stale";
+  const params = useSearchParams();
+  const stale = params.get("reason") === "stale";
   const token = useStoredToken();
   const inApp = useIsInAppBrowser();
+  const { state } = useEventState();
+  // The QR on the name cards and the stage opens /register?code=XXXX (F2).
+  const [eventCode, setEventCode] = useState(() => params.get("code") ?? "");
 
   const [name, setName] = useState("");
   const [role, setRole] = useState<Role | "">("");
@@ -54,6 +59,7 @@ function RegisterForm() {
     setMessage(null);
     try {
       const result = await registerAttendee({
+        eventCode,
         name,
         role,
         startupId: role === "founder" ? startupId : "",
@@ -76,32 +82,54 @@ function RegisterForm() {
   }
 
   return (
-    <Page title="Welcome to the JVA Product Expo">
+    <Page title="Join the Fund" header={<Hero />}>
+      <p className="-mt-4 mb-6 text-center text-sm text-muted">
+        Tonight you&apos;re an investor: screen the deals, listen to the pitches, then invest ¥1,000,000.
+      </p>
       {stale && <Notice tone="error">Please register again — we couldn&apos;t find your previous registration.</Notice>}
       {inApp && (
         <Notice>
           Tip: open this page in Safari or Chrome. Your profile is saved in this browser only.
         </Notice>
       )}
+      {state && !state.registration_open && (
+        <Notice>Registration isn&apos;t open yet. It opens when doors open at 18:45.</Notice>
+      )}
       <form onSubmit={onSubmit} noValidate>
         <Card>
-          <label className="block text-sm font-medium" htmlFor="name">
+          <label className="block text-sm font-medium" htmlFor="event-code">
+            Event code
+          </label>
+          <p className="text-xs text-muted">On your name card and on the screen.</p>
+          <input
+            id="event-code"
+            className={`${inputClass} mt-1 font-mono uppercase tracking-wider`}
+            value={eventCode}
+            onChange={(e) => setEventCode(e.target.value)}
+            maxLength={40}
+            autoCapitalize="characters"
+            autoComplete="off"
+            spellCheck={false}
+          />
+          {errors.eventCode && <p className="mt-1 text-sm text-warn">{errors.eventCode}</p>}
+
+          <label className="mt-4 block text-sm font-medium" htmlFor="name">
             Your name
           </label>
           <input id="name" className={`${inputClass} mt-1`} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="name" />
-          {errors.name && <p className="mt-1 text-sm text-red-600">{errors.name}</p>}
+          {errors.name && <p className="mt-1 text-sm text-warn">{errors.name}</p>}
 
           <fieldset className="mt-4">
             <legend className="text-sm font-medium">I am a…</legend>
             <div className="mt-2 grid grid-cols-3 gap-2">
               {ROLES.map((r) => (
-                <label key={r} className={`rounded-lg border px-2 py-2 text-center text-sm capitalize ${role === r ? "border-indigo-600 bg-indigo-50 font-semibold" : "border-gray-300"}`}>
+                <label key={r} className={`cursor-pointer rounded-full border px-2 py-2.5 text-center text-sm capitalize transition-colors has-focus-visible:outline-2 has-focus-visible:outline-brand-hot ${role === r ? "border-[rgb(255_60_40/0.6)] bg-linear-to-r from-brand/30 to-[rgb(8_4_6/0.62)] font-bold text-white" : "border-line-2 bg-[rgb(10_6_8/0.45)] text-fg/85"}`}>
                   <input type="radio" name="role" value={r} className="sr-only" checked={role === r} onChange={() => setRole(r)} />
                   {r}
                 </label>
               ))}
             </div>
-            {errors.role && <p className="mt-1 text-sm text-red-600">{errors.role}</p>}
+            {errors.role && <p className="mt-1 text-sm text-warn">{errors.role}</p>}
           </fieldset>
 
           {role === "founder" && (
@@ -117,12 +145,12 @@ function RegisterForm() {
                   </option>
                 ))}
               </select>
-              {errors.startupId && <p className="mt-1 text-sm text-red-600">{errors.startupId}</p>}
+              {errors.startupId && <p className="mt-1 text-sm text-warn">{errors.startupId}</p>}
             </div>
           )}
 
           <label className="mt-4 block text-sm font-medium" htmlFor="organization">
-            School or company <span className="font-normal text-gray-500">(optional)</span>
+            School or company <span className="font-normal text-muted">(optional)</span>
           </label>
           <input id="organization" className={`${inputClass} mt-1`} value={organization} onChange={(e) => setOrganization(e.target.value)} maxLength={80} />
         </Card>
@@ -132,34 +160,35 @@ function RegisterForm() {
             <legend className="text-sm font-medium">Sectors you&apos;re interested in</legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {SECTORS.map((sector) => (
-                <label key={sector} className={`rounded-full border px-3 py-1 text-sm ${sectors.includes(sector) ? "border-indigo-600 bg-indigo-600 text-white" : "border-gray-300"}`}>
+                <label key={sector} className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-sm transition-colors has-focus-visible:outline-2 has-focus-visible:outline-brand-hot ${sectors.includes(sector) ? "border-transparent bg-(image:--grad-red) font-bold text-white shadow-[0_6px_18px_-8px_rgb(255_60_40/0.7)]" : "border-line-2 bg-[rgb(10_6_8/0.45)] text-fg/85"}`}>
                   <input type="checkbox" className="sr-only" checked={sectors.includes(sector)} onChange={() => toggleSector(sector)} />
                   {sector}
                 </label>
               ))}
             </div>
-            {errors.sectors && <p className="mt-1 text-sm text-red-600">{errors.sectors}</p>}
+            {errors.sectors && <p className="mt-1 text-sm text-warn">{errors.sectors}</p>}
           </fieldset>
         </Card>
 
         <Card>
-          <p className="text-sm text-gray-600">Shared only with your networking group.</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.35em] text-brand-text">Socials</p>
+          <p className="mt-1 text-sm text-muted">Shared only with your networking group.</p>
           <label className="mt-3 block text-sm font-medium" htmlFor="instagram">
-            Instagram handle <span className="font-normal text-gray-500">(optional)</span>
+            Instagram handle <span className="font-normal text-muted">(optional)</span>
           </label>
           <input id="instagram" className={`${inputClass} mt-1`} value={instagram} onChange={(e) => setInstagram(e.target.value)} placeholder="@yourhandle" autoCapitalize="none" />
-          {errors.instagram && <p className="mt-1 text-sm text-red-600">{errors.instagram}</p>}
+          {errors.instagram && <p className="mt-1 text-sm text-warn">{errors.instagram}</p>}
 
           <label className="mt-4 block text-sm font-medium" htmlFor="linkedin">
-            LinkedIn profile URL <span className="font-normal text-gray-500">(optional)</span>
+            LinkedIn profile URL <span className="font-normal text-muted">(optional)</span>
           </label>
           <input id="linkedin" type="url" className={`${inputClass} mt-1`} value={linkedin} onChange={(e) => setLinkedin(e.target.value)} placeholder="https://www.linkedin.com/in/…" autoCapitalize="none" />
-          {errors.linkedin && <p className="mt-1 text-sm text-red-600">{errors.linkedin}</p>}
+          {errors.linkedin && <p className="mt-1 text-sm text-warn">{errors.linkedin}</p>}
         </Card>
 
         {message && <Notice tone="error">{message}</Notice>}
         <button type="submit" className={buttonClass} disabled={submitting}>
-          {submitting ? "Registering…" : "Join the Expo"}
+          {submitting ? "Joining…" : "Join the Fund"}
         </button>
       </form>
     </Page>

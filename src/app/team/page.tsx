@@ -6,9 +6,9 @@ export default function TeamPage() {
     <Page title="Organizing team">
       {TEAM.map((member) => (
         <Card key={member.name}>
-          <p className="font-semibold">{member.name}</p>
-          <p className="text-sm text-gray-600">{member.role}</p>
-          {member.bio && <p className="mt-2 text-sm text-gray-700">{member.bio}</p>}
+          <p className="text-[11px] font-bold uppercase tracking-[0.4em] text-brand-text">{member.role}</p>
+          <p className="mt-2 text-xl font-bold tracking-[-0.02em]">{member.name}</p>
+          {member.bio && <p className="mt-2 text-sm leading-relaxed text-muted">{member.bio}</p>}
         </Card>
       ))}
     </Page>

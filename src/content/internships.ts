@@ -9,7 +9,11 @@ export type Internship = {
   role: string;
   sectors: readonly Sector[];
   description: string;
+  booth?: string; // set when the company has a booth at the expo
 };
+
+// The startups' booths are open during networking (20:10–20:50).
+const BOOTH = "Visit their booth 20:10–20:50";
 
 export const INTERNSHIPS: readonly Internship[] = [
   {
@@ -18,6 +22,7 @@ export const INTERNSHIPS: readonly Internship[] = [
     role: "Machine learning intern",
     sectors: ["AI", "Healthtech"],
     description: "Help label and evaluate clinic intake data.",
+    booth: BOOTH,
   },
   {
     id: "kumo-growth",
@@ -25,6 +30,7 @@ export const INTERNSHIPS: readonly Internship[] = [
     role: "Growth marketing intern",
     sectors: ["Fintech", "Consumer"],
     description: "Run campus campaigns and measure sign-ups.",
+    booth: BOOTH,
   },
   {
     id: "midori-hw",
@@ -32,12 +38,14 @@ export const INTERNSHIPS: readonly Internship[] = [
     role: "Hardware prototyping intern",
     sectors: ["Climate", "Hardware"],
     description: "Assemble and test sensor prototypes.",
+    booth: BOOTH,
   },
   {
-    id: "tsugi-fe",
-    company: "Tsugi Works",
-    role: "Frontend engineering intern",
-    sectors: ["SaaS", "Edtech"],
-    description: "Build dashboard features in React.",
+    id: "sensei-content",
+    company: "Sensei Loop",
+    role: "Learning content intern",
+    sectors: ["Edtech", "SaaS"],
+    description: "Write and test lessons with real learners.",
+    booth: BOOTH,
   },
 ];

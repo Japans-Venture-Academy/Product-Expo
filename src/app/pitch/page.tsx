@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
 import { askQuestion } from "@/actions/qa";
-import { buttonClass, Card, inputClass, Loading, Notice, Page } from "@/components/ui";
+import { buttonClass, Card, inputClass, linkClass, Loading, Notice, Page, Pill } from "@/components/ui";
 import { STARTUPS } from "@/content/startups";
 import { useDeviceToken, useResultHandler } from "@/lib/identity";
 import { useEventState } from "@/lib/useEventState";
@@ -16,8 +17,9 @@ export default function PitchPage() {
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const [sending, setSending] = useState(false);
 
-  if (!state || !token) return <Page title="Now pitching"><Loading /></Page>;
+  if (!state || !token) return <Page title="Pitch Meeting"><Loading /></Page>;
   const startup = STARTUPS.find((s) => s.id === state.current_pitch);
+  const recall = STARTUPS.find((s) => s.id === state.recall_round);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -39,24 +41,34 @@ export default function PitchPage() {
   }
 
   return (
-    <Page title="Now pitching">
+    <Page title="Pitch Meeting">
+      {recall && (
+        <Notice tone="success">
+          Recall round open: {recall.name}.{" "}
+          <Link href="/guess" className={`font-semibold ${linkClass}`}>
+            Answer now to earn extra capital
+          </Link>
+        </Notice>
+      )}
       <Card>
         {startup ? (
           <>
-            <p className="text-2xl font-bold">{startup.name}</p>
-            <p className="mt-1 text-sm text-gray-600">{startup.sectors.join(" · ")}</p>
+            <Pill tone="live">On stage</Pill>
+            <p className="mt-4 text-[2.6rem] font-black leading-none tracking-[-0.045em] [text-shadow:0_0_30px_rgb(255_60_40/0.35)]">{startup.name}</p>
+            <p className="mt-3 text-[13px] font-bold uppercase tracking-[0.28em] text-brand-text">{startup.sectors.join(" · ")}</p>
           </>
         ) : (
-          <p className="text-gray-600">No pitch on stage right now.</p>
+          <p className="text-muted">No pitch on stage right now.</p>
         )}
       </Card>
 
       {state.qa_open && startup ? (
         <Card>
           <form onSubmit={onSubmit}>
-            <label htmlFor="question" className="block font-semibold">
-              Ask {startup.name} a question
+            <label htmlFor="question" className="block text-lg font-bold">
+              Ask the Founder
             </label>
+            <p className="text-sm text-muted">Your question goes to {startup.name}.</p>
             <textarea
               id="question"
               className={`${inputClass} mt-2 h-28`}
@@ -64,7 +76,7 @@ export default function PitchPage() {
               onChange={(e) => setBody(e.target.value)}
               maxLength={280}
             />
-            <p className="mb-3 text-right text-xs text-gray-500">{body.length}/280</p>
+            <p className="mb-3 mt-1 text-right text-xs tabular-nums text-muted">{body.length}/280</p>
             <button type="submit" className={buttonClass} disabled={sending || body.trim() === ""}>
               {sending ? "Sending…" : "Send question"}
             </button>
