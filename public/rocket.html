@@ -12,7 +12,7 @@
 /* VOICE: playful arcade, warm, a little night-time magic
    IDEA: a side-view pixel diorama of a rocket on its launch stand, like a game's level select
    PICTURE: the whole screen is the canvas scene; UI floats on it as chunky pixel windows
-   COLOUR and TYPE: JVA red night sky (the bootcamp site's swirl), clean white rocket, grey steel, astronaut pilot; Silkscreen + Pixelify Sans
+   COLOUR and TYPE: JVA red night sky (the bootcamp site's swirl), white rocket with JVA-red nose, fins and band, warm grey steel; Silkscreen + Pixelify Sans
    LAYOUT: full-bleed scene, letter clouds above the rocket, labels to the right of it, HUD top, hint bottom */
 :root{color-scheme:dark;--ink:#fff;--ink-85:rgba(255,255,255,.85);--panel:rgba(5,3,7,.84);--line:rgba(255,255,255,.16);--edge:#050307;--red:#e91d1d;--red-hi:#ff1a1a}
 *{box-sizing:border-box;min-width:0}
@@ -102,8 +102,9 @@ const TARGETS=[...SECTIONS,SIGN];
 
 /* ---------- palettes: outline, light, base, shadow, highlight ---------- */
 const PAL={
-  hull:['#2a1a4a','#ffffff','#eceeff','#b9b6e4','#ffffff'],
-  steel:['#1a1230','#a9a7d2','#76739f','#4b4874','#d4d2f5'],
+  hull:['#1a0d0d','#ffffff','#f4f1ef','#c8bebb','#ffffff'],
+  red:['#2a0505','#ff6a5a','#e91d1d','#a8100f','#ff9a8a'],
+  steel:['#120a0a','#b3aeac','#7d7776','#4d4747','#dedad8'],
 };
 /* astronaut: w suit, S suit shade, k backpack, v visor, V visor glint, r JVA patch, g boots */
 const COL={w:'#f4f6ff',S:'#b6bad6',k:'#8a8fae',v:'#1d2a5e',V:'#7ff6ff',r:'#e91d1d',g:'#5a5f7a'};
@@ -217,43 +218,43 @@ function drawArm(s){
   R(TOWER_R,y+4,w,1,'#4a4e5a');
 }
 /* rocket: clean white shuttle-style stack */
-function bell(cx,y0,h0,h1,len){for(let i=0;i<len;i++){const hw=Math.round(h0+(h1-h0)*i/(len-1));row(y0+i,cx,hw,PAL.steel);if(i%5===3)R(cx-hw+1,y0+i,hw*2-2,1,'#4b4874')}}
+function bell(cx,y0,h0,h1,len){for(let i=0;i<len;i++){const hw=Math.round(h0+(h1-h0)*i/(len-1));row(y0+i,cx,hw,PAL.steel);if(i%5===3)R(cx-hw+1,y0+i,hw*2-2,1,'#4d4747')}}
 function drawBooster(cx){
-  for(let y=96;y<112;y++)row(y,cx,Math.max(1,Math.round(6*(1-Math.pow(1-(y-96)/16,2)))),PAL.hull);
+  for(let y=96;y<112;y++)row(y,cx,Math.max(1,Math.round(6*(1-Math.pow(1-(y-96)/16,2)))),PAL.red);
   for(let y=112;y<262;y++)row(y,cx,6,PAL.hull);
   for(const y of [128,244])row(y,cx,6,PAL.steel);
   bell(cx,262,3,6,21);
-  R(cx-4,283,8,5,'#2a1a4a');R(cx-3,283,6,1,'#5d5a8a');
+  R(cx-4,283,8,5,'#1a0d0d');R(cx-3,283,6,1,'#6b6463');
 }
 let doorK={},hovered=null;
 function drawDoor(s){
   const y0=s.floor-11,k=doorK[s.id]||0;
   const span=()=>[DOOR_X,DOOR_X+7];
-  for(let r=-1;r<=11;r++){const [a,b]=span(Math.min(10,r));R(a-1,y0+r,b-a+3,1,'#2a1a4a')}
-  for(let r=0;r<11;r++){const [a,b]=span(r);R(a,y0+r,b-a+1,1,'#4b4874')}
+  for(let r=-1;r<=11;r++){const [a,b]=span(Math.min(10,r));R(a-1,y0+r,b-a+3,1,'#1a0d0d')}
+  for(let r=0;r<11;r++){const [a,b]=span(r);R(a,y0+r,b-a+1,1,'#4d4747')}
   const top=Math.round(4*(1-k)),bot=Math.round(5*(1-k));
   for(let r=1;r<10;r++){
     const [a,b]=span(r),ia=a+1,ib=b-1;if(ib<ia)continue;
-    if(r<=top)R(ia,y0+r,ib-ia+1,1,r===top?'#8a8fb8':'#d4d6ee');
-    else if(r>=10-bot)R(ia,y0+r,ib-ia+1,1,r===10-bot?'#8a8fb8':'#c3c6e2');
+    if(r<=top)R(ia,y0+r,ib-ia+1,1,r===top?'#8f8886':'#e6e2e0');
+    else if(r>=10-bot)R(ia,y0+r,ib-ia+1,1,r===10-bot?'#8f8886':'#d3cdcb');
     else{R(ia,y0+r,ib-ia+1,1,'#d6f3ff');if(ib-ia>1)R(ia+1,y0+r,ib-ia-1,1,'#ffffff')}
   }
-  R(DOOR_X+2,y0-3,4,1,k>0?'#4dff9a':'#ff3b6b');
+  R(DOOR_X+2,y0-3,4,1,k>0?'#4dff9a':'#ff1a1a');
 }
 function drawRocket(){
   drawBooster(79);drawBooster(141);
-  for(const y of [140,236]){R(85,y,7,1,'#76739f');R(128,y,7,1,'#76739f')}
-  for(let y=40;y<262;y++)row(y,CX,coreHW(y),PAL.hull);
-  for(const s of SECTIONS){const hw=coreHW(s.bot);R(CX-hw+1,s.bot,hw*2-2,1,'#c9c7ee')}
+  for(const y of [140,236]){R(85,y,7,1,'#7d7776');R(128,y,7,1,'#7d7776')}
+  for(let y=40;y<262;y++)row(y,CX,coreHW(y),y<58||(y>=224&&y<228)?PAL.red:PAL.hull);
+  for(const s of SECTIONS){const hw=coreHW(s.bot);R(CX-hw+1,s.bot,hw*2-2,1,'#ddd6d3')}
   for(let y=230;y<262;y++){
     const e=Math.min(20,Math.round((y-230)*1.1));if(e<1)continue;
-    R(CX-18-e,y,e,1,y>=258?'#b9b6e4':'#eceeff');R(CX+18,y,e,1,y>=258?'#9e9bcf':'#d8d6f5');
-    R(CX-18-e,y,1,1,'#2a1a4a');R(CX+17+e,y,1,1,'#2a1a4a');
-    if(e<20)R(CX-17-e,y,1,1,'#ffffff');
+    R(CX-18-e,y,e,1,y>=258?'#8f0f12':'#e91d1d');R(CX+18,y,e,1,y>=258?'#6e0a0c':'#b81414');
+    R(CX-18-e,y,1,1,'#1a0d0d');R(CX+17+e,y,1,1,'#1a0d0d');
+    if(e<20)R(CX-17-e,y,1,1,'#ff6a5a');
   }
-  R(CX-38,262,76,1,'#2a1a4a');
+  R(CX-38,262,76,1,'#1a0d0d');
   for(const x of [102,110,118])bell(x,262,2,4,21);
-  R(CX-12,283,24,5,'#2a1a4a');R(CX-11,283,22,1,'#5d5a8a');
+  R(CX-12,283,24,5,'#1a0d0d');R(CX-11,283,22,1,'#6b6463');
   for(const s of SECTIONS)drawDoor(s);
   if(hovered&&!hovered.ground){
     o.globalAlpha=.14+.06*Math.sin(time*6);
@@ -342,10 +343,10 @@ function layoutSky(){
   const strips=[];for(let sx=0;sx<gw;sx+=CL.strip)strips.push([]);
   for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){
     let c=null;
-    if(inL(x,y))c=inL(x,y+1)?'#ffffff':'#d6d0f5';                       // letter, shaded underneath
-    else if(inB(x,y))c=n4(inL,x,y)?'#7466bf'                            // soft edge around each letter
-      :!inB(x,y+1)||!inB(x,y+2)?'#b2a9e2':!inB(x,y-1)?'#f6f4ff':'#dcd7f5'; // cloud: shaded bottom, bright top
-    else if(n4(inB,x,y))c='#1b1533';                                    // outline round the whole cloud
+    if(inL(x,y))c=inL(x,y+1)?'#ffffff':'#ffd2c4';                       // letter, shaded underneath
+    else if(inB(x,y))c=n4(inL,x,y)?'#b23a2e'                            // soft edge around each letter
+      :!inB(x,y+1)||!inB(x,y+2)?'#f0b8ab':!inB(x,y-1)?'#ffffff':'#fff0ea'; // cloud: shaded bottom, bright top
+    else if(n4(inB,x,y))c='#3a0707';                                    // outline round the whole cloud
     if(c)strips[Math.floor(x/CL.strip)].push([x%CL.strip,y,c]);
   }
   sky.letters=strips.map((px,i)=>{
@@ -367,7 +368,7 @@ function skyAway(){
   for(const L of sky.letters){
     const sp=L.sp;
     L.delay=reduce?0:(L.x-x0)/span*.9;L.off=0;L.vx=0;L.n=0;
-    L.rel=sp.px.map(([px,py,c])=>reduce?Math.random()*.35:.15+px/L.w*.6+Math.random()*.6+(c==='#1b1533'?-.08:0));
+    L.rel=sp.px.map(([px,py,c])=>reduce?Math.random()*.35:.15+px/L.w*.6+Math.random()*.6+(c==='#3a0707'?-.08:0));
     L.order=L.rel.map((_,i)=>i).sort((a,b)=>L.rel[a]-L.rel[b]);L.ptr=0;L.dead=new Uint8Array(sp.px.length);
   }
 }
@@ -381,7 +382,7 @@ function updateSky(dt){
       const sp=L.sp;
       while(L.ptr<L.order.length&&L.rel[L.order[L.ptr]]<=t){
         const i=L.order[L.ptr++],[px,py,c]=sp.px[i];L.dead[i]=1;
-        if(!reduce&&c!=='#1b1533'&&++L.n%5===0)wisps.push({x:L.x+sky.dx+L.off+px,y:L.y+py,vx:L.vx+8+Math.random()*22,vy:-2-Math.random()*5,
+        if(!reduce&&c!=='#3a0707'&&++L.n%5===0)wisps.push({x:L.x+sky.dx+L.off+px,y:L.y+py,vx:L.vx+8+Math.random()*22,vy:-2-Math.random()*5,
           life:1.1+Math.random()*.9,t:0,ph:Math.random()*6.3});
       }
       if(L.ptr<L.order.length)left++;
@@ -407,7 +408,7 @@ function drawSky(){
 }
 
 let puffs=[],puffT=0;
-function drawPuffs(){for(const p of puffs){o.globalAlpha=Math.max(0,.55*(1-p.t/p.life));disc(Math.round(p.x),Math.round(p.y),Math.round(p.r),'#d8d1ea')}o.globalAlpha=1}
+function drawPuffs(){for(const p of puffs){o.globalAlpha=Math.max(0,.55*(1-p.t/p.life));disc(Math.round(p.x),Math.round(p.y),Math.round(p.r),'#e2d6d2')}o.globalAlpha=1}
 
 /* ---------- the pilot ---------- */
 const P={x:0,y:GROUND,dir:-1,vis:false,path:[],res:null,dist:0,mode:'stand',boost:1};
