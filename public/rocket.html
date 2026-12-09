@@ -34,6 +34,8 @@ body{font:16px/1.5 "Pixelify Sans",system-ui,sans-serif;color:var(--ink);-webkit
 .chip{font:12px/1 "Silkscreen",monospace;padding:9px 10px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip b{color:var(--red-hi);font-weight:700;text-shadow:0 0 12px rgba(255,26,26,.5)}
 #foot{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:center;gap:8px;padding:0 12px max(12px,env(safe-area-inset-bottom))}
+.chip{transition:opacity .35s}
+.chip.off{opacity:0}
 #hint{display:flex;align-items:center;gap:9px;font-size:14px;padding:9px 14px;color:var(--ink-85);white-space:nowrap}
 #hint::before{content:"";flex:none;width:6px;height:6px;background:var(--red-hi);box-shadow:0 0 8px var(--red-hi);animation:blink 1.4s steps(1) infinite}
 @keyframes blink{50%{opacity:.25}}
@@ -315,14 +317,24 @@ const sky={state:'off',t:0,dur:1,dx0:0,dx:0,letters:[]};
 /* lays the message out as one big cloud: a puffy bank (bumpy top, flatter bottom, one dark outline)
    with small white letters set into it. the result is cut into vertical strips so the wind can tear it apart */
 function layoutSky(){
-  // prefer a layout that fits to the right of the tower; narrow phones fall back to three lines stacked above the nose
-  const lines=MSG_LAYOUTS.find(L=>Math.max(...L.map(lineW))<=W-ox-52)||MSG_LAYOUTS[MSG_LAYOUTS.length-1];
+  // lines level with the JVA Expo chip start to the right of it; a layout must also keep its top on screen
+  const k=scale/dpr,cr=$('#hud .chip').getBoundingClientRect(),hasChip=cr.width>0;
+  const chipR=hasChip?cr.right/k-ox+4:-1e9,chipB=hasChip?cr.bottom/k-oy+2:-1e9;
+  const ytopOf=(L,i)=>22-(L.length-1-i)*CL.lineH;
+  const minXOf=(L,i)=>ytopOf(L,i)-3<chipB?Math.max(-ox+8,chipR):-ox+8;
+  const clear=L=>ytopOf(L,0)-9>=-oy&&L.every((ln,i)=>lineW(ln)<=W-ox-8-minXOf(L,i));
+  // prefer a layout that fits to the right of the tower; narrow phones fall back to three lines stacked above the nose.
+  // when no layout clears the chip (the smallest phones), the chip fades out while the message is up
+  const right=L=>Math.max(...L.map(lineW))<=W-ox-52;
+  const lines=MSG_LAYOUTS.find(L=>right(L)&&clear(L))||MSG_LAYOUTS.find(clear)||MSG_LAYOUTS.find(right)||MSG_LAYOUTS[MSG_LAYOUTS.length-1];
+  sky.hideChip=!clear(lines);
   let seed=97;const rr=()=>(seed=(seed*16807)%2147483647)/2147483647;
   const lp=[],bank=[],rects=[];
   lines.forEach((ln,i)=>{
     const w=lineW(ln),ytop=22-(lines.length-1-i)*CL.lineH;
     let x=Math.max(-ox+8,Math.min(W-ox-8-w,CX-Math.floor(w/2)));
     x=Math.max(x,Math.min(48,W-ox-8-w)); // keep clear of the tower top when the screen has room
+    if(!sky.hideChip)x=Math.max(x,minXOf(lines,i)); // and of the chip
     let cx=x+3;
     for(const ch of ln){if(ch===' '){cx+=CL.space;continue}lp.push(...letterPuffs(ch,cx,ytop));cx+=CL.adv}
     const x0=x-2,x1=x+w+1,y0=ytop-3,y1=ytop+4*CL.cy+3;
@@ -450,7 +462,7 @@ function camTo(from,to){return tween(reduce?.4:.9,k=>{const e=ease(k);cam={x:fro
 const focusOf=t=>t.ground?{x:HOLO.cx,y:HOLO.y+HOLO.h/2,z:5}:{x:DOOR_X+4,y:t.floor-6,z:6};
 
 /* ---------- UI ---------- */
-const tagsEl=$('#tags');
+const tagsEl=$('#tags'),chipEl=$('#hud .chip');
 /* section colours for the sign arrows and underlines */
 const SIGN_COL={results:'#ff9f1c',pitch:'#ff4d6d',quiz:'#a46bff',invest:'#2ecc71',group:'#3fa9ff',timeline:'#3dff8a'};
 const tagEls=TARGETS.map(t=>{
@@ -510,19 +522,32 @@ async function go(t){
 }
 /* stand on the launch pad at once: used when coming back from a real page */
 function home(){
-  goId++;tweens.length=0;fadeP=0;atHome=true;inside=null;doorK={};fast=false;hovered=null;
+  introCam=false;goId++;tweens.length=0;fadeP=0;atHome=true;inside=null;doorK={};fast=false;hovered=null;
   P.vis=true;P.x=IDLE;P.y=GROUND;P.path=[];P.res=null;P.dir=-1;cam=camHome();sky.state='off';wisps=[];
   $('#hud').hidden=false;$('#foot').hidden=false;
   tagEls.forEach(el=>el.classList.remove('on'));locked=false;showTags(true);
 }
+/* intro after sign-up: the pixel astronaut first fills the screen, then walks to the rocket
+   while the camera pulls back, so he shrinks into the scene as he goes */
+const INTRO_X=168;let introCam=false,introZ=1;
+function introFrame(){
+  const p=Math.min(1,Math.max(0,(INTRO_X-P.x)/(INTRO_X-IDLE))),e=ease(p),h=camHome();
+  const z=Math.pow(introZ,1-e); // geometric zoom, so the shrink feels even all the way
+  // keep him in shot: his offset from the screen centre grows from 0 to where he stands in the full scene
+  const px=P.x,py=P.y-6;
+  cam={x:px-(px-h.x)*e/z,y:py-(py-h.y)*e/z,z};
+}
 async function intro(){
-  locked=true;
-  await tween(.45,k=>{fadeP=k});
-  P.vis=true;P.x=W-ox+6;P.y=GROUND;P.path=[];P.dir=-1;atHome=true;skyIn();
-  $('#hud').hidden=false;
-  await tween(.6,k=>{fadeP=1-k});
-  const id=++goId;await walkTo([{x:IDLE,y:GROUND}],Math.max(1,(P.x-IDLE)/280));
+  locked=true;atHome=false;fadeP=1;
+  P.vis=true;P.x=INTRO_X;P.y=GROUND;P.path=[];P.dir=-1;P.mode='stand';
+  introZ=reduce?1:Math.max(1,Math.min(16,H*.36/11)); // the astronaut is 11 px tall: make him about a third of the screen
+  introCam=true;introFrame();
+  await tween(.7,k=>{fadeP=1-k});        // open on the big astronaut
+  await tween(.9,()=>{});                // a beat to take him in
+  const id=++goId;await walkTo([{x:IDLE,y:GROUND}],.42);
   if(id!==goId)return;
+  introCam=false;atHome=true;cam=camHome();
+  $('#hud').hidden=false;skyIn();
   fast=false;locked=false;showTags(true);$('#foot').hidden=false;
 }
 function hit(cx,cy){
@@ -553,7 +578,8 @@ function frame(now){
   HOLO.glitch=Math.max(0,HOLO.glitch-dt);
   for(const p of puffs){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r=1.5+p.t*1.6}
   puffs=puffs.filter(p=>p.t<p.life);
-  if(atHome)cam=camHome();
+  if(introCam)introFrame();else if(atHome)cam=camHome();
+  chipEl.classList.toggle('off',!!sky.hideChip&&(sky.state==='in'||sky.state==='rest'));
   // compose world
   o.clearRect(0,0,W,H);o.drawImage(bg,0,0);
   for(const s of stars){const a=.45+.55*Math.sin(time*s.s+s.p);if(a<.15)continue;o.globalAlpha=a;o.fillStyle=s.big?'#ffffff':'#ffc4b8';o.fillRect(s.x,s.y,1,1);
