@@ -11,7 +11,8 @@ At the Product Expo, 5 startups pitch on stage. Attendees scan a QR code and use
 | Step | What the attendee does | Page |
 |---|---|---|
 | 1 | Registers (name, role, interests). No password, no app to install. | `/register` |
-| 2 | Sees their profile and a recommended internship | `/dashboard` |
+| 2 | Lands on the **launch pad**: a pixel rocket where each part (Results, Pitch, Quiz, Invest, Group, plus the Timeline hologram) is a door. Tapping one walks the astronaut inside and opens that page. A red light marks whatever is live right now. | `/launchpad` |
+| 2b | Taps "My badge" to see their profile, QR card and recommended internship | `/dashboard` |
 | 3 | Guesses what each startup really does (quiz) | `/guess` |
 | 4 | Sends questions to the startup on stage | `/pitch` |
 | 5 | Invests ¥1,000,000 of play money in the startups they like | `/invest` |

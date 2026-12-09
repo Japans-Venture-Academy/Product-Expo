@@ -23,7 +23,7 @@ A **phone-only web app** for JVA's one-day Product Expo. 5 bootcamp startups pit
 
 Attendee journey (all on their phone, opened from a QR code; no install, no account):
 1. **Register:** name, role (founder/student/investor), optional organization, interest sectors, optional Instagram/LinkedIn. Founders may pick the startup they pitch with.
-2. **Dashboard:** profile, the recommended internship (most sector overlap), status of each phase, and a **QR card**: a QR code that opens `/card?id=<card_id>`, a public page with the attendee's name, role, intro, Instagram and LinkedIn. Anyone can open it, registered or not.
+2. **Launch pad** (`/launchpad`, the home screen): a pixel-art rocket on its tower. Tapping a section walks the astronaut through its door and opens the real page (Results, Pitch, Quiz, Invest, Group; the hologram opens Timeline). A blinking red light marks live phases, like the tab bar's red dots. The scene is plain canvas code in `src/components/launchpad/scene.ts`; its styles are the `lp-` classes in `globals.css` (CSS modules don't work here: every `.css` file goes through the Tailwind loader). "My badge" opens the **Dashboard:** profile, the recommended internship (most sector overlap), status of each phase, and a **QR card**: a QR code that opens `/card?id=<card_id>`, a public page with the attendee's name, role, intro, Instagram and LinkedIn. Anyone can open it, registered or not.
 3. **Quiz** (`/guess`): for each startup, pick the true one-line description out of 3. 1 point per correct answer.
 4. **Pitch + Q&A** (`/pitch`): shows who is on stage; attendees send questions while Q&A is open.
 5. **Invest** (`/invest`): split up to **¥1,000,000** of virtual money across startups (never your own). Live "demand bars" show the totals while investing is open.
@@ -100,7 +100,7 @@ Accepted limitations: two registrations racing exactly at `MAX_ATTENDEES` can ov
 
 ```
 src/content/          ← event content (startups, answers, internships, sectors, starters, timeline, team)
-src/app/              ← pages: register, dashboard, guess, pitch, invest, results, group, timeline, team, admin
+src/app/              ← pages: register, launchpad, dashboard, guess, pitch, invest, results, group, timeline, team, admin
 src/actions/          ← server actions (attendee, guess, invest, qa, admin): ALL rule checks
 src/lib/              ← helpers
   scoring.ts grouping.ts matching.ts validation.ts   ← pure logic, unit-tested

@@ -67,7 +67,19 @@ export async function register(
   if (person.instagram) await page.getByLabel(/Instagram handle/).fill(person.instagram);
   if (person.linkedin) await page.getByLabel(/LinkedIn profile link/).fill(person.linkedin);
   await page.getByRole("button", { name: "Join the Expo" }).click();
-  await expect(page.getByRole("heading", { name: `Hi, ${person.name}` })).toBeVisible();
+  // New attendees land on the launch pad (the rocket home screen).
+  await expect(page).toHaveURL(/\/launchpad$/);
+  await expect(page.getByText(`${person.name} ·`)).toBeVisible();
+}
+
+// On the launch pad, send the astronaut into a section of the rocket. The
+// section buttons are hidden behind the canvas for keyboards and screen
+// readers, so focus one and press Enter instead of clicking.
+export async function enterSection(page: Page, name: string | RegExp): Promise<void> {
+  const button = page.getByRole("navigation", { name: "Rocket sections" }).getByRole("button", { name });
+  await expect(button).toBeEnabled({ timeout: 15_000 });
+  await button.focus();
+  await button.press("Enter");
 }
 
 // Click an admin button and wait until the panel shows the flipped label,

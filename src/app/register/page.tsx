@@ -137,9 +137,9 @@ function RegisterForm() {
 
   const pitching = STARTUPS.find((s) => s.id === startupId);
 
-  // Already registered on this phone: go straight to the dashboard.
+  // Already registered on this phone: go straight to the launch pad.
   useEffect(() => {
-    if (token) router.replace("/dashboard");
+    if (token) router.replace("/launchpad");
   }, [token, router]);
 
   // On a new step, start at the top and move screen-reader focus to its title.
@@ -205,7 +205,7 @@ function RegisterForm() {
       });
       if (result.ok) {
         saveToken(result.data.deviceToken);
-        router.replace("/dashboard");
+        router.replace("/launchpad");
         return;
       }
       const fieldErrors = result.fieldErrors ?? {};

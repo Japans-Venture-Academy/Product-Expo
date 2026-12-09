@@ -45,7 +45,7 @@ const ICONS: Record<string, ReactNode> = {
 // where to go without the host having to say it.
 // `done` = this phone already did the thing, so stop calling them there.
 const LINKS: { href: string; label: string; icon: string; live?: (s: EventState, done: { invested: boolean }) => boolean }[] = [
-  { href: "/dashboard", label: "Home", icon: "home" },
+  { href: "/launchpad", label: "Home", icon: "home" },
   { href: "/guess", label: "Quiz", icon: "quiz", live: (s) => s.guessing_open },
   { href: "/pitch", label: "Pitch", icon: "pitch", live: (s) => s.qa_open },
   { href: "/invest", label: "Invest", icon: "invest", live: (s, done) => s.investing_open && !done.invested },
@@ -53,7 +53,8 @@ const LINKS: { href: string; label: string; icon: string; live?: (s: EventState,
   { href: "/group", label: "Group", icon: "group" },
 ];
 
-const HIDDEN_ON = ["/", "/register", "/admin"];
+// The launch pad is its own full-screen navigation (the rocket).
+const HIDDEN_ON = ["/", "/register", "/admin", "/launchpad"];
 
 export function BottomNav() {
   const pathname = usePathname();

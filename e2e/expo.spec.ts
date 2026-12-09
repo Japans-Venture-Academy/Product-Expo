@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { STARTUPS } from "../src/content/startups";
-import { adminToggle, newPhone, readAnswers, register, resetEvent, shot } from "./helpers";
+import { adminToggle, enterSection, newPhone, readAnswers, register, resetEvent, shot } from "./helpers";
 
 // Plan "Verification" → Playwright: register → guess → admin closes guessing
 // (phone updates within 5s) → announcement pop-up → Q&A shows up in admin →
@@ -27,6 +27,10 @@ test("the whole event, end to end", async ({ browser }) => {
       instagram: "@aiko.t",
       linkedin: "https://www.linkedin.com/in/aiko",
     });
+    await shot(aiko, "01-launchpad");
+    // The badge page (profile, QR card, internship pick) is one tap away.
+    await aiko.getByRole("link", { name: "My badge" }).click();
+    await expect(aiko.getByRole("heading", { name: "Hi, Aiko" })).toBeVisible();
     await expect(aiko.getByText("Internship pick for you")).toBeVisible();
     await shot(aiko, "01-dashboard");
     await register(kenji, { name: "Kenji", role: "founder", startup: "Aurora Labs", sectors: ["AI", "Healthtech"] });
@@ -57,8 +61,14 @@ test("the whole event, end to end", async ({ browser }) => {
     await adminToggle(host, "Open guessing", "Close guessing");
   });
 
+  await test.step("Aiko walks into the rocket's Quiz section and lands on the real quiz", async () => {
+    await aiko.goto("/launchpad");
+    // Guessing is open, so the Quiz section is marked live.
+    await enterSection(aiko, "Quiz (live now)");
+    await expect(aiko).toHaveURL(/\/guess$/, { timeout: 15_000 });
+  });
+
   await test.step("Aiko answers the quiz (all right except one)", async () => {
-    await aiko.goto("/guess");
     await expect(aiko.getByText(/Pick the true description/)).toBeVisible(LIVE);
     for (const startup of STARTUPS) {
       const pick = startup.id === "tsugi" ? (answers.tsugi + 1) % 3 : answers[startup.id];
@@ -75,6 +85,17 @@ test("the whole event, end to end", async ({ browser }) => {
     await expect(aiko.getByText("Guessing is closed right now")).toBeVisible(LIVE);
     console.log(`  phone saw "guessing closed" ${Date.now() - started}ms after the admin click`);
     await expect(aiko.getByRole("radio").first()).toBeDisabled();
+  });
+
+  await test.step("the Home tab goes back to the launch pad, and the astronaut steps out", async () => {
+    // Keyboard, not a click: in dev mode Next's "N" badge sits over the Home tab.
+    await aiko.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).press("Enter");
+    await expect(aiko).toHaveURL(/\/launchpad$/);
+    await expect(aiko.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+    // Guessing is closed now: no "live" mark on the Quiz section any more.
+    await expect(aiko.getByRole("navigation", { name: "Rocket sections" }).getByRole("button", { name: "Quiz", exact: true })).toBeEnabled({
+      timeout: 15_000,
+    });
   });
 
   await test.step("announcement pops up once per seq; late joiners don't see old ones", async () => {
