@@ -10,7 +10,7 @@ import { useAttendeeQuery } from "@/lib/identity";
 import { investedKey, useStoredValue } from "@/lib/storage";
 import { useEventState } from "@/lib/useEventState";
 
-const PATHS = ["/results", "/pitch", "/guess", "/invest", "/group", "/timeline", "/dashboard"];
+const PATHS = ["/results", "/invest", "/pitch", "/guess", "/dashboard", "/timeline"];
 const INTRO_SEEN_KEY = "jva:launchpad-intro";
 
 // The section the astronaut walked into last. When the phone comes back here,
@@ -51,13 +51,17 @@ export default function LaunchpadPage() {
   const [ready, setReady] = useState(false);
 
   // Same "live now" cues as the tab bar's red dots.
+  // Booleans first, so the set only changes when a phase does (not every poll).
+  const screeningLive = !!state && (state.guessing_open || state.recall_round !== null);
+  const pitchLive = !!state?.qa_open;
+  const investLive = !!state?.investing_open && !invested;
   const live = useMemo(() => {
     const ids = new Set<TargetId>();
-    if (state?.guessing_open) ids.add("quiz");
-    if (state?.qa_open) ids.add("pitch");
-    if (state?.investing_open && !invested) ids.add("invest");
+    if (screeningLive) ids.add("quiz");
+    if (pitchLive) ids.add("pitch");
+    if (investLive) ids.add("invest");
     return ids;
-  }, [state?.guessing_open, state?.qa_open, state?.investing_open, invested]);
+  }, [screeningLive, pitchLive, investLive]);
   const liveRef = useRef(live);
 
   useEffect(() => {

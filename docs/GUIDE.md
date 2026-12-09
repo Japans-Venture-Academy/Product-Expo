@@ -6,20 +6,22 @@ This guide is for everyone on the team, **including people who have never coded*
 
 ## 1. What the app does
 
-At the Product Expo, 5 startups pitch on stage. Attendees scan a QR code and use this website on their phone:
+At the Product Expo (Tue 15 Dec 2026), 4 startups pitch on stage. Everyone in the room plays an investor. Attendees scan a QR code and use this website on their phone:
 
 | Step | What the attendee does | Page |
 |---|---|---|
-| 1 | Registers (name, role, interests). No password, no app to install. | `/register` |
-| 2 | Lands on the **launch pad**: a pixel rocket where each part (Results, Pitch, Quiz, Invest, Group, plus the Timeline hologram) is a door. Tapping one walks the astronaut inside and opens that page. A red light marks whatever is live right now. | `/launchpad` |
-| 2b | Taps "My badge" to see their profile, QR card and recommended internship | `/dashboard` |
-| 3 | Guesses what each startup really does (quiz) | `/guess` |
-| 4 | Sends questions to the startup on stage | `/pitch` |
-| 5 | Invests ¥1,000,000 of play money in the startups they like | `/invest` |
-| 6 | Sees their quiz score and which startup won the Audience Award | `/results` |
-| 7 | Gets a colored networking group to meet people | `/group` |
+| 1 | **Join the Fund**: registers (name, role, interests). No password, no app to install. | `/register` |
+| 2 | Lands on the **launch pad**: a pixel rocket on its tower. Each part of the rocket is a door, in event order from the bottom up: Badge, Screening, Pitch, Invest, Exit (the green Timeline hologram is one too). Tapping one walks the astronaut inside and opens that page. A red **LIVE** badge marks whatever is open right now. | `/launchpad` |
+| 2b | **Badge** (or "My badge"): sees their profile, QR card and a recommended internship (and where its booth is) | `/dashboard` |
+| 3 | **Deal Screening**: guesses what each startup really does | `/guess` |
+| 4 | **Pitch Meeting**: sends questions to the startup on stage ("Ask the Founder") | `/pitch` |
+| 5 | **Recall round** after each pitch: 3 quick questions about the team that just pitched. Right answers add bonus money to their fund (up to +¥200,000 per round). | top of `/guess` |
+| 6 | **Term Sheet**: invests their fund (¥1,000,000 + recall bonus) with −/+ buttons (¥50,000 steps). They must place the whole fund before pressing Invest. While it's open they only see how many people have invested, not who's winning. | `/invest` |
+| 7 | **Exit Day**: sees their score (Deal Screening + recall, out of 16) and which startup won the Audience Award | `/results` |
 
-The event team controls everything from the **admin page** (`/admin`), for example "open the quiz now" or "reveal the results now".
+The networking-group page (`/group`) still exists but is hidden from the menu: groups are not used on the night.
+
+The event team controls everything from the **admin page** (`/admin`), for example "open the quiz now" or "reveal the results now". A **stage page** (`/stage`) runs on the projector laptop: it shows the QR code and event code, who's pitching, the recall answers, the investing countdown and the big reveal. It needs the admin login too.
 
 ## 2. How it works (the 30-second version)
 
@@ -50,7 +52,7 @@ npx playwright install chromium     # browser used by the automatic tests
 supabase start                      # start the local database (first time takes a while)
 cp .env.example .env.local          # create your settings file
 ```
-Open `.env.local` and fill in the keys printed by `supabase status`: `ANON_KEY` goes into `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `SERVICE_ROLE_KEY` into `SUPABASE_SERVICE_ROLE_KEY`. Pick any `ADMIN_PASSWORD`. **Never share or commit this file.**
+Open `.env.local` and fill in the keys printed by `supabase status`: `ANON_KEY` goes into `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `SERVICE_ROLE_KEY` into `SUPABASE_SERVICE_ROLE_KEY`. Pick any `ADMIN_PASSWORD` and any `EVENT_CODE` (the code attendees type to register). **Never share or commit this file.**
 
 ### Every time you work
 ```bash
@@ -66,14 +68,17 @@ Tip: to act as several attendees at once, use different browsers or private wind
 
 ## 4. Running the event (admin page, in order)
 
-1. **Before doors open:** type `RESET` and press **Reset event** (wipes rehearsal data).
-2. **Open guessing** while people arrive. **Close guessing** before the first pitch.
-3. For each pitch: pick the startup in **Current pitch → Set pitch**. Press **Open Q&A** during questions, then **Close Q&A**. Questions appear in the list (you can ★ star good ones).
-4. **Open investing** after the pitches. People see live totals. **Close investing** when time's up.
-5. **Reveal quiz** and **Reveal investing** for the big moment (Audience Award).
-6. **Form groups**, then **Reveal groups**. After revealing, groups are locked. People who register later are added automatically.
-7. **Send announcement** any time: it pops up on every phone.
-8. Fake or duplicate attendee? Press **Delete** next to their name.
+1. **Before doors open:** type `RESET` and press **Reset event** (wipes rehearsal data). A reset also closes registration.
+   On the projector laptop, open `/stage`, log in with the admin password and press **F** for fullscreen. The stage changes screen by itself as you work in the admin page.
+2. **18:45, doors open:** press **Open registration**. People can only register while it's open, and only with the **event code**. The code is printed on the name cards and shown with the QR on the stage page; the QR link `/register?code=…` fills it in for them. The admin page only tells you whether the code is set. Press **Close registration** if you ever need to stop sign-ups.
+3. **Open guessing** while people arrive. **Close guessing** before the first pitch.
+4. For each pitch: pick the startup in **Current pitch → Set pitch**. Press **Open Q&A** during questions, then **Close Q&A**. Questions appear in the list (you can ★ star good ones).
+   Then, in **Recall rounds**, press **Open round** next to that team. Every phone gets a pop-up. The card shows how many people are answering. After about 60–90 seconds press **Close recall round**: the answers are revealed and the bonus money is added. A closed round can't be reopened. Only one round can be open at a time.
+5. **Open investing** after the pitches. On the stage, press **T** to start the 10-minute countdown. (it refuses while a recall round is still open). Phones only show how many people have invested; the amount per startup stays secret until you press **Reveal investing**. **Close investing** when time's up.
+6. **Reveal quiz** and **Reveal investing** for the big moment (Audience Award). On the stage, the MC presses **Space** (or →): first the total yen deployed, then one startup per press from the lowest to the highest. The last one is the Audience Award. **H** hides/shows the numbers, **←** goes back a step.
+7. **Form groups**, then **Reveal groups**. After revealing, groups are locked. People who register later are added automatically.
+8. **Send announcement** any time: it pops up on every phone.
+9. Fake or duplicate attendee? Press **Delete** next to their name.
 
 ## 5. Changing the content (startups, quiz, internships…)
 
@@ -81,14 +86,14 @@ All event content lives in `src/content/`. You can ask Claude, for example: *"Re
 
 | File | What's inside |
 |---|---|
-| `startups.ts` | The 5 startups. Each has 3 quiz options: 1 true description and 2 fake ones. |
-| `answers.server.ts` | Which option is true for each startup. **Counting starts at 0**: 0 = first, 1 = second, 2 = third. |
-| `internships.ts` | The internship board (used for recommendations) |
+| `startups.ts` | The 4 startups: name, color, sector tag, a one-line hook, 3 facts, 3 Deal Screening options (1 true + 2 fake) and 3 recall questions. |
+| `answers.server.ts` | Which option is true for each startup (`ANSWERS`) and for each recall question (`RECALL_ANSWERS`). **Counting starts at 0**: 0 = first, 1 = second, 2 = third. |
+| `internships.ts` | The internship board (used for recommendations); `booth` marks companies with a booth |
 | `sectors.ts` | Interest sectors people can pick |
 | `starters.ts` | Conversation starters for groups |
 | `timeline.ts`, `team.ts` | The schedule and the organizing team |
 
-**Still needed from organizers:** the real 5 startups, each with 1 true and 2 believable fake one-liners.
+**Still needed from organizers** (by Thu 10 Dec): the real 4 teams' content (see `docs/EXPO_CHANGES.md` §5), the internship/booth list and the organizing team. The timeline is already the real one.
 
 ## 6. Building new features with Claude
 

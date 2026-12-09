@@ -7,7 +7,8 @@ import { getCard, getMatches, getMe, getMyCard, getMyGroup, registerAttendee, se
 import { getMyGuesses, getQuizResults, submitGuess } from "@/actions/guess";
 import { getInvestingResults, getMyInvestments, submitInvestments } from "@/actions/invest";
 import { askQuestion } from "@/actions/qa";
-import { ANSWERS } from "@/content/answers.server";
+import { getMyRecallResults, submitRecallAnswer } from "@/actions/recall";
+import { ANSWERS, RECALL_ANSWERS } from "@/content/answers.server";
 import { STARTUPS } from "@/content/startups";
 import { BUDGET } from "@/lib/constants";
 import { admin, insertAttendee, resetDb, setState } from "@/test/db";
@@ -24,7 +25,10 @@ vi.mock("next/headers", () => ({
   }),
 }));
 
+const EVENT_CODE = "JVA-TEST";
+
 const registration = {
+  eventCode: EVENT_CODE,
   name: "Aiko",
   role: "student",
   organization: "Keio",
@@ -48,7 +52,9 @@ async function loginAdmin() {
 
 beforeEach(async () => {
   jar.clear();
+  vi.stubEnv("EVENT_CODE", EVENT_CODE);
   await resetDb();
+  await setState({ registration_open: true });
 });
 
 describe("registration", () => {
@@ -76,6 +82,25 @@ describe("registration", () => {
       expect(r).toMatchObject({ ok: false, code: "INVALID_INPUT" });
       expect(!r.ok && r.fieldErrors?.linkedin).toBeTruthy();
     }
+    expect((await admin.from("attendees").select("*", { count: "exact", head: true })).count).toBe(0);
+  });
+
+  it("needs the event code: wrong or missing is refused, any letter case is accepted (F2)", async () => {
+    for (const eventCode of ["WRONG", "", undefined, 42]) {
+      const r = await registerAttendee({ ...registration, eventCode });
+      expect(r).toMatchObject({ ok: false, code: "INVALID_EVENT_CODE" });
+      expect(!r.ok && r.fieldErrors?.eventCode).toBeTruthy();
+    }
+    expect((await admin.from("attendees").select("*", { count: "exact", head: true })).count).toBe(0);
+    expect((await registerAttendee({ ...registration, eventCode: "  jva-test " })).ok).toBe(true);
+  });
+
+  it("is refused while registration_open is off, and when EVENT_CODE is not set (F2)", async () => {
+    await setState({ registration_open: false });
+    expect(await registerAttendee(registration)).toMatchObject({ ok: false, code: "REGISTRATION_CLOSED" });
+    await setState({ registration_open: true });
+    vi.stubEnv("EVENT_CODE", "");
+    expect(await registerAttendee({ ...registration, eventCode: "" })).toMatchObject({ ok: false, code: "INVALID_EVENT_CODE" });
     expect((await admin.from("attendees").select("*", { count: "exact", head: true })).count).toBe(0);
   });
 
@@ -161,7 +186,10 @@ describe("investing", () => {
     expect(await submitInvestments(founder, amounts({ nope: 1 }))).toMatchObject({ code: "INVALID_INPUT" });
     // A zero for the own startup is fine (the form sends every field).
     expect(await submitInvestments(founder, amounts({ aurora: 0, kumo: BUDGET }))).toEqual({ ok: true, data: null });
-    expect(await getMyInvestments(founder)).toEqual({ ok: true, data: { allocations: { kumo: BUDGET }, ownStartupId: "aurora" } });
+    expect(await getMyInvestments(founder)).toEqual({
+      ok: true,
+      data: { allocations: { kumo: BUDGET }, ownStartupId: "aurora", budget: BUDGET, baseBudget: BUDGET, bonuses: [] },
+    });
   });
 
   it("two parallel submits from one attendee both succeed and one of them wins (R1)", async () => {
@@ -196,6 +224,140 @@ describe("investing", () => {
   });
 });
 
+// Answer every question of one round, with `wrong` of them wrong.
+async function answerRound(token: string, startupId: "aurora" | "kumo" | "midori" | "sensei", wrong = 0) {
+  const startup = STARTUPS.find((s) => s.id === startupId)!;
+  for (const [n, q] of startup.recall.entries()) {
+    const right = RECALL_ANSWERS[q.id];
+    expect(await submitRecallAnswer(token, q.id, n < wrong ? (right + 1) % 3 : right)).toEqual({ ok: true, data: null });
+  }
+}
+
+describe("recall rounds (F3)", () => {
+  it("answers are accepted only while that startup's round is open, can change, and founders can't answer their own", async () => {
+    const aiko = await register();
+    const founder = await register({ name: "Kenji", role: "founder", startupId: "aurora" });
+    expect(await submitRecallAnswer(aiko, "aurora-q1", 1)).toMatchObject({ ok: false, code: "RECALL_CLOSED" });
+
+    await loginAdmin();
+    expect(await adminActions.openRecallRound("aurora")).toEqual({ ok: true, data: null });
+    const { data: state } = await admin.from("event_state").select("recall_round, announcement, announcement_seq").single();
+    expect(state).toEqual({ recall_round: "aurora", announcement: "Recall round: Aurora Labs, 60 seconds!", announcement_seq: 1 });
+
+    expect(await submitRecallAnswer(aiko, "aurora-q1", 0)).toEqual({ ok: true, data: null });
+    expect(await submitRecallAnswer(aiko, "aurora-q1", 2)).toEqual({ ok: true, data: null });
+    expect(await submitRecallAnswer(aiko, "kumo-q1", 0)).toMatchObject({ code: "RECALL_CLOSED" });
+    expect(await submitRecallAnswer(aiko, "nope", 0)).toMatchObject({ code: "INVALID_INPUT" });
+    expect(await submitRecallAnswer(aiko, "aurora-q2", 3)).toMatchObject({ code: "INVALID_INPUT" });
+    expect(await submitRecallAnswer(founder, "aurora-q1", 0)).toMatchObject({ code: "OWN_ROUND" });
+
+    // While the round is open: my own picks only, never the correct answers.
+    const open = await getMyRecallResults(aiko);
+    expect(open).toEqual({
+      ok: true,
+      data: { ownStartupId: null, openRound: { startupId: "aurora", myAnswers: { "aurora-q1": 2 } }, rounds: [], totalBonus: 0 },
+    });
+    expect(JSON.stringify(open)).not.toContain("correct");
+
+    expect(await adminActions.closeRecallRound()).toEqual({ ok: true, data: null });
+    expect(await submitRecallAnswer(aiko, "aurora-q1", 1)).toMatchObject({ code: "RECALL_CLOSED" });
+    const closed = await getMyRecallResults(aiko);
+    expect(closed.ok && closed.data.openRound).toBeNull();
+    expect(closed.ok && closed.data.rounds).toEqual([
+      {
+        startupId: "aurora",
+        score: RECALL_ANSWERS["aurora-q1"] === 2 ? 1 : 0,
+        bonus: RECALL_ANSWERS["aurora-q1"] === 2 ? 50_000 : 0,
+        myAnswers: { "aurora-q1": 2 },
+        correct: { "aurora-q1": RECALL_ANSWERS["aurora-q1"], "aurora-q2": RECALL_ANSWERS["aurora-q2"], "aurora-q3": RECALL_ANSWERS["aurora-q3"] },
+      },
+    ]);
+  });
+
+  it("one round at a time, closed is final, and recall and investing never overlap", async () => {
+    await loginAdmin();
+    expect(await adminActions.openRecallRound("nope")).toMatchObject({ code: "INVALID_INPUT" });
+    expect(await adminActions.closeRecallRound()).toMatchObject({ code: "NO_RECALL_ROUND" });
+    expect(await adminActions.openRecallRound("aurora")).toEqual({ ok: true, data: null });
+    expect(await adminActions.openRecallRound("kumo")).toMatchObject({ code: "RECALL_ROUND_OPEN" });
+    expect(await adminActions.setPhase("investing_open", true)).toMatchObject({ code: "RECALL_ROUND_OPEN" });
+
+    expect(await adminActions.closeRecallRound()).toEqual({ ok: true, data: null });
+    const { data } = await admin.from("event_state").select("recall_round, recall_closed, investing_open").single();
+    expect(data).toEqual({ recall_round: null, recall_closed: ["aurora"], investing_open: false });
+    expect(await adminActions.closeRecallRound()).toMatchObject({ code: "NO_RECALL_ROUND" });
+    expect(await adminActions.openRecallRound("aurora")).toMatchObject({ code: "RECALL_ALREADY_CLOSED" });
+
+    expect(await adminActions.setPhase("investing_open", true)).toEqual({ ok: true, data: null });
+    expect(await adminActions.openRecallRound("kumo")).toMatchObject({ code: "INVESTING_OPEN" });
+  });
+
+  it("personal budget = ¥1M + bonus of closed rounds only; investing over it is rejected", async () => {
+    const aiko = await register();
+    const ken = await register({ name: "Ken" });
+    await loginAdmin();
+
+    await adminActions.openRecallRound("aurora");
+    await answerRound(aiko, "aurora"); // 3/3 → +200k
+    await adminActions.closeRecallRound();
+    await adminActions.openRecallRound("kumo");
+    await answerRound(aiko, "kumo", 1); // 2/3 → +100k, but not closed yet
+
+    const whileOpen = await getMyInvestments(aiko);
+    expect(whileOpen.ok && whileOpen.data.budget).toBe(BUDGET + 200_000);
+
+    await adminActions.closeRecallRound();
+    const mine = await getMyInvestments(aiko);
+    expect(mine.ok && mine.data).toMatchObject({
+      budget: BUDGET + 300_000,
+      baseBudget: BUDGET,
+      bonuses: [
+        { startupId: "aurora", score: 3, bonus: 200_000 },
+        { startupId: "kumo", score: 2, bonus: 100_000 },
+      ],
+    });
+    const recall = await getMyRecallResults(aiko);
+    expect(recall.ok && recall.data.totalBonus).toBe(300_000);
+
+    await adminActions.setPhase("investing_open", true);
+    expect(await submitInvestments(aiko, { midori: BUDGET + 300_001 })).toMatchObject({ code: "OVER_BUDGET" });
+    expect(await submitInvestments(aiko, { midori: BUDGET + 300_000 })).toEqual({ ok: true, data: null });
+    expect(await submitInvestments(ken, { midori: BUDGET + 1 })).toMatchObject({ code: "OVER_BUDGET" });
+    expect(await submitInvestments(ken, { midori: BUDGET })).toEqual({ ok: true, data: null });
+  });
+
+  it("the leaderboard adds recall answers of closed rounds to the screening score", async () => {
+    const aiko = await register();
+    const ken = await register({ name: "Ken" });
+    await loginAdmin();
+    await setState({ guessing_open: true });
+    for (const s of STARTUPS) {
+      await submitGuess(aiko, s.id, ANSWERS[s.id]);
+      await submitGuess(ken, s.id, ANSWERS[s.id]);
+    }
+    await setState({ guessing_open: false });
+    await adminActions.openRecallRound("aurora");
+    await answerRound(aiko, "aurora");
+    await adminActions.closeRecallRound();
+    await adminActions.openRecallRound("kumo");
+    await answerRound(ken, "kumo"); // still open: must not count
+
+    await setState({ quiz_revealed: true });
+    const r = await getQuizResults(aiko);
+    expect(r.ok && r.data.revealed && r.data).toMatchObject({
+      myScore: STARTUPS.length + 3,
+      myScreeningScore: STARTUPS.length,
+      myRecallScore: 3,
+      maxScore: 16,
+      myRank: 1,
+    });
+    expect(r.ok && r.data.revealed && r.data.leaderboard.map((row) => [row.name, row.score])).toEqual([
+      ["Aiko", STARTUPS.length + 3],
+      ["Ken", STARTUPS.length],
+    ]);
+  });
+});
+
 describe("Q&A", () => {
   it("only accepts questions while Q&A is open, tagged with the current pitch", async () => {
     const token = await register();
@@ -219,16 +381,28 @@ describe("admin actions", () => {
       adminActions.setQuestionStarred(1, true),
       adminActions.formGroupsAction(),
       adminActions.resetEvent("RESET"),
+      adminActions.openRecallRound("aurora"),
+      adminActions.closeRecallRound(),
     ];
     for (const r of await Promise.all(calls)) expect(r).toMatchObject({ ok: false, code: "UNAUTHORIZED" });
-    const { data } = await admin.from("event_state").select("investing_open, current_pitch, announcement_seq").single();
-    expect(data).toEqual({ investing_open: false, current_pitch: null, announcement_seq: 0 });
+    const { data } = await admin.from("event_state").select("investing_open, current_pitch, announcement_seq, recall_round").single();
+    expect(data).toEqual({ investing_open: false, current_pitch: null, announcement_seq: 0, recall_round: null });
   });
 
   it("rejects a wrong password and a forged cookie", async () => {
     expect(await adminActions.adminLogin("wrong")).toMatchObject({ code: "UNAUTHORIZED" });
     jar.set("jva_admin", "forged-value");
     expect(await adminActions.setPhase("investing_open", true)).toMatchObject({ code: "UNAUTHORIZED" });
+  });
+
+  it("never sends the event code in admin payloads, only whether it is set (F2/F5)", async () => {
+    expect(JSON.stringify(await adminActions.getAdminOverview())).not.toContain(EVENT_CODE);
+    await loginAdmin();
+    const r = await adminActions.getAdminOverview();
+    expect(r.ok && r.data.eventCodeSet).toBe(true);
+    expect(JSON.stringify(r)).not.toContain(EVENT_CODE);
+    expect(await adminActions.setPhase("registration_open", false)).toEqual({ ok: true, data: null });
+    expect(await registerAttendee(registration)).toMatchObject({ code: "REGISTRATION_CLOSED" });
   });
 
   it("works with a valid session: phases, pitch, announcements", async () => {

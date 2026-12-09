@@ -5,7 +5,7 @@
 // demo/rocket-launchpad.html, with the visual rework from public/rocket.html
 // (cloud message, section signs, equal sections, lit JVA logos).
 
-export type TargetId = "results" | "pitch" | "quiz" | "invest" | "group" | "timeline";
+export type TargetId = "results" | "invest" | "pitch" | "quiz" | "badge" | "timeline";
 
 type Target = {
   id: TargetId;
@@ -38,11 +38,13 @@ export type Scene = {
 };
 
 const SECTIONS: Target[] = [
-  { id: "results", top: 40, bot: 76, floor: 74, label: "Results", path: "/results" },
-  { id: "pitch", top: 78, bot: 114, floor: 112, label: "Pitch", path: "/pitch" },
-  { id: "quiz", top: 116, bot: 152, floor: 150, label: "Quiz", path: "/guess" },
-  { id: "invest", top: 154, bot: 190, floor: 188, label: "Invest", path: "/invest" },
-  { id: "group", top: 192, bot: 228, floor: 226, label: "Group", path: "/group" },
+  // Top to bottom; read from the bottom up it follows the evening: your badge,
+  // Deal Screening, Pitch Meeting, Term Sheet, Exit Day. Labels match the tab bar.
+  { id: "results", top: 40, bot: 76, floor: 74, label: "Exit", path: "/results" },
+  { id: "invest", top: 78, bot: 114, floor: 112, label: "Invest", path: "/invest" },
+  { id: "pitch", top: 116, bot: 152, floor: 150, label: "Pitch", path: "/pitch" },
+  { id: "quiz", top: 154, bot: 190, floor: 188, label: "Screening", path: "/guess" },
+  { id: "badge", top: 192, bot: 228, floor: 226, label: "Badge", path: "/dashboard" },
 ];
 const SIGN: Target = { id: "timeline", ground: true, label: "Timeline", path: "/timeline", top: 0, bot: 0, floor: 0 };
 const TARGETS = [...SECTIONS, SIGN];
@@ -52,7 +54,7 @@ const SIGN_COL: Record<TargetId, string> = {
   pitch: "#ff4d6d",
   quiz: "#a46bff",
   invest: "#2ecc71",
-  group: "#3fa9ff",
+  badge: "#3fa9ff",
   timeline: "#3dff8a",
 };
 

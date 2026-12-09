@@ -32,29 +32,24 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 3.6M17 6h2.5a2.5 2.5 0 0 1-2.6 3.6" />
     </>
   ),
-  group: (
-    <>
-      <circle cx="9" cy="8.5" r="3.2" />
-      <path d="M3.5 19.5a5.5 5.5 0 0 1 11 0" />
-      <path d="M15.5 5.6a3.2 3.2 0 0 1 0 6M17 14.3a5.5 5.5 0 0 1 3.5 5.2" />
-    </>
-  ),
 };
 
 // A tab shows a pulsing red dot while its phase is live, so people know
 // where to go without the host having to say it.
 // `done` = this phone already did the thing, so stop calling them there.
+// Labels follow the investor journey (Deal Screening → Pitch Meeting → Term
+// Sheet → Exit Day); routes stay the same. /group still works but is not in
+// the menu: groups are not used on the night.
 const LINKS: { href: string; label: string; icon: string; live?: (s: EventState, done: { invested: boolean }) => boolean }[] = [
   { href: "/launchpad", label: "Home", icon: "home" },
-  { href: "/guess", label: "Quiz", icon: "quiz", live: (s) => s.guessing_open },
+  { href: "/guess", label: "Screening", icon: "quiz", live: (s) => s.guessing_open || s.recall_round !== null },
   { href: "/pitch", label: "Pitch", icon: "pitch", live: (s) => s.qa_open },
   { href: "/invest", label: "Invest", icon: "invest", live: (s, done) => s.investing_open && !done.invested },
-  { href: "/results", label: "Results", icon: "results" },
-  { href: "/group", label: "Group", icon: "group" },
+  { href: "/results", label: "Exit", icon: "results" },
 ];
 
-// The launch pad is its own full-screen navigation (the rocket).
-const HIDDEN_ON = ["/", "/register", "/admin", "/launchpad"];
+// The launch pad is its own full-screen navigation (the rocket); /stage is the projector.
+const HIDDEN_ON = ["/", "/register", "/admin", "/launchpad", "/stage"];
 
 export function BottomNav() {
   const pathname = usePathname();

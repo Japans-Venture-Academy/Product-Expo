@@ -3,7 +3,7 @@
 import { formatYen } from "@/lib/constants";
 
 // The /invest budget gauge: a pixel-art rocket (white hull, red nose and fins,
-// round porthole). As the attendee allocates their ¥1,000,000, the hull fills
+// round porthole). As the attendee allocates their fund, the hull fills
 // with gold fuel from the bottom up, one pixel row at a time. When they save,
 // it launches.
 //

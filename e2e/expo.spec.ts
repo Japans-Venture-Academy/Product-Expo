@@ -1,15 +1,16 @@
 import { expect, test } from "@playwright/test";
 
 import { STARTUPS } from "../src/content/startups";
-import { adminToggle, enterSection, newPhone, readAnswers, register, resetEvent, shot } from "./helpers";
+import { addSteps, adminToggle, enterSection, EVENT_CODE, newPhone, readAnswers, readRecallAnswers, register, resetEvent, shot } from "./helpers";
 
 // Plan "Verification" → Playwright: register → guess → admin closes guessing
 // (phone updates within 5s) → announcement pop-up → Q&A shows up in admin →
-// invest (over budget and self-invest rejected, live demand bars) → reveal →
+// recall round (answers, founder blocked, bonus on close) → Term Sheet
+// (personal fund, self-invest impossible, investor count only) → reveal →
 // form and reveal groups → stale id goes back to /register.
 
 const LIVE = { timeout: 5_000 }; // "live" = phones see a change within 5s
-const DEMAND = { timeout: 8_000 }; // demand bars poll every ~5s
+const PROGRESS = { timeout: 8_000 }; // the investor count polls every ~5s
 
 test("the whole event, end to end", async ({ browser }) => {
   await resetEvent();
@@ -61,17 +62,29 @@ test("the whole event, end to end", async ({ browser }) => {
     await adminToggle(host, "Open guessing", "Close guessing");
   });
 
-  await test.step("Aiko walks into the rocket's Quiz section and lands on the real quiz", async () => {
+  // The projector laptop: same browser as the admin (shares the login cookie).
+  const stage = await host.context().newPage();
+  await stage.setViewportSize({ width: 1280, height: 720 });
+  const stageMode = stage.locator("[data-mode]");
+  await test.step("stage (admin-only) shows the Join screen: code, QR and live counts (F5)", async () => {
+    await stage.goto("/stage");
+    await expect(stage.getByTestId("stage-code")).toHaveText(EVENT_CODE.toUpperCase());
+    await expect(stage.getByRole("img", { name: /QR code to .*\/register\?code=/ })).toBeVisible();
+    await expect(stage.getByTestId("stage-counts")).toHaveText("1 student · 1 founder · 0 investors have joined", LIVE);
+    await shot(stage, "stage-01-join");
+  });
+
+  await test.step("Aiko walks into the rocket's Screening section and lands on the real quiz", async () => {
     await aiko.goto("/launchpad");
-    // Guessing is open, so the Quiz section is marked live.
-    await enterSection(aiko, "Quiz (live now)");
+    // Guessing is open, so the Screening section is marked live.
+    await enterSection(aiko, "Screening (live now)");
     await expect(aiko).toHaveURL(/\/guess$/, { timeout: 15_000 });
   });
 
   await test.step("Aiko answers the quiz (all right except one)", async () => {
     await expect(aiko.getByText(/Pick the true description/)).toBeVisible(LIVE);
     for (const startup of STARTUPS) {
-      const pick = startup.id === "tsugi" ? (answers.tsugi + 1) % 3 : answers[startup.id];
+      const pick = startup.id === "sensei" ? (answers.sensei + 1) % 3 : answers[startup.id];
       await aiko.getByRole("group", { name: startup.name }).getByRole("radio").nth(pick).check();
       await expect(aiko.getByText("Saving…")).toHaveCount(0);
     }
@@ -82,7 +95,7 @@ test("the whole event, end to end", async ({ browser }) => {
   await test.step("admin closes guessing → Aiko's phone updates within 5s", async () => {
     const started = Date.now();
     await adminToggle(host, "Close guessing", "Open guessing");
-    await expect(aiko.getByText("Guessing is closed right now")).toBeVisible(LIVE);
+    await expect(aiko.getByText("Deal Screening is closed right now")).toBeVisible(LIVE);
     console.log(`  phone saw "guessing closed" ${Date.now() - started}ms after the admin click`);
     await expect(aiko.getByRole("radio").first()).toBeDisabled();
   });
@@ -92,10 +105,9 @@ test("the whole event, end to end", async ({ browser }) => {
     await aiko.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).press("Enter");
     await expect(aiko).toHaveURL(/\/launchpad$/);
     await expect(aiko.getByRole("navigation", { name: "Main" })).toHaveCount(0);
-    // Guessing is closed now: no "live" mark on the Quiz section any more.
-    await expect(aiko.getByRole("navigation", { name: "Rocket sections" }).getByRole("button", { name: "Quiz", exact: true })).toBeEnabled({
-      timeout: 15_000,
-    });
+    // Guessing is closed now: no "live" mark on the Screening section any more.
+    const screening = aiko.getByRole("navigation", { name: "Rocket sections" }).getByRole("button", { name: "Screening", exact: true });
+    await expect(screening).toBeEnabled({ timeout: 15_000 });
   });
 
   await test.step("announcement pops up once per seq; late joiners don't see old ones", async () => {
@@ -129,52 +141,99 @@ test("the whole event, end to end", async ({ browser }) => {
     await adminToggle(host, "Open Q&A", "Close Q&A");
 
     await aiko.goto("/pitch");
-    await aiko.getByLabel("Ask Aurora Labs a question").fill("Who pays for the triage?");
+    await aiko.getByLabel("Ask the Founder").fill("Who pays for the triage?");
     await aiko.getByRole("button", { name: "Send question" }).click();
     await expect(aiko.getByText("Question sent!")).toBeVisible();
     await expect(host.getByRole("list", { name: "Questions" })).toContainText("Who pays for the triage?", LIVE);
     await expect(host.getByRole("list", { name: "Questions" })).toContainText("Aurora Labs · Aiko");
   });
 
-  await test.step("investing: self-invest impossible, sliders stop at the budget, demand bars update", async () => {
+  await test.step("recall round: Aiko answers, the founder can't, closing adds the bonus (F3)", async () => {
+    const aurora = STARTUPS.find((s) => s.id === "aurora")!;
+    const recall = readRecallAnswers();
+    await host.getByRole("button", { name: "Open recall round: Aurora Labs" }).click();
+    await expect(host.getByRole("button", { name: "Close recall round" })).toBeVisible();
+    for (const phone of [aiko, kenji]) {
+      const dialog = phone.getByRole("dialog", { name: "📣 Announcement" });
+      await expect(dialog).toContainText("Recall round: Aurora Labs, 60 seconds!", LIVE);
+      await phone.getByRole("button", { name: "Got it" }).click();
+    }
+    await expect(aiko.getByText("Recall round open: Aurora Labs.")).toBeVisible(); // Aiko is on /pitch
+
+    await aiko.goto("/guess");
+    await expect(aiko.getByRole("heading", { name: "Round: Aurora Labs · 3 questions" })).toBeVisible(LIVE);
+    for (const q of aurora.recall) {
+      await aiko.getByRole("group", { name: q.question }).getByRole("radio").nth(recall[q.id]).check();
+      await expect(aiko.getByText("Saving…")).toHaveCount(0);
+    }
+    await shot(aiko, "03-recall-round");
+
+    await kenji.goto("/guess");
+    await expect(kenji.getByText("You can't answer your own startup's round.")).toBeVisible(LIVE);
+
+    await host.getByRole("button", { name: "Close recall round" }).click();
+    await expect(host.getByRole("button", { name: "Open recall round: Aurora Labs" })).toHaveText("Closed");
+    await expect(aiko.getByTestId("round-result-aurora")).toHaveText("Round Aurora Labs: 3/3 · +¥200,000 added to your fund", LIVE);
+    await shot(aiko, "04-recall-result");
+
+    // Aiko was the only one allowed to answer, and got all three right.
+    await expect(stageMode).toHaveAttribute("data-mode", "recall-results", LIVE);
+    await expect(stage.getByTestId("stage-percent-aurora-q1")).toHaveText("100% got it right", LIVE);
+    await shot(stage, "stage-02-recall-results");
+  });
+
+  await test.step("Term Sheet: personal fund, −/+ in ¥50k steps, invest only when fully allocated, only a count while open (F4)", async () => {
     await adminToggle(host, "Open investing", "Close investing");
 
     await kenji.goto("/invest");
     await expect(kenji.getByText("You can't invest in your own startup.")).toBeVisible(LIVE);
-    await expect(kenji.getByRole("slider", { name: "Aurora Labs" })).toHaveCount(0);
+    await expect(kenji.getByRole("button", { name: "Add ¥50,000 to Aurora Labs" })).toHaveCount(0);
 
+    // Aiko's fund is ¥1,200,000 after a perfect recall round.
     await aiko.goto("/invest");
-    await aiko.getByRole("slider", { name: "Kumo Pay" }).fill("600000");
-    await expect(aiko.getByTestId("budget-left")).toHaveText("¥400,000");
-    // Asking for ¥600,000 more only gets what's left: the total can't pass the budget.
-    // (The server rejects over-budget totals too; see the db tests.)
-    await aiko.getByRole("slider", { name: "Midori Grid" }).fill("600000");
-    await expect(aiko.getByRole("slider", { name: "Midori Grid" })).toHaveValue("400000");
-    await expect(aiko.getByTestId("budget-left")).toHaveText("¥0");
-    await shot(aiko, "03-full-tank");
-
-    await aiko.getByRole("button", { name: "Save investments" }).click();
+    await expect(aiko.getByTestId("fund-total")).toHaveText("¥1,200,000", LIVE);
+    await expect(aiko.getByTestId("fund-breakdown")).toHaveText("¥1M + ¥200k due-diligence bonus");
+    await expect(aiko.getByText(STARTUPS.find((s) => s.id === "kumo")!.hook)).toBeVisible(); // shown once investing is open
+    await addSteps(aiko, "Kumo Pay", 16); // ¥800,000
+    await expect(aiko.getByTestId("amount-kumo")).toHaveText("¥800,000");
+    await expect(aiko.getByTestId("left-to-invest")).toHaveText("Left to invest ¥400,000");
+    await expect(aiko.getByRole("button", { name: "Allocate your whole fund to invest" })).toBeDisabled();
+    await addSteps(aiko, "Midori Grid", 8); // ¥400,000: fully allocated
+    await expect(aiko.getByRole("button", { name: "Add ¥50,000 to Sensei Loop" })).toBeDisabled();
+    await aiko.getByRole("button", { name: "Invest", exact: true }).click();
     await expect(aiko.getByText(/Investments saved/)).toBeVisible();
+    await shot(aiko, "05-term-sheet");
 
-    // Kenji's phone picks up Aiko's investment from the totals view.
-    await expect(kenji.getByTestId("demand-kumo")).toHaveText("¥600,000 raised · 1 investor", DEMAND);
-    await kenji.getByRole("slider", { name: "Kumo Pay" }).fill("250000");
-    await kenji.getByRole("button", { name: "Save investments" }).click();
+    // Kenji sees how many people invested, never per-startup amounts.
+    await expect(kenji.getByTestId("investor-count")).toHaveText("1 person has invested", PROGRESS);
+    await expect(kenji.getByTestId("fund-total")).toHaveText("¥1,000,000");
+    await addSteps(kenji, "Kumo Pay", 5); // ¥250,000
+    await addSteps(kenji, "Sensei Loop", 15); // ¥750,000
+    await kenji.getByRole("button", { name: "Invest", exact: true }).click();
     await expect(kenji.getByText(/Investments saved/)).toBeVisible();
-    await expect(aiko.getByTestId("demand-kumo")).toHaveText("¥850,000 raised · 2 investors", DEMAND);
-    await shot(aiko, "04-demand-bars");
+    await expect(aiko.getByTestId("investor-count")).toHaveText("2 people have invested", PROGRESS);
+    await expect(aiko.getByText(/raised/)).toHaveCount(0);
+    await shot(aiko, "06-investor-count");
   });
 
   await test.step("reveal quiz and investing results", async () => {
     await adminToggle(host, "Reveal quiz", "Hide quiz results");
     await aiko.goto("/results");
-    await expect(aiko.getByTestId("quiz-score")).toHaveText(`${STARTUPS.length - 1}/${STARTUPS.length}`, LIVE);
+    // Screening 3/4 + recall 3/3 = 6 of 16.
+    await expect(aiko.getByTestId("quiz-score")).toHaveText(`${STARTUPS.length - 1 + 3}/16`, LIVE);
     await expect(aiko.getByText("The investment ranking is revealed after investing closes.")).toBeVisible();
 
     await adminToggle(host, "Close investing", "Open investing");
     await adminToggle(host, "Reveal investing", "Hide investing results");
     await expect(aiko.getByTestId("audience-award")).toHaveText("Kumo Pay", LIVE);
-    await shot(aiko, "05-results");
+
+    // Stage: total first, then one startup per Space, lowest to highest.
+    await expect(stageMode).toHaveAttribute("data-mode", "reveal", LIVE);
+    await expect(stage.getByTestId("stage-deployed")).toHaveText("¥2,200,000", LIVE);
+    for (let i = 0; i < STARTUPS.length; i++) await stage.keyboard.press("Space");
+    await expect(stage.getByTestId("stage-audience-award")).toHaveText("Kumo Pay");
+    await shot(stage, "stage-03-reveal");
+    await shot(aiko, "07-results");
   });
 
   await test.step("form and reveal groups; links are built from validated values", async () => {
@@ -188,7 +247,7 @@ test("the whole event, end to end", async ({ browser }) => {
     await expect(aiko.getByText("Kenji")).toBeVisible();
     await expect(aiko.getByRole("link", { name: "Instagram" })).toHaveAttribute("href", "https://instagram.com/aiko.t");
     await expect(aiko.getByRole("link", { name: "LinkedIn" })).toHaveAttribute("href", "https://www.linkedin.com/in/aiko");
-    await shot(aiko, "06-group");
+    await shot(aiko, "08-group");
   });
 
   await test.step("stale id: admin deletes Mei → her next action lands on /register (R4)", async () => {
@@ -200,11 +259,45 @@ test("the whole event, end to end", async ({ browser }) => {
     await expect(mei).toHaveURL(/\/register\?reason=stale/);
     // Anchored: the hidden (Activity-preserved) dashboard also says "please register again".
     await expect(mei.getByText(/^Please register again/)).toBeVisible();
-    await shot(mei, "07-stale-id");
+    await shot(mei, "09-stale-id");
   });
+});
+
+test("the stage page is admin-only and never sends the code to others (F5)", async ({ page }) => {
+  await page.goto("/stage");
+  await expect(page.getByLabel("Admin password")).toBeVisible();
+  expect(EVENT_CODE.length).toBeGreaterThan(0);
+  expect((await page.content()).toUpperCase()).not.toContain(EVENT_CODE.toUpperCase());
 });
 
 test("a phone without a token is sent to /register", async ({ page }) => {
   await page.goto("/invest");
   await expect(page).toHaveURL(/\/register$/);
+});
+
+test("registration needs the event code and an open registration (F2)", async ({ page }) => {
+  await resetEvent({ registrationOpen: false });
+  await page.goto("/register");
+  await expect(page.getByText("Registration isn't open yet.")).toBeVisible();
+  await resetEvent();
+  await expect(page.getByText("Registration isn't open yet.")).toBeHidden({ timeout: 5_000 });
+
+  await page.getByLabel("Event code").fill("WRONG-CODE");
+  await page.getByLabel("Your name").fill("Nobody");
+  await page.getByText("student", { exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByText("AI", { exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByLabel("Email", { exact: true }).fill("nobody@example.com");
+  await page.getByRole("button", { name: "Join the Fund" }).click();
+  // The server refuses the code and the form jumps back to step 1, where the code is.
+  await expect(page.getByRole("alert").filter({ hasText: "That event code doesn't match." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "About you" })).toBeVisible();
+
+  // Letter case doesn't matter.
+  await page.getByLabel("Event code").fill(EVENT_CODE.toLowerCase());
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Join the Fund" }).click();
+  await expect(page.getByRole("heading", { name: "Hi, Nobody" })).toBeVisible();
 });

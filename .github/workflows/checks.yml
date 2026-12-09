@@ -1,0 +1,114 @@
+# Runs every check from CLAUDE.md §7 on each push and pull request.
+#
+# The Supabase stack runs inside this runner (`supabase start`), so the db,
+# e2e and load tests talk to http://127.0.0.1:54321 and their "local Supabase
+# only" guard stays exactly as it is. Nothing here touches the cloud Supabase
+# or Vercel projects, and no repository secrets are needed: the keys below are
+# the throwaway ones of the runner's own local stack.
+name: checks
+
+on:
+  push:
+  pull_request:
+
+# A newer push to the same branch cancels the older, still-running check.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+
+      # Only the services the app uses: Postgres, PostgREST and the Kong
+      # gateway (plus auth, which the gateway expects). Skipping the rest
+      # saves several minutes of image pulls.
+      - name: Start local Supabase
+        run: supabase start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,supavisor,realtime,storage-api,postgres-meta
+
+      # Same variables as .env.example, filled from the runner's local stack.
+      # Must exist before `npm run build`: NEXT_PUBLIC_* values are baked into
+      # the browser bundle at build time.
+      - name: Write .env.local
+        run: |
+          supabase status -o json > /tmp/sb.json
+          echo "supabase status keys: $(jq -r 'keys | join(", ")' /tmp/sb.json)"
+          api_url=$(jq -r '.API_URL' /tmp/sb.json)
+          anon_key=$(jq -r '.ANON_KEY // .PUBLISHABLE_KEY' /tmp/sb.json)
+          service_key=$(jq -r '.SERVICE_ROLE_KEY // .SECRET_KEY' /tmp/sb.json)
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$api_url"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$anon_key"
+            echo "SUPABASE_URL_SERVER=$api_url"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$service_key"
+            echo "ADMIN_PASSWORD=ci-admin-password"
+            echo "MAX_ATTENDEES=200"
+            echo "EVENT_CODE=JVA-CI"
+          } > .env.local
+          echo "NEXT_PUBLIC_SUPABASE_URL=$api_url"
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Database tests
+        run: npm run test:db
+
+      - name: Build
+        run: npm run build
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      # Locally the app runs in Docker; here the production build is served
+      # straight from the runner on localhost:3000 (what playwright.config.ts uses).
+      - name: Start the app
+        run: |
+          nohup npm run start > /tmp/next.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -fsS -o /dev/null http://localhost:3000/register && exit 0
+            sleep 1
+          done
+          echo "The app did not start:"; cat /tmp/next.log; exit 1
+
+      - name: End-to-end tests
+        run: npm run test:e2e
+
+      - name: Load test
+        run: npm run load-test
+
+      - name: App server log
+        if: failure()
+        run: cat /tmp/next.log || true
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore
