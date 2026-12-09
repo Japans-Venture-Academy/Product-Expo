@@ -21,11 +21,20 @@ function startFor(): SceneStart {
   if (lastRoom) return { kind: "return", id: lastRoom };
   try {
     if (sessionStorage.getItem(INTRO_SEEN_KEY)) return { kind: "stand" };
-    sessionStorage.setItem(INTRO_SEEN_KEY, "1");
   } catch {
     // private mode etc.: just play the walk-in
   }
   return { kind: "intro" };
+}
+
+// Marked once the astronaut has finished walking in, so a reload in the same
+// visit skips the walk-in.
+function markIntroSeen() {
+  try {
+    sessionStorage.setItem(INTRO_SEEN_KEY, "1");
+  } catch {
+    // ignore
+  }
 }
 
 // Home screen after registration: tap a part of the rocket and the astronaut
@@ -38,7 +47,6 @@ export default function LaunchpadPage() {
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const tagsRef = useRef<HTMLDivElement>(null);
-  const tipRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<Scene | null>(null);
   const [ready, setReady] = useState(false);
 
@@ -62,18 +70,18 @@ export default function LaunchpadPage() {
   // and runs the effect again when the phone comes back.
   useEffect(() => {
     const canvas = canvasRef.current,
-      tags = tagsRef.current,
-      tip = tipRef.current;
-    if (!canvas || !tags || !tip) return;
+      tags = tagsRef.current;
+    if (!canvas || !tags) return;
     PATHS.forEach((p) => router.prefetch(p));
     const scene = createScene({
       canvas,
       tags,
-      tip,
-      classes: { tag: "lp-tag", tagsOff: "lp-tags-off", tipAway: "lp-tip-away" },
       start: startFor(),
       reduceMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
-      onReady: setReady,
+      onReady: (on) => {
+        if (on) markIntroSeen();
+        setReady(on);
+      },
       onEnter: ({ id, path }) => {
         lastRoom = id;
         router.push(path);
@@ -84,7 +92,6 @@ export default function LaunchpadPage() {
     return () => {
       scene.destroy();
       sceneRef.current = null;
-      tip.hidden = true;
       setReady(false);
     };
   }, [router]);
@@ -108,17 +115,9 @@ export default function LaunchpadPage() {
       <canvas
         ref={canvasRef}
         className="lp-canvas"
-        aria-label="Pixel launch pad with a rocket. Tap a part of the rocket to visit that section."
+        aria-label="Pixel launch pad with a rocket. Clouds spell: tap the sky to hurry him up. Tap a part of the rocket, or its label, to visit that section."
       />
       <nav ref={tagsRef} aria-label="Rocket sections" className="lp-tags lp-tags-off" />
-
-      <div ref={tipRef} className="lp-tip lp-tip-away" hidden aria-hidden="true">
-        <div className="lp-cloud">
-          <i className="lp-puff lp-b1" />
-          <i className="lp-puff lp-b2" />
-          <span>Tap the sky to make your astronaut hurry</span>
-        </div>
-      </div>
 
       <header className="lp-hud">
         <div className="lp-chip lp-px">JVA Expo</div>

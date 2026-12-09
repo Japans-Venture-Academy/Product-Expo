@@ -1,7 +1,9 @@
 // The pixel-art launch pad: an astronaut walks to a rocket on its tower, climbs
 // to a section, goes through its door, and the camera zooms in and dissolves.
 // When the dissolve is complete, onEnter(path) opens the real page.
-// Plain canvas drawing (no libraries); ported from demo/rocket-launchpad.html.
+// Plain canvas drawing (no libraries); ported from the demo in
+// demo/rocket-launchpad.html, with the visual rework from public/rocket.html
+// (cloud message, section signs, equal sections, lit JVA logos).
 
 export type TargetId = "results" | "pitch" | "quiz" | "invest" | "group" | "timeline";
 
@@ -20,9 +22,8 @@ export type SceneStart = { kind: "intro" } | { kind: "stand" } | { kind: "return
 
 export type SceneOptions = {
   canvas: HTMLCanvasElement;
+  /** Container for the section signs (buttons) beside the rocket; styled by the lp-tag* classes in globals.css. */
   tags: HTMLElement;
-  tip: HTMLElement;
-  classes: { tag: string; tagsOff: string; tipAway: string };
   start: SceneStart;
   reduceMotion: boolean;
   /** Called once the screen has dissolved to dark after entering a door. */
@@ -37,14 +38,23 @@ export type Scene = {
 };
 
 const SECTIONS: Target[] = [
-  { id: "results", top: 40, bot: 84, floor: 82, label: "Results", path: "/results" },
-  { id: "pitch", top: 86, bot: 120, floor: 116, label: "Pitch", path: "/pitch" },
-  { id: "quiz", top: 122, bot: 156, floor: 152, label: "Quiz", path: "/guess" },
-  { id: "invest", top: 158, bot: 194, floor: 190, label: "Invest", path: "/invest" },
-  { id: "group", top: 196, bot: 226, floor: 222, label: "Group", path: "/group" },
+  { id: "results", top: 40, bot: 76, floor: 74, label: "Results", path: "/results" },
+  { id: "pitch", top: 78, bot: 114, floor: 112, label: "Pitch", path: "/pitch" },
+  { id: "quiz", top: 116, bot: 152, floor: 150, label: "Quiz", path: "/guess" },
+  { id: "invest", top: 154, bot: 190, floor: 188, label: "Invest", path: "/invest" },
+  { id: "group", top: 192, bot: 228, floor: 226, label: "Group", path: "/group" },
 ];
 const SIGN: Target = { id: "timeline", ground: true, label: "Timeline", path: "/timeline", top: 0, bot: 0, floor: 0 };
 const TARGETS = [...SECTIONS, SIGN];
+// Section colours for the sign arrows and underlines.
+const SIGN_COL: Record<TargetId, string> = {
+  results: "#ff9f1c",
+  pitch: "#ff4d6d",
+  quiz: "#a46bff",
+  invest: "#2ecc71",
+  group: "#3fa9ff",
+  timeline: "#3dff8a",
+};
 
 const SW = 180,
   SH = 320,
@@ -76,6 +86,7 @@ const FONT: Record<string, string> = {
   H: "c.cc.ccccc.cc.c",
   I: "ccc.c..c..c.ccc",
   J: "..c..c..cc.c.c.",
+  K: "c.cc.ccc.c.cc.c",
   L: "c..c..c..c..ccc",
   M: "c.cccccccc.cc.c",
   N: "cc.c.cc.cc.cc.c",
@@ -87,6 +98,7 @@ const FONT: Record<string, string> = {
   T: "ccc.c..c..c..c.",
   U: "c.cc.cc.cc.cccc",
   V: "c.cc.cc.cc.c.c.",
+  Y: "c.cc.c.c..c..c.",
   Z: "ccc..c.c.c..ccc",
 };
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -105,7 +117,7 @@ type Tween = { t: number; dur: number; fn: (k: number) => void; res: () => void 
 type Pt = { x: number; y: number };
 
 export function createScene(opts: SceneOptions): Scene {
-  const { canvas: cv, tags: tagsEl, tip, classes, reduceMotion: reduce } = opts;
+  const { canvas: cv, tags: tagsEl, reduceMotion: reduce } = opts;
   const ctx = cv.getContext("2d")!;
   const off = document.createElement("canvas");
   const o = off.getContext("2d")!;
@@ -233,7 +245,7 @@ export function createScene(opts: SceneOptions): Scene {
       R(x + 2, 40, 1, 248, S);
     }
     R(19, 40, 13, 248, "#1c1a30");
-    for (let y = 40; y < GROUND; y += 13) {
+    for (let y = 40; y + 12 < GROUND - 3; y += 13) {
       R(19, y, 13, 1, B);
       line(19, y + 1, 31, y + 12, S);
       line(31, y + 1, 19, y + 12, S);
@@ -248,30 +260,11 @@ export function createScene(opts: SceneOptions): Scene {
     R(14, 32, 23, 1, L);
     R(14, 38, 23, 1, S);
     R(19, 34, 13, 3, "#2e2c45");
-    // steel panel built into the tower with a raised, painted JVA running down it
-    R(18, 41, 15, 35, D);
-    R(19, 42, 13, 33, B);
-    R(19, 42, 13, 1, L);
-    R(19, 42, 1, 33, L);
-    R(31, 42, 1, 33, S);
-    R(19, 74, 13, 1, S);
-    for (const [x, y] of [
-      [20, 43],
-      [30, 43],
-      [20, 73],
-      [30, 73],
-    ])
-      R(x, y, 1, 1, S);
-    for (const [ch, y] of [
-      ["J", 44],
-      ["V", 54],
-      ["A", 64],
-    ] as const) {
-      text(ch, 23, y + 1, "#3a3d47", 2);
-      text(ch, 22, y, "#e91d1d", 2);
-      const f = FONT[ch];
-      for (let j = 0; j < 3; j++) if (f[j] === "c") R(22 + j * 2, y, 2, 1, "#ff7a6a");
-    }
+    // footing where the tower stands on the pad
+    R(12, GROUND - 4, 27, 4, D);
+    R(13, GROUND - 4, 25, 1, L);
+    R(13, GROUND - 3, 25, 2, B);
+    R(13, GROUND - 1, 25, 1, S);
     R(25, 25, 1, 6, "#5d626d");
     const on = time % 1.4 < 0.7;
     if (on) {
@@ -281,6 +274,82 @@ export function createScene(opts: SceneOptions): Scene {
     }
     R(24, 22, 3, 3, on ? "#ff3b3b" : "#5a1a24");
     if (on) R(24, 22, 1, 1, "#ffb0a8");
+  }
+  // JVA cover plate over the ladder, drawn after the pilot so he climbs behind it.
+  function drawTowerLogo() {
+    const L = "#b4b9c3",
+      B = "#858b96",
+      S = "#5d626d",
+      D = "#22232c";
+    R(18, 41, 15, 45, D);
+    R(19, 42, 13, 43, B);
+    R(19, 42, 13, 1, L);
+    R(19, 42, 1, 43, L);
+    R(31, 42, 1, 43, S);
+    R(19, 84, 13, 1, S);
+    for (const [x, y] of [
+      [20, 43],
+      [30, 43],
+      [20, 83],
+      [30, 83],
+    ])
+      R(x, y, 1, 1, S);
+    litText(
+      [
+        ["J", 22, 44],
+        ["V", 22, 58],
+        ["A", 22, 72],
+      ],
+      2,
+      (_px, py) => (py - 44) / 40,
+      19,
+      42,
+      13,
+      43,
+    );
+  }
+  // Letters lit like a sign: a soft pulsing red halo, then the letters, with a
+  // sheen sweeping across every few seconds. (wx..wh) = the panel behind them,
+  // which picks up a faint red glow.
+  function litText(
+    chars: [string, number, number][],
+    s: number,
+    along: (px: number, py: number) => number,
+    wx: number,
+    wy: number,
+    ww: number,
+    wh: number,
+  ) {
+    const pulse = reduce ? 1 : 0.8 + 0.2 * Math.sin(time * 2.4);
+    o.globalAlpha = 0.09 * pulse;
+    R(wx, wy, ww, wh, "#ff2a2a");
+    for (const [d, a] of [
+      [2, 0.14],
+      [1, 0.3],
+    ]) {
+      o.globalAlpha = a * pulse;
+      for (const [ch, x, y] of chars)
+        for (const [dx, dy] of [
+          [-d, 0],
+          [d, 0],
+          [0, -d],
+          [0, d],
+        ])
+          text(ch, x + dx, y + dy, "#ff2a2a", s);
+    }
+    o.globalAlpha = 1;
+    const sweep = reduce ? -9 : ((time * 0.32) % 1.7) - 0.25;
+    for (const [ch, x, y] of chars) {
+      const f = FONT[ch];
+      for (let j = 0; j < 15; j++) {
+        if (f[j] !== "c") continue;
+        const px = x + (j % 3) * s,
+          py = y + Math.floor(j / 3) * s,
+          hot = Math.abs(along(px, py) - sweep) < 0.07;
+        R(px, py, s, s, hot ? "#fff4ef" : "#ff3a33");
+        if (!hot && (j < 3 || f[j - 3] !== "c")) R(px, py, s, 1, "#ffb4a6"); // bright top edge of each stroke
+      }
+    }
   }
   function drawArm(s: Target) {
     const y = s.floor,
@@ -317,24 +386,20 @@ export function createScene(opts: SceneOptions): Scene {
   let hovered: Target | null = null;
   function drawDoor(s: Target) {
     const y0 = s.floor - 11,
-      k = doorK[s.id] ?? 0,
-      arch = s.id === "results" ? [3, 2, 1, 1] : [];
-    const span = (r: number) => {
-      const i = arch[Math.max(0, r)] || 0;
-      return [DOOR_X + i, DOOR_X + 7 - i];
-    };
+      k = doorK[s.id] ?? 0;
+    const span = () => [DOOR_X, DOOR_X + 7];
     for (let r = -1; r <= 11; r++) {
-      const [a, bb] = span(Math.min(10, r));
+      const [a, bb] = span();
       R(a - 1, y0 + r, bb - a + 3, 1, "#2a1a4a");
     }
     for (let r = 0; r < 11; r++) {
-      const [a, bb] = span(r);
+      const [a, bb] = span();
       R(a, y0 + r, bb - a + 1, 1, "#4b4874");
     }
     const top = Math.round(4 * (1 - k)),
       bot = Math.round(5 * (1 - k));
     for (let r = 1; r < 10; r++) {
-      const [a, bb] = span(r),
+      const [a, bb] = span(),
         ia = a + 1,
         ib = bb - 1;
       if (ib < ia) continue;
@@ -346,35 +411,6 @@ export function createScene(opts: SceneOptions): Scene {
       }
     }
     R(DOOR_X + 2, y0 - 3, 4, 1, k > 0 ? "#4dff9a" : "#ff3b6b");
-  }
-  function drawPlate(s: Target) {
-    // a recessed name plate set into the hull, following its curve on the nose
-    const py = s.floor - 23,
-      label = s.label.toUpperCase();
-    for (let r = 0; r < 9; r++) {
-      const hw = coreHW(py + r),
-        a = CX - hw + 1,
-        bb = CX + hw - 2;
-      R(a, py + r, bb - a + 1, 1, r === 0 ? "#7d7aae" : r === 8 ? "#ffffff" : "#2b2752");
-      if (r > 0 && r < 8) {
-        R(a, py + r, 1, 1, "#7d7aae");
-        R(bb, py + r, 1, 1, "#d8d6f5");
-      }
-    }
-    text(label, CX - Math.floor(textW(label) / 2), py + 2, "#f1efff");
-  }
-  // A blinking red light beside a section whose phase is live right now
-  // (the same cue as the red dots on the tab bar).
-  function drawLive(s: Target) {
-    if (!live.has(s.id)) return;
-    const y = s.floor - 21,
-      x = CX + coreHW(y) + 2;
-    const on = reduce || time % 1 < 0.6;
-    o.globalAlpha = on ? 0.35 : 0.15;
-    R(x - 1, y - 1, 5, 5, "#ff3b3b");
-    o.globalAlpha = 1;
-    R(x, y, 3, 3, on ? "#ff2a2a" : "#7a1a22");
-    if (on) R(x, y, 1, 1, "#ffc0b8");
   }
   function drawRocket() {
     drawBooster(79);
@@ -401,11 +437,7 @@ export function createScene(opts: SceneOptions): Scene {
     for (const x of [102, 110, 118]) bell(x, 262, 2, 4, 21);
     R(CX - 12, 283, 24, 5, "#2a1a4a");
     R(CX - 11, 283, 22, 1, "#5d5a8a");
-    for (const s of SECTIONS) {
-      drawPlate(s);
-      drawDoor(s);
-      drawLive(s);
-    }
+    for (const s of SECTIONS) drawDoor(s);
     if (hovered && !hovered.ground) {
       o.globalAlpha = 0.14 + 0.06 * Math.sin(time * 6);
       for (let y = hovered.top; y < hovered.bot; y++) {
@@ -416,32 +448,40 @@ export function createScene(opts: SceneOptions): Scene {
     }
   }
   function drawPad() {
-    R(5, GROUND, 174, 15, "#16161d");
-    R(6, GROUND, 172, 14, "#7d828c");
+    const PH = 20; // pad height: room for the engraved JVA above and below
+    R(5, GROUND, 174, PH + 1, "#16161d");
+    R(6, GROUND, 172, PH, "#7d828c");
     R(6, GROUND, 172, 1, "#b4b9c3");
     R(6, GROUND + 1, 172, 1, "#9aa0ab");
-    R(6, GROUND + 13, 172, 1, "#4a4e5a");
+    R(6, GROUND + PH - 1, 172, 1, "#4a4e5a");
+    // vent slots, kept clear of the tower footing and mirrored around the JVA recess
     for (let x = 12; x < 176; x += 14) {
       if (x > 70 && x < 112) continue;
-      R(x, GROUND + 6, 4, 2, "#4a4e5a");
-      R(x, GROUND + 6, 4, 1, "#30333d");
+      R(x, GROUND + 9, 4, 2, "#4a4e5a");
+      R(x, GROUND + 9, 4, 1, "#30333d");
     }
     for (const x of [76, 108]) {
-      R(x, GROUND + 2, 1, 11, "#5d626d");
-      R(x + 1, GROUND + 2, 1, 11, "#9aa0ab");
+      R(x, GROUND + 2, 1, PH - 4, "#5d626d");
+      R(x + 1, GROUND + 2, 1, PH - 4, "#9aa0ab");
     }
-    for (const [ch, x] of [
-      ["J", 81],
-      ["V", 89],
-      ["A", 97],
-    ] as const) {
-      text(ch, x, GROUND + 2, "#4a4e5a", 2);
-      text(ch, x, GROUND + 4, "#a7acb6", 2);
-      text(ch, x, GROUND + 3, "#b3161a", 2);
-    }
+    R(78, GROUND + 2, 30, PH - 4, "#5d626d");
+    R(78, GROUND + 2, 30, 1, "#3e424c");
+    litText(
+      [
+        ["J", 81, GROUND + 5],
+        ["V", 89, GROUND + 5],
+        ["A", 97, GROUND + 5],
+      ],
+      2,
+      (px) => (px - 81) / 24,
+      78,
+      GROUND + 2,
+      30,
+      PH - 4,
+    );
   }
   /* holographic timeline display, between the tower and the rocket */
-  const HOLO = { x: 37, y: 229, w: 35, h: 22, cx: 54, glitch: 0, next: 2.5, flick: 1, offs: [] as number[] };
+  const HOLO = { x: 37, y: 258, w: 35, h: 18, cx: 54, glitch: 0, next: 2.5, flick: 1, offs: [] as number[] };
   function drawHolo() {
     const Q = HOLO,
       a = Q.flick * (hovered === SIGN ? 1.3 : 1);
@@ -456,7 +496,7 @@ export function createScene(opts: SceneOptions): Scene {
       R(Q.cx - hw, y, hw * 2, 1, "#3dff8a");
     }
     const scanRow = Math.floor(time * 16) % (Q.h + 10);
-    const lines: Record<number, number> = { 10: 22, 13: 17, 16: 25, 19: 14 };
+    const lines: Record<number, number> = { 10: 22, 13: 17, 16: 25 };
     const tx = Q.x + Math.floor((Q.w - textW("TIMELINE")) / 2);
     for (let r = 0; r < Q.h; r++) {
       const dx = Q.glitch > 0 ? Q.offs[r] || 0 : 0,
@@ -592,16 +632,246 @@ export function createScene(opts: SceneOptions): Scene {
       const e = ease(k);
       cam = { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, z: from.z * Math.pow(to.z / from.z, e) };
     });
-  const focusOf = (t: Target): Cam => (t.ground ? { x: HOLO.cx, y: 244, z: 5 } : { x: DOOR_X + 4, y: t.floor - 6, z: 6 });
+  const focusOf = (t: Target): Cam => (t.ground ? { x: HOLO.cx, y: HOLO.y + HOLO.h / 2, z: 5 } : { x: DOOR_X + 4, y: t.floor - 6, z: 6 });
 
-  /* ---------- UI: hidden buttons for keyboards and screen readers ---------- */
+  /* ---------- sky message: one puffy cloud spelling a hint ---------- */
+  // Drifts in during the walk-in; tapping the sky blows it apart from the left.
+  const MSG_LAYOUTS = [["TAP THE SKY TO HURRY HIM UP"], ["TAP THE SKY", "TO HURRY HIM UP"], ["TAP THE SKY", "TO HURRY", "HIM UP"]];
+  const CL = { cx: 3, cy: 3, adv: 10, space: 5, lineH: 16, speed: 30, strip: 12 };
+  const LW = 2 * CL.cx + 5;
+  const lineW = (ln: string) => [...ln].reduce((a, c) => a + (c === " " ? CL.space : CL.adv), 0) - CL.adv + LW;
+  type Puffy = [number, number, number];
+  // puffs for one letter of the 3x5 font; (x0,y0) = centre of its top-left cell
+  function letterPuffs(ch: string, x0: number, y0: number): Puffy[] {
+    const f = FONT[ch],
+      on = (c: number, r: number) => c >= 0 && c < 3 && r >= 0 && r < 5 && f[r * 3 + c] === "c",
+      out: Puffy[] = [];
+    for (let r = 0; r < 5; r++)
+      for (let c = 0; c < 3; c++) {
+        if (!on(c, r)) continue;
+        const x = x0 + c * CL.cx,
+          y = y0 + r * CL.cy;
+        out.push([x, y, 1.9]);
+        if (on(c + 1, r)) out.push([x + CL.cx / 2, y, 1.5]);
+        if (on(c, r + 1)) out.push([x, y + CL.cy / 2, 1.5]);
+        // diagonal strokes get a joining puff so they don't break apart
+        for (const dc of [-1, 1]) if (on(c + dc, r + 1) && !on(c + dc, r) && !on(c, r + 1)) out.push([x + (dc * CL.cx) / 2, y + CL.cy / 2, 1.5]);
+      }
+    return out;
+  }
+  type SkyPx = [number, number, string];
+  type Strip = {
+    x: number;
+    y: number;
+    w: number;
+    cv: HTMLCanvasElement;
+    px: SkyPx[];
+    delay: number;
+    off: number;
+    vx: number;
+    n: number;
+    rel: number[];
+    order: number[];
+    ptr: number;
+    dead: Uint8Array;
+  };
+  const sky = { state: "off" as "off" | "in" | "rest" | "gone", t: 0, dur: 1, dx0: 0, dx: 0, g: 0, letters: [] as Strip[] };
+  type Wisp = { x: number; y: number; vx: number; vy: number; life: number; t: number; ph: number };
+  let wisps: Wisp[] = [];
+  // Lays the message out as one cloud bank with letters set into it, cut into
+  // vertical strips so the wind can tear it apart strip by strip.
+  function layoutSky() {
+    const lines = MSG_LAYOUTS.find((L) => Math.max(...L.map(lineW)) <= W - ox - 52) ?? MSG_LAYOUTS[MSG_LAYOUTS.length - 1];
+    let seed = 97;
+    const rr = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const lp: Puffy[] = [],
+      bank: Puffy[] = [],
+      rects: [number, number, number, number][] = [];
+    lines.forEach((ln, i) => {
+      const w = lineW(ln),
+        ytop = 22 - (lines.length - 1 - i) * CL.lineH;
+      let x = Math.max(-ox + 8, Math.min(W - ox - 8 - w, CX - Math.floor(w / 2)));
+      x = Math.max(x, Math.min(48, W - ox - 8 - w)); // keep clear of the tower top when there is room
+      let cx = x + 3;
+      for (const ch of ln) {
+        if (ch === " ") {
+          cx += CL.space;
+          continue;
+        }
+        lp.push(...letterPuffs(ch, cx, ytop));
+        cx += CL.adv;
+      }
+      const x0 = x - 2,
+        x1 = x + w + 1,
+        y0 = ytop - 3,
+        y1 = ytop + 4 * CL.cy + 3;
+      rects.push([x0, y0, x1, y1]);
+      for (let bx = x0 + 2; bx <= x1 - 2; bx += 5 + Math.floor(rr() * 3)) bank.push([bx, y0 + 1, 3 + rr() * 3]); // bumpy top
+      for (let bx = x0; bx <= x1; bx += 4) bank.push([bx, y1 - 1, 2.6]); // flatter bottom
+      bank.push([x0, (y0 + y1) / 2, (y1 - y0) / 2 + 1], [x1, (y0 + y1) / 2, (y1 - y0) / 2 + 1]); // rounded ends
+    });
+    const all = [...lp, ...bank];
+    const bx0 = Math.floor(Math.min(...all.map((c) => c[0] - c[2]), ...rects.map((r) => r[0]))) - 2,
+      by0 = Math.floor(Math.min(...all.map((c) => c[1] - c[2]), ...rects.map((r) => r[1]))) - 2;
+    const bx1 = Math.ceil(Math.max(...all.map((c) => c[0] + c[2]), ...rects.map((r) => r[2]))) + 2,
+      by1 = Math.ceil(Math.max(...all.map((c) => c[1] + c[2]), ...rects.map((r) => r[3]))) + 2;
+    const gw = bx1 - bx0 + 1,
+      gh = by1 - by0 + 1,
+      Lm = new Uint8Array(gw * gh),
+      Bm = new Uint8Array(gw * gh);
+    const stamp = (m: Uint8Array, [cx, cy, r]: Puffy) => {
+      for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++)
+        for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) m[(y - by0) * gw + (x - bx0)] = 1;
+    };
+    lp.forEach((c) => {
+      stamp(Lm, c);
+      stamp(Bm, c);
+    });
+    bank.forEach((c) => stamp(Bm, c));
+    for (const [x0, y0, x1, y1] of rects) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) Bm[(y - by0) * gw + (x - bx0)] = 1;
+    const inL = (x: number, y: number) => x >= 0 && y >= 0 && x < gw && y < gh && !!Lm[y * gw + x],
+      inB = (x: number, y: number) => x >= 0 && y >= 0 && x < gw && y < gh && !!Bm[y * gw + x];
+    const n4 = (f: (x: number, y: number) => boolean, x: number, y: number) => f(x - 1, y) || f(x + 1, y) || f(x, y - 1) || f(x, y + 1);
+    const strips: SkyPx[][] = [];
+    for (let sx = 0; sx < gw; sx += CL.strip) strips.push([]);
+    for (let y = 0; y < gh; y++)
+      for (let x = 0; x < gw; x++) {
+        let c: string | null = null;
+        if (inL(x, y)) c = inL(x, y + 1) ? "#ffffff" : "#d6d0f5";
+        else if (inB(x, y)) c = n4(inL, x, y) ? "#7466bf" : !inB(x, y + 1) || !inB(x, y + 2) ? "#b2a9e2" : !inB(x, y - 1) ? "#f6f4ff" : "#dcd7f5";
+        else if (n4(inB, x, y)) c = "#1b1533";
+        if (c) strips[Math.floor(x / CL.strip)].push([x % CL.strip, y, c]);
+      }
+    sky.letters = strips.map((px, i) => {
+      const c2 = document.createElement("canvas");
+      c2.width = CL.strip;
+      c2.height = gh;
+      const g2 = c2.getContext("2d")!;
+      for (const [x, y, c] of px) {
+        g2.fillStyle = c;
+        g2.fillRect(x, y, 1, 1);
+      }
+      return { x: bx0 + i * CL.strip, y: by0, w: CL.strip, cv: c2, px, delay: 0, off: 0, vx: 0, n: 0, rel: [], order: [], ptr: 0, dead: new Uint8Array(0) };
+    });
+    sky.dx0 = W - ox + 2 - bx0; // the cloud starts just past the right edge
+  }
+  function skyIn() {
+    layoutSky();
+    sky.state = "in";
+    sky.t = 0;
+    sky.dx = sky.dx0;
+    sky.dur = reduce ? 0.01 : Math.min(9, Math.max(5, sky.dx0 / CL.speed));
+  }
+  // A gust from the left: each strip drifts right, speeding up, while the wind
+  // frays it; torn-off bits become soft puffs that rise a little and fade.
+  function skyAway() {
+    if (sky.state !== "in" && sky.state !== "rest") return;
+    sky.state = "gone";
+    sky.g = 0;
+    const xs = sky.letters.map((L) => L.x),
+      x0 = Math.min(...xs),
+      span = Math.max(1, Math.max(...xs) - x0);
+    for (const L of sky.letters) {
+      L.delay = reduce ? 0 : ((L.x - x0) / span) * 0.9;
+      L.off = 0;
+      L.vx = 0;
+      L.n = 0;
+      L.rel = L.px.map(([px, , c]) =>
+        reduce ? Math.random() * 0.35 : 0.15 + (px / L.w) * 0.6 + Math.random() * 0.6 + (c === "#1b1533" ? -0.08 : 0),
+      );
+      L.order = L.rel.map((_, i) => i).sort((a, b) => L.rel[a] - L.rel[b]);
+      L.ptr = 0;
+      L.dead = new Uint8Array(L.px.length);
+    }
+  }
+  function updateSky(dt: number) {
+    if (sky.state === "in") {
+      sky.t += dt;
+      const k = Math.min(1, sky.t / sky.dur);
+      sky.dx = Math.round(sky.dx0 * (1 - Math.sin((k * Math.PI) / 2)));
+      if (k >= 1) sky.state = "rest";
+    } else if (sky.state === "gone") {
+      sky.g += dt;
+      let left = 0;
+      for (const L of sky.letters) {
+        const t = sky.g - L.delay;
+        if (t < 0) {
+          left++;
+          continue;
+        }
+        if (!reduce) {
+          L.vx = Math.min(45, L.vx + 30 * dt);
+          L.off += L.vx * dt;
+        }
+        while (L.ptr < L.order.length && L.rel[L.order[L.ptr]] <= t) {
+          const i = L.order[L.ptr++],
+            [px, py, c] = L.px[i];
+          L.dead[i] = 1;
+          if (!reduce && c !== "#1b1533" && ++L.n % 5 === 0)
+            wisps.push({
+              x: L.x + sky.dx + L.off + px,
+              y: L.y + py,
+              vx: L.vx + 8 + Math.random() * 22,
+              vy: -2 - Math.random() * 5,
+              life: 1.1 + Math.random() * 0.9,
+              t: 0,
+              ph: Math.random() * 6.3,
+            });
+        }
+        if (L.ptr < L.order.length) left++;
+      }
+      for (const w of wisps) {
+        w.t += dt;
+        w.vx += 12 * dt;
+        w.x += w.vx * dt;
+        w.y += (w.vy + Math.sin(w.t * 3 + w.ph) * 3) * dt;
+      }
+      wisps = wisps.filter((w) => w.t < w.life);
+      if (!left && !wisps.length) sky.state = "off";
+    }
+  }
+  function drawSky() {
+    if (sky.state === "off") return;
+    for (const L of sky.letters) {
+      const x = L.x + sky.dx + (sky.state === "gone" ? Math.round(L.off) : 0);
+      if (x > W - ox || x + L.w < -ox) continue;
+      if (sky.state !== "gone" || !L.ptr) {
+        o.drawImage(L.cv, ox + x, oy + L.y);
+        continue;
+      }
+      L.px.forEach(([px, py, c], i) => {
+        if (!L.dead[i]) R(x + px, L.y + py, 1, 1, c);
+      });
+    }
+    for (const w of wisps) {
+      const k = w.t / w.life;
+      o.globalAlpha = Math.max(0, (1 - k) * (1 - k)) * 0.75;
+      disc(Math.round(w.x), Math.round(w.y), Math.round(0.6 + k * 2.6), k < 0.35 ? "#f3f1ff" : "#d9d3f4");
+    }
+    o.globalAlpha = 1;
+  }
+
+  /* ---------- section signs beside the rocket (real buttons) ---------- */
+  // Outlined pixel text with a coloured underline and an arrow nudging at the
+  // rocket. The timeline sign sits on the hologram and only shows when focused.
   tagsEl.replaceChildren();
   const tagEls = TARGETS.map((t) => {
     const el = document.createElement("button");
     el.type = "button";
-    el.className = classes.tag;
-    el.textContent = t.label;
+    el.className = "lp-tag" + (t.ground ? " lp-tag-sign" : "");
     el.dataset.target = t.id;
+    el.style.setProperty("--c", SIGN_COL[t.id]);
+    const arrow = document.createElement("i");
+    const bd = document.createElement("span");
+    bd.className = "lp-tag-bd";
+    const name = document.createElement("strong");
+    name.textContent = t.label;
+    bd.append(name);
+    const badge = document.createElement("span");
+    badge.className = "lp-tag-live";
+    badge.textContent = "Live";
+    badge.hidden = true;
+    el.append(arrow, bd, badge);
     el.addEventListener("click", () => void go(t));
     el.addEventListener("pointerenter", () => {
       hovered = t;
@@ -614,52 +884,40 @@ export function createScene(opts: SceneOptions): Scene {
   });
   function labelTags() {
     TARGETS.forEach((t, i) => {
-      tagEls[i].textContent = live.has(t.id) ? `${t.label} (live now)` : t.label;
+      const on = live.has(t.id);
+      tagEls[i].setAttribute("aria-label", on ? `${t.label} (live now)` : t.label);
+      (tagEls[i].lastElementChild as HTMLElement).hidden = !on;
     });
+    if (ready) placeTags();
   }
   function placeTags() {
-    const k = scale / dpr;
+    const k = scale / dpr,
+      widest = Math.max(...tagEls.filter((_, i) => !TARGETS[i].ground).map((el) => el.offsetWidth));
+    const left = Math.min((ox + CX + 42) * k, innerWidth - widest - 6); // one shared left edge so the labels line up
     TARGETS.forEach((t, i) => {
       const el = tagEls[i];
       if (t.ground) {
         el.style.left = (ox + HOLO.cx) * k + "px";
         el.style.top = (oy + HOLO.y + 11) * k + "px";
       } else {
-        el.style.left = (ox + CX) * k + "px";
-        el.style.top = (oy + t.floor - 19) * k + "px";
+        el.style.left = left + "px";
+        el.style.top = (oy + t.floor - 6) * k + "px";
       }
     });
-    placeTip();
   }
   let ready = false;
   const showTags = (on: boolean) => {
-    tagsEl.classList.toggle(classes.tagsOff, !on);
-    tagEls.forEach((el) => (el.disabled = !on));
+    if (on) placeTags();
+    tagEls.forEach((el, i) => {
+      el.style.setProperty("--dl", on ? i * 70 + "ms" : "0ms");
+      el.disabled = !on;
+    });
+    tagsEl.classList.toggle("lp-tags-off", !on);
     if (ready !== on) {
       ready = on;
       opts.onReady(on);
     }
   };
-  let tipIn = false;
-  function placeTip() {
-    if (tip.hidden) return;
-    const k = scale / dpr,
-      x = Math.max((ox + 40) * k, (ox + 96) * k - tip.offsetWidth / 2),
-      y = (oy + 16) * k - tip.offsetHeight / 2;
-    tip.style.left = Math.max(8, x) + "px";
-    tip.style.top = Math.max(50, y) + "px";
-    if (!tipIn) tip.style.transform = "translateX(" + -(Math.max(8, x) + tip.offsetWidth + 40) + "px)";
-  }
-  function flyTip() {
-    tip.hidden = false;
-    tipIn = false;
-    tip.classList.add(classes.tipAway);
-    placeTip();
-    void tip.offsetWidth;
-    tip.classList.remove(classes.tipAway);
-    tipIn = true;
-    tip.style.transform = "translateX(0)";
-  }
   function resize() {
     dpr = window.devicePixelRatio || 1;
     const cw = innerWidth,
@@ -676,9 +934,17 @@ export function createScene(opts: SceneOptions): Scene {
     off.width = W;
     off.height = H;
     ox = Math.floor((W - SW) / 2);
-    oy = Math.max(0, Math.floor((H - SH) * 0.5));
+    // sit the scene a little low so the cloud message has sky above the rocket,
+    // but keep the pad clear of the buttons at the bottom
+    oy = Math.max(0, Math.min(Math.floor((H - SH) * 0.75), H - 310 - Math.ceil((62 * dpr) / scale)));
     buildBg();
     placeTags();
+    if (sky.state === "in" || sky.state === "rest") {
+      const t = sky.t;
+      layoutSky();
+      sky.t = t;
+      sky.dx = sky.state === "rest" ? 0 : sky.dx0;
+    }
   }
 
   /* ---------- flow ---------- */
@@ -688,7 +954,7 @@ export function createScene(opts: SceneOptions): Scene {
     if (locked || !atHome || destroyed) return;
     const id = ++goId;
     fast = false;
-    tip.hidden = true;
+    tagEls.forEach((el, i) => el.classList.toggle("lp-tag-on", TARGETS[i] === t));
     const dest = t.ground ? { x: 43, y: GROUND } : { x: DOOR_X + 4, y: t.floor };
     await walkTo(pathFrom(dest));
     if (id !== goId) return;
@@ -747,6 +1013,7 @@ export function createScene(opts: SceneOptions): Scene {
     await camTo(focusOf(t), camHome());
     atHome = true;
     locked = false;
+    tagEls.forEach((el) => el.classList.remove("lp-tag-on"));
     showTags(true);
     if (!t.ground)
       void tween(0.2, (k) => {
@@ -762,12 +1029,10 @@ export function createScene(opts: SceneOptions): Scene {
     P.path = [];
     P.dir = -1;
     atHome = true;
+    skyIn();
     await tween(0.6, (k) => {
       fadeP = 1 - k;
     });
-    setTimeout(() => {
-      if (P.vis && !destroyed && P.path.length) flyTip();
-    }, 900);
     const id = ++goId;
     await walkTo([{ x: IDLE, y: GROUND }], Math.max(1, (P.x - IDLE) / 280));
     if (id !== goId) return;
@@ -805,8 +1070,12 @@ export function createScene(opts: SceneOptions): Scene {
   };
   const onClick = (e: MouseEvent) => {
     const t = locked ? null : hit(e.clientX, e.clientY);
-    if (t) void go(t);
-    else if (P.path.length || tweens.length) fast = true;
+    if (t) {
+      void go(t);
+      return;
+    }
+    if (P.path.length || tweens.length) fast = true;
+    skyAway();
   };
   cv.addEventListener("pointermove", onMove);
   cv.addEventListener("click", onClick);
@@ -830,6 +1099,7 @@ export function createScene(opts: SceneOptions): Scene {
       }
     }
     updatePilot(dt);
+    updateSky(dt);
     puffT -= dt;
     if (puffT <= 0 && !reduce) {
       puffT = 0.28;
@@ -887,8 +1157,10 @@ export function createScene(opts: SceneOptions): Scene {
     drawHolo();
     drawRocket();
     for (const s of SECTIONS) drawArm(s);
+    drawSky();
     drawPuffs();
     drawPilot();
+    drawTowerLogo();
     // blit with camera
     const vw = W / cam.z,
       vh = H / cam.z;
