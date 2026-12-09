@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { Loading } from "@/components/ui";
 import { useStoredToken } from "@/lib/identity";
 
-// The QR code opens this page: registered phones go to their dashboard,
+// The QR code opens this page: registered phones go to the rocket launch pad,
 // new ones to registration. It doubles as the JVA splash screen.
 export default function Home() {
   const token = useStoredToken();
@@ -14,7 +14,9 @@ export default function Home() {
 
   useEffect(() => {
     if (token === undefined) return;
-    router.replace(token ? "/dashboard" : "/register");
+    // The launch pad is a static page in public/, so it needs a full page load.
+    if (token) window.location.replace("/rocket.html");
+    else router.replace("/register");
   }, [token, router]);
 
   return (

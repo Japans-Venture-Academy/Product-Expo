@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 
 import { registerAttendee } from "@/actions/attendee";
@@ -113,7 +113,6 @@ function Progress({ step }: { step: number }) {
 }
 
 function RegisterForm() {
-  const router = useRouter();
   const stale = useSearchParams().get("reason") === "stale";
   const token = useStoredToken();
   const inApp = useIsInAppBrowser();
@@ -137,10 +136,10 @@ function RegisterForm() {
 
   const pitching = STARTUPS.find((s) => s.id === startupId);
 
-  // Already registered on this phone: go straight to the dashboard.
+  // Already registered on this phone: go straight to the rocket launch pad.
   useEffect(() => {
-    if (token) router.replace("/dashboard");
-  }, [token, router]);
+    if (token) window.location.replace("/rocket.html");
+  }, [token]);
 
   // On a new step, start at the top and move screen-reader focus to its title.
   const firstRender = useRef(true);
