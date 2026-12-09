@@ -110,6 +110,7 @@ src/lib/              ← helpers
   types.ts constants.ts                               ← result/error types, BUDGET, poll intervals
 src/components/       ← AnnouncementOverlay, BottomNav, ConnectionBanner, ui.tsx (Page, Card, Notice…)
 supabase/migrations/  ← database schema (0001_init.sql)
+public/rocket.html    ← pixel-art rocket launch pad (static page at /rocket.html); each rocket part opens the real page; /register sends new sign-ups here
 e2e/                  ← Playwright end-to-end test (the whole event flow)
 scripts/load-test.mts ← 200 simulated phones
 ```
