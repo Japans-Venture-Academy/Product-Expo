@@ -205,7 +205,9 @@ function RegisterForm() {
       });
       if (result.ok) {
         saveToken(result.data.deviceToken);
-        router.replace("/dashboard");
+        // Straight to the rocket launch pad (a static page in public/, so a
+        // full page load rather than a client-side route change).
+        window.location.replace("/rocket.html");
         return;
       }
       const fieldErrors = result.fieldErrors ?? {};

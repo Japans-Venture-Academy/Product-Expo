@@ -67,6 +67,9 @@ export async function register(
   if (person.instagram) await page.getByLabel(/Instagram handle/).fill(person.instagram);
   if (person.linkedin) await page.getByLabel(/LinkedIn profile link/).fill(person.linkedin);
   await page.getByRole("button", { name: "Join the Expo" }).click();
+  // Signing up lands on the rocket launch pad; the rest of the test starts from the dashboard.
+  await expect(page).toHaveURL(/\/rocket\.html$/);
+  await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: `Hi, ${person.name}` })).toBeVisible();
 }
 
