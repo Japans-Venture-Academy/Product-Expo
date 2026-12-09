@@ -769,9 +769,114 @@
   }
 }
 
+/* sky message (scene.ts): a flat lavender pixel cloud that drifts in, bobs,
+   and blows away to the right when the sky is tapped */
+.lp-msg {
+  position: fixed;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  color: #2b2547;
+  font: 500 15px/1.35 "Pixelify Sans", system-ui, sans-serif;
+  text-align: center;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.35));
+  transform: translateX(110vw);
+  visibility: hidden;
+}
+.lp-msg canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.lp-msg p {
+  position: relative;
+  margin: 0;
+  white-space: nowrap;
+}
+.lp-msg-in {
+  visibility: visible;
+  transform: none;
+  transition: transform 1.4s cubic-bezier(0.15, 0.75, 0.25, 1);
+}
+.lp-msg-in p {
+  animation: lp-bob 2.4s steps(2, jump-none) 1.4s infinite;
+}
+.lp-msg-gone {
+  visibility: hidden;
+  transform: translate(115vw, -14px) rotate(4deg);
+  opacity: 0;
+  transition:
+    transform 0.9s cubic-bezier(0.5, 0, 0.9, 0.6),
+    opacity 0.9s ease-in,
+    visibility 0s 0.9s;
+}
+@keyframes lp-bob {
+  50% {
+    translate: 0 -2px;
+  }
+}
+
+/* the astronaut's speech bubble in the intro (scene.ts): a white pixel panel
+   with stepped round corners and a pixel tail pointing at his helmet */
+.lp-say {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 2px 6px;
+  border: 12px solid transparent;
+  border-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' shape-rendering='crispEdges'><rect x='3' y='0' width='6' height='1' fill='%230d0b18'/><rect x='1' y='1' width='2' height='1' fill='%230d0b18'/><rect x='3' y='1' width='6' height='1' fill='%23fff'/><rect x='9' y='1' width='2' height='1' fill='%230d0b18'/><rect x='1' y='2' width='1' height='1' fill='%230d0b18'/><rect x='2' y='2' width='8' height='1' fill='%23fff'/><rect x='10' y='2' width='1' height='1' fill='%230d0b18'/><rect x='0' y='3' width='1' height='1' fill='%230d0b18'/><rect x='1' y='3' width='10' height='1' fill='%23fff'/><rect x='11' y='3' width='1' height='1' fill='%230d0b18'/><rect x='0' y='4' width='1' height='1' fill='%230d0b18'/><rect x='1' y='4' width='10' height='1' fill='%23fff'/><rect x='11' y='4' width='1' height='1' fill='%230d0b18'/><rect x='0' y='5' width='1' height='1' fill='%230d0b18'/><rect x='1' y='5' width='10' height='1' fill='%23fff'/><rect x='11' y='5' width='1' height='1' fill='%230d0b18'/><rect x='0' y='6' width='1' height='1' fill='%230d0b18'/><rect x='1' y='6' width='10' height='1' fill='%23fff'/><rect x='11' y='6' width='1' height='1' fill='%230d0b18'/><rect x='0' y='7' width='1' height='1' fill='%230d0b18'/><rect x='1' y='7' width='10' height='1' fill='%23fff'/><rect x='11' y='7' width='1' height='1' fill='%230d0b18'/><rect x='0' y='8' width='1' height='1' fill='%230d0b18'/><rect x='1' y='8' width='10' height='1' fill='%23fff'/><rect x='11' y='8' width='1' height='1' fill='%230d0b18'/><rect x='1' y='9' width='1' height='1' fill='%230d0b18'/><rect x='2' y='9' width='8' height='1' fill='%23fff'/><rect x='10' y='9' width='1' height='1' fill='%230d0b18'/><rect x='1' y='10' width='2' height='1' fill='%230d0b18'/><rect x='3' y='10' width='6' height='1' fill='%23fff'/><rect x='9' y='10' width='2' height='1' fill='%230d0b18'/><rect x='3' y='11' width='6' height='1' fill='%230d0b18'/></svg>") 4 fill / 12px stretch;
+  color: #0d0b18;
+  font: 700 20px/1.3 "Silkscreen", monospace;
+  text-align: center;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.55));
+  opacity: 0;
+  scale: 0.5;
+  transform-origin: var(--tx, 50%) calc(100% + 24px);
+  transition:
+    opacity 0.18s,
+    scale 0.25s cubic-bezier(0.3, 1.7, 0.6, 1);
+}
+.lp-say-on {
+  opacity: 1;
+  scale: 1;
+}
+.lp-say b {
+  color: #e91d1d;
+}
+.lp-say i {
+  font-style: normal;
+  visibility: hidden;
+}
+.lp-say i.lp-say-ch {
+  visibility: visible;
+}
+/* the tail overlaps the bottom edge so the white runs into it */
+.lp-say::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 9px);
+  left: var(--tx, 50%);
+  width: 21px;
+  height: 12px;
+  margin-left: -10px;
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 4' width='7' height='4' shape-rendering='crispEdges'><rect x='0' y='0' width='1' height='1' fill='%230d0b18'/><rect x='1' y='0' width='5' height='1' fill='%23fff'/><rect x='6' y='0' width='1' height='1' fill='%230d0b18'/><rect x='1' y='1' width='1' height='1' fill='%230d0b18'/><rect x='2' y='1' width='3' height='1' fill='%23fff'/><rect x='5' y='1' width='1' height='1' fill='%230d0b18'/><rect x='2' y='2' width='1' height='1' fill='%230d0b18'/><rect x='3' y='2' width='1' height='1' fill='%23fff'/><rect x='4' y='2' width='1' height='1' fill='%230d0b18'/><rect x='3' y='3' width='1' height='1' fill='%230d0b18'/></svg>") 0 0 / 100% 100%;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .lp-tag {
+  .lp-tag,
+  .lp-msg-in,
+  .lp-msg-gone,
+  .lp-say {
     transition: none;
+  }
+  .lp-msg-in p {
+    animation: none;
   }
   .lp-tag i,
   .lp-tag-live,

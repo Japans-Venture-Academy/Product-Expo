@@ -131,7 +131,7 @@ export default function LaunchpadPage() {
       <canvas
         ref={canvasRef}
         className="lp-canvas"
-        aria-label="Pixel launch pad with a rocket. Clouds spell: tap the sky to hurry him up. Tap a part of the rocket, or its label, to visit that section."
+        aria-label="Pixel launch pad with a rocket. A cloud says: tap the sky to make your astronaut hurry. Tap a part of the rocket, or its label, to visit that section."
       />
       <nav ref={tagsRef} aria-label="Rocket sections" className="lp-tags lp-tags-off" />
 
