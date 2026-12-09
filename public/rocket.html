@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Rocket launch pad demo</title>
-<meta name="claude:search" content="A pixel-art launch pad demo for an event app. A small pixel pilot walks in from the right to a rocket standing beside a launch tower. Tapping a part of the rocket sends the pilot up the tower, across an access arm and through a door, then the camera zooms in and opens that page of the event app. Night-sky pixel scene with a clean white shuttle-style rocket with name plates over sliding sci-fi doors, a grey tower with JVA built in, an astronaut pilot and a flickering green timeline hologram.">
+<meta name="claude:search" content="A pixel-art launch pad demo for an event app. A small pixel pilot walks in from the right to a rocket standing beside a launch tower. Tapping a part of the rocket sends the pilot up the tower, across an access arm and through a door, then the camera zooms in and opens that page of the event app. Pixel scene under a swirling JVA-red night sky, with a clean white shuttle-style rocket with name plates over sliding sci-fi doors, a grey tower with JVA built in, an astronaut pilot and a flickering green timeline hologram.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Silkscreen:wght@400;700&display=swap">
@@ -12,47 +12,56 @@
 /* VOICE: playful arcade, warm, a little night-time magic
    IDEA: a side-view pixel diorama of a rocket on its launch stand, like a game's level select
    PICTURE: the whole screen is the canvas scene; UI floats on it as chunky pixel windows
-   COLOUR and TYPE: deep night sky, clean white rocket, grey steel, astronaut pilot; Silkscreen + Pixelify Sans
+   COLOUR and TYPE: JVA red night sky (the bootcamp site's swirl), clean white rocket, grey steel, astronaut pilot; Silkscreen + Pixelify Sans
    LAYOUT: full-bleed scene, labels to the right of the rocket, HUD top, hint bottom */
-:root{color-scheme:dark;--ink:#fff3dc;--cream:#f3e3c3;--panel:#1b1533;--panel2:#2a2150;--edge:#0d0b18;--red:#e91d1d;--red-d:#8f0f12;--red-l:#ff6b5a}
+:root{color-scheme:dark;--ink:#fff;--ink-85:rgba(255,255,255,.85);--panel:rgba(5,3,7,.84);--line:rgba(255,255,255,.16);--edge:#050307;--red:#e91d1d;--red-hi:#ff1a1a}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:#120f2a;overflow:hidden}
+html,body{margin:0;height:100%;background:#0a0a0f;overflow:hidden}
 body{font:16px/1.5 "Pixelify Sans",system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #cv{position:fixed;left:0;top:0;image-rendering:pixelated;display:block}
-.px{background:var(--panel);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--panel2),0 5px 0 var(--edge)}
-:focus-visible{outline:3px solid #ffd84a;outline-offset:2px}
+/* sky: the same animated red mesh-gradient swirl as the JVA Startup Bootcamp site */
+.sky{position:fixed;inset:0;pointer-events:none;overflow:hidden;background:radial-gradient(ellipse 55% 55% at 48% 46%,#5c0b0b,#1a0500 55%,#000 85%)}
+.sky canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.2s ease}
+.sky canvas.on{opacity:1}
+.sky i{position:absolute;inset:0;background:radial-gradient(ellipse 75% 70% at 55% 50%,rgba(6,3,8,.1),rgba(4,2,6,.7) 78%),radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,.6) 95%)}
+.px{background:var(--panel);border:2px solid var(--line);box-shadow:0 4px 0 #000,0 0 24px rgba(255,26,26,.16);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+:focus-visible{outline:3px solid var(--red-hi);outline-offset:2px}
 [hidden]{display:none!important}
 
 /* hud */
 #hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;gap:8px;padding:max(10px,env(safe-area-inset-top)) 12px 0;pointer-events:none}
-.chip{font:12px/1 "Silkscreen",monospace;padding:9px 10px;color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chip b{color:#ff8a7a;font-weight:400}
+.chip{font:12px/1 "Silkscreen",monospace;padding:9px 10px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip b{color:var(--red-hi);font-weight:700;text-shadow:0 0 12px rgba(255,26,26,.5)}
 #foot{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:center;gap:8px;padding:0 12px max(12px,env(safe-area-inset-bottom))}
-#hint{font-size:14px;padding:8px 12px;text-align:center;white-space:nowrap}
+#hint{display:flex;align-items:center;gap:9px;font-size:14px;padding:9px 14px;color:var(--ink-85);white-space:nowrap}
+#hint::before{content:"";flex:none;width:6px;height:6px;background:var(--red-hi);box-shadow:0 0 8px var(--red-hi);animation:blink 1.4s steps(1) infinite}
+@keyframes blink{50%{opacity:.25}}
 
 /* labels next to rocket sections */
 #tags{position:fixed;inset:0;pointer-events:none;transition:opacity .2s}
 #tags.off{opacity:0}
 #tags.off .tag{pointer-events:none}
-.tag{position:absolute;transform:translate(-50%,-50%);font:12px/1 "Silkscreen",monospace;color:var(--edge);background:var(--cream);border:2px solid var(--edge);padding:8px 9px;min-height:34px;white-space:nowrap}
+.tag{position:absolute;transform:translate(-50%,-50%);font:12px/1 "Silkscreen",monospace;color:#000;background:#fff;border:2px solid var(--red-hi);padding:8px 9px;min-height:34px;white-space:nowrap}
 .tag:not(:focus-visible){clip-path:inset(50%);pointer-events:none}
 
 /* sky tip: a pixel cloud that drifts in from the left */
-#tip{position:fixed;left:0;top:0;pointer-events:none;transition:transform 4s cubic-bezier(.2,.7,.2,1)}
+#tip{position:fixed;left:0;top:0;pointer-events:none;transition:transform 2.6s cubic-bezier(.2,.7,.2,1),opacity .5s}
 #tip.away{transition:none}
-#tip .c{position:relative;animation:bob 3.2s ease-in-out infinite;width:max-content;max-width:min(58vw,196px)}
-#tip .c::before{content:"";position:absolute;inset:0;background:linear-gradient(#e9e4ff calc(100% - 5px),#bdb4ea 0);
+#tip.gone{opacity:0}
+#tip .c{position:relative;animation:bob 3.2s ease-in-out infinite;width:max-content;max-width:min(50vw,190px)}
+#tip .c::before{content:"";position:absolute;inset:0;background:linear-gradient(#fff calc(100% - 5px),#ffd2c4 0);
   clip-path:polygon(0 6px,6px 6px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 6px) calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 6px),0 calc(100% - 6px))}
-#tip i{position:absolute;background:#e9e4ff;clip-path:polygon(0 5px,5px 5px,5px 0,calc(100% - 5px) 0,calc(100% - 5px) 5px,100% 5px,100% 100%,0 100%)}
+#tip i{position:absolute;background:#fff;clip-path:polygon(0 5px,5px 5px,5px 0,calc(100% - 5px) 0,calc(100% - 5px) 5px,100% 5px,100% 100%,0 100%)}
 #tip .b1{left:14%;top:-9px;width:30%;height:16px}
 #tip .b2{left:40%;top:-15px;width:34%;height:22px}
-#tip span{position:relative;display:block;padding:9px 14px 11px;font:600 12px/1.3 "Pixelify Sans",sans-serif;color:#1b1533;text-align:center}
+#tip span{position:relative;display:block;padding:8px 12px 10px;font:600 12px/1.3 "Pixelify Sans",sans-serif;color:#0a0a0f;text-align:center}
 @keyframes bob{50%{transform:translateY(-4px)}}
 
 @media (prefers-reduced-motion:reduce){#tags{transition:none}#tip{transition-duration:.01s}#tip .c{animation:none}}
 </style>
 </head>
 <body>
+<div class="sky" aria-hidden="true"><canvas id="skygl"></canvas><i></i></div>
 <canvas id="cv" aria-label="Pixel launch pad with a rocket. Tap a name plate on the rocket to visit that section."></canvas>
 
 <div id="tags" class="off"></div>
@@ -60,7 +69,7 @@ body{font:16px/1.5 "Pixelify Sans",system-ui,sans-serif;color:var(--ink);-webkit
 <div id="tip" class="away" hidden><div class="c"><i class="b1"></i><i class="b2"></i><span>Tap the sky to make your astronaut hurry</span></div></div>
 
 <header id="hud" hidden>
-  <div class="chip px">JVA Expo</div>
+  <div class="chip px"><b>JVA</b> Expo</div>
 </header>
 
 <div id="foot" hidden>
@@ -136,16 +145,8 @@ const rnd=(seed=>()=>(seed=(seed*16807)%2147483647)/2147483647)(7);
 /* ---------- static background (sky, moon, hills, ground) ---------- */
 let stars=[],clouds=[];
 function buildBg(){
-  bg.width=W;bg.height=H;
-  const sky=['#120f2a','#171338','#1d1744','#251c50','#2f215a','#3d2660','#4f2b63','#672f62','#82345e'];
-  const hz=oy+GROUND,bh=hz/sky.length;
-  for(let y=0;y<hz;y++){
-    const f=y/bh,i=Math.min(sky.length-1,Math.floor(f)),fr=f-i;
-    for(let x=0;x<W;x++){
-      const next=fr>.75&&i<sky.length-1&&((x+y)&1);
-      b.fillStyle=next?sky[i+1]:sky[i];b.fillRect(x,y,1,1);
-    }
-  }
+  bg.width=W;bg.height=H; // the sky itself is the WebGL layer behind this canvas
+  const hz=oy+GROUND;
   const bd=(x,y,w,h,c)=>{b.fillStyle=c;b.fillRect(x,y,w,h)};
   // moon
   const mx=ox+150,my=Math.max(14,oy+14);
@@ -154,13 +155,13 @@ function buildBg(){
   // far hills + near hills
   for(let x=0;x<W;x++){
     const h1=Math.round(18+7*Math.sin(x*.045)+5*Math.sin(x*.017+1.3));
-    bd(x,hz-h1,1,h1,'#2f2352');
-    if(rnd()<.05)bd(x,hz-h1+3+Math.floor(rnd()*6),1,1,'#ffcf7a');
+    bd(x,hz-h1,1,h1,'#2a0808');
+    if(rnd()<.05)bd(x,hz-h1+3+Math.floor(rnd()*6),1,1,'#ff9a6a');
   }
-  for(let x=0;x<W;x++){const h2=Math.round(8+4*Math.sin(x*.07+2)+2*Math.sin(x*.21));bd(x,hz-h2,1,h2,'#231a40')}
+  for(let x=0;x<W;x++){const h2=Math.round(8+4*Math.sin(x*.07+2)+2*Math.sin(x*.21));bd(x,hz-h2,1,h2,'#170405')}
   // ground
-  bd(0,hz,W,H-hz,'#2b2440');bd(0,hz,W,1,'#4b3f6a');bd(0,hz+1,W,1,'#3a3058');
-  for(let i=0;i<W*(H-hz)/40;i++)bd(Math.floor(rnd()*W),hz+3+Math.floor(rnd()*(H-hz-3)),2,1,'#352c50');
+  bd(0,hz,W,H-hz,'#1a0707');bd(0,hz,W,1,'#4a1414');bd(0,hz+1,W,1,'#300d0d');
+  for(let i=0;i<W*(H-hz)/40;i++)bd(Math.floor(rnd()*W),hz+3+Math.floor(rnd()*(H-hz-3)),2,1,'#260a0a');
   // stars
   stars=[];for(let i=0;i<W*hz/260;i++)stars.push({x:Math.floor(rnd()*W),y:Math.floor(rnd()*(hz-40)),p:rnd()*6.3,s:.6+rnd()*2,big:rnd()<.12});
   clouds=[0,1,2].map(i=>({x:rnd()*W,y:oy+30+i*55+rnd()*20,v:1.5+rnd()*2.5,w:16+Math.floor(rnd()*14)}));
@@ -339,26 +340,35 @@ function placeTags(){
 const showTags=on=>tagsEl.classList.toggle('off',!on);
 const tip=$('#tip');let tipIn=false;
 function placeTip(){
-  const k=scale/dpr,x=Math.max((ox+40)*k,(ox+96)*k-tip.offsetWidth/2),y=(oy+16)*k-tip.offsetHeight/2;
-  tip.style.left=Math.max(8,x)+'px';tip.style.top=Math.max(50,y)+'px';
-  if(!tipIn)tip.style.transform='translateX('+(-(Math.max(8,x)+tip.offsetWidth+40))+'px)';
+  // top-right, level with the JVA Expo chip: the corner the scene leaves empty on every phone
+  const top=parseFloat(getComputedStyle($('#hud')).paddingTop)||10,x=innerWidth-tip.offsetWidth-12;
+  tip.style.left=Math.max(8,x)+'px';tip.style.top=(top+14)+'px';
+  if(!tipIn)tip.style.transform='translateX('+(tip.offsetWidth+40)+'px)';
 }
-function flyTip(){tip.hidden=false;tipIn=false;tip.classList.add('away');placeTip();void tip.offsetWidth;tip.classList.remove('away');tipIn=true;tip.style.transform='translateX(0)'}
+let tipT=0;
+function flyTip(){tip.hidden=false;tip.classList.remove('gone');tipIn=false;tip.classList.add('away');placeTip();void tip.offsetWidth;tip.classList.remove('away');tipIn=true;tip.style.transform='translateX(0)';
+  clearTimeout(tipT);tipT=setTimeout(hideTip,9000)}
+function hideTip(){if(!tip.hidden)tip.classList.add('gone')}
 function resize(){
   dpr=window.devicePixelRatio||1;
   const cw=innerWidth,ch=innerHeight,dw=Math.round(cw*dpr),dh=Math.round(ch*dpr);
   cv.width=dw;cv.height=dh;cv.style.width=cw+'px';cv.style.height=ch+'px';
   scale=Math.max(1,Math.min(dw/SW,dh/(SH+36)));
   W=Math.ceil(dw/scale);H=Math.ceil(dh/scale);off.width=W;off.height=H;
-  ox=Math.floor((W-SW)/2);oy=Math.max(0,Math.floor((H-SH)*.5));
+  ox=Math.floor((W-SW)/2);
+  // centre the scene, but lift it so the pad ends a clear gap above the hint box
+  const kk=scale/dpr,footRoom=(parseFloat(getComputedStyle($('#foot')).paddingBottom)||12)+44+16;
+  oy=Math.max(0,Math.floor(Math.min((H-SH)*.5,(innerHeight-footRoom)/kk-(GROUND+15))));
   buildBg();placeTags();
 }
 addEventListener('resize',resize);
+
 
 /* ---------- flow ---------- */
 let locked=true,goId=0,inside=null;
 async function go(t){
   if(locked||!atHome)return;
+  hideTip();
   const id=++goId;fast=false;
   tagEls.forEach((el,i)=>el.classList.toggle('on',TARGETS[i]===t));
   const dest=t.ground?{x:43,y:GROUND}:{x:DOOR_X+4,y:t.floor};
@@ -407,7 +417,7 @@ function hit(cx,cy){
 cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||locked)return;hovered=hit(e.clientX,e.clientY);cv.style.cursor=hovered?'pointer':'default'});
 cv.addEventListener('click',e=>{
   const t=locked?null:hit(e.clientX,e.clientY);
-  if(t)go(t);else if(P.path.length||tweens.length)fast=true;
+  if(t)go(t);else if(P.path.length||tweens.length){fast=true;hideTip()}
 });
 
 /* ---------- loop ---------- */
@@ -425,12 +435,12 @@ function frame(now){
   puffs=puffs.filter(p=>p.t<p.life);
   if(atHome)cam=camHome();
   // compose world
-  o.drawImage(bg,0,0);
-  for(const s of stars){const a=.45+.55*Math.sin(time*s.s+s.p);if(a<.15)continue;o.globalAlpha=a;o.fillStyle=s.big?'#fff6d8':'#cfc7ff';o.fillRect(s.x,s.y,1,1);
+  o.clearRect(0,0,W,H);o.drawImage(bg,0,0);
+  for(const s of stars){const a=.45+.55*Math.sin(time*s.s+s.p);if(a<.15)continue;o.globalAlpha=a;o.fillStyle=s.big?'#ffffff':'#ffc4b8';o.fillRect(s.x,s.y,1,1);
     if(s.big&&a>.8){o.fillRect(s.x-1,s.y,3,1);o.fillRect(s.x,s.y-1,1,3)}}
   o.globalAlpha=1;
   for(const c of clouds){c.x+=c.v*dt*(reduce?0:1);if(c.x>W+30)c.x=-c.w-10;const x=Math.round(c.x),y=Math.round(c.y);
-    o.fillStyle='#2c2454';o.fillRect(x,y,c.w,3);o.fillRect(x+3,y-2,c.w-8,2);o.fillRect(x+6,y-4,6,2);o.fillStyle='#3a3070';o.fillRect(x+3,y-2,c.w-10,1);o.fillRect(x+6,y-4,5,1)}
+    o.fillStyle='#3a0b0b';o.fillRect(x,y,c.w,3);o.fillRect(x+3,y-2,c.w-8,2);o.fillRect(x+6,y-4,6,2);o.fillStyle='#5a1414';o.fillRect(x+3,y-2,c.w-10,1);o.fillRect(x+6,y-4,5,1)}
   drawPad();drawTower();drawHolo();drawRocket();
   for(const s of SECTIONS)drawArm(s);
   drawPuffs();drawPilot();
@@ -438,15 +448,67 @@ function frame(now){
   const vw=W/cam.z,vh=H/cam.z;
   let sx=ox+cam.x-vw/2,sy=oy+cam.y-vh/2;
   sx=Math.max(0,Math.min(W-vw,sx));sy=Math.max(0,Math.min(H-vh,sy));
-  ctx.imageSmoothingEnabled=false;
+  ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,cv.width,cv.height);
   ctx.drawImage(off,sx,sy,vw,vh,0,0,W*scale,H*scale);
   if(fadeP>0){
-    ctx.fillStyle='#0d0b18';const bs=4*scale;
+    ctx.fillStyle='#050307';const bs=4*scale;
     for(let j=0;j*bs<cv.height;j++)for(let i=0;i*bs<cv.width;i++)if((BAYER[(j&3)*4+(i&3)]+.5)/16<fadeP)ctx.fillRect(i*bs,j*bs,bs,bs);
   }
   requestAnimationFrame(frame);
 }
 resize();requestAnimationFrame(frame);
+
+/* ---------- red sky: from the JVA Startup Bootcamp site (assets/js/main.js, initBackdrop) ---------- */
+(function sky(){
+  const BG={colors:['#000000','#140403','#b0151c','#000000','#2c0705'],speed:.25,distortion:.8,swirl:.6,resolution:.35,fps:30};
+  const c=$('#skygl'),gl=c.getContext('webgl2',{antialias:false,alpha:false,depth:false,powerPreference:'low-power'});
+  if(!gl)return; // the CSS gradient on .sky stays as the fallback
+  const VS=`#version 300 es
+in vec2 a_pos;
+void main(){gl_Position=vec4(a_pos,0.,1.);}`;
+  const FS=`#version 300 es
+precision highp float;
+uniform vec2 u_res;uniform float u_time;uniform vec3 u_colors[${BG.colors.length}];uniform float u_distortion;uniform float u_swirl;
+out vec4 fragColor;
+vec2 rot(vec2 p,float a){return mat2(cos(a),sin(a),-sin(a),cos(a))*p;}
+vec2 blob(int i,float t){float a=float(i)*.37;float b=.6+fract(float(i)/3.)*.9;float c=.8+fract(float(i+1)/4.);return .5+.5*vec2(sin(t*b+a),cos(t*c+a*1.5));}
+void main(){
+  vec2 uv=(gl_FragCoord.xy-.5*u_res)/min(u_res.x,u_res.y)+.5;
+  float t=.5*(u_time+41.5);
+  float radius=smoothstep(0.,1.,length(uv-.5));float center=1.-radius;
+  for(float i=1.;i<=2.;i++){
+    uv.x+=u_distortion*center/i*sin(t+i*.4*smoothstep(0.,1.,uv.y))*cos(.2*t+i*2.4*smoothstep(0.,1.,uv.y));
+    uv.y+=u_distortion*center/i*cos(t+i*2.*smoothstep(0.,1.,uv.x));
+  }
+  vec2 p=rot(uv-.5,-3.*u_swirl*radius)+.5;
+  vec3 col=vec3(0.);float total=0.;
+  for(int i=0;i<${BG.colors.length};i++){float w=1./(pow(length(p-blob(i,t)),3.5)+1e-3);col+=u_colors[i]*w;total+=w;}
+  fragColor=vec4(col/max(total,1e-4),1.);
+}`;
+  const sh=(type,src)=>{const x=gl.createShader(type);gl.shaderSource(x,src);gl.compileShader(x);return gl.getShaderParameter(x,gl.COMPILE_STATUS)?x:null};
+  const vs=sh(gl.VERTEX_SHADER,VS),fs=sh(gl.FRAGMENT_SHADER,FS);if(!vs||!fs)return;
+  const prog=gl.createProgram();gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))return;
+  gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW); // one full-screen triangle
+  const loc=gl.getAttribLocation(prog,'a_pos');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  const u=n=>gl.getUniformLocation(prog,n),hex=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)/255);
+  gl.uniform3fv(u('u_colors'),new Float32Array(BG.colors.flatMap(hex)));
+  gl.uniform1f(u('u_distortion'),BG.distortion);gl.uniform1f(u('u_swirl'),BG.swirl);
+  const uRes=u('u_res'),uTime=u('u_time');
+  const size=()=>{const w=Math.max(1,Math.round(innerWidth*BG.resolution)),h=Math.max(1,Math.round(innerHeight*BG.resolution));
+    if(c.width!==w||c.height!==h){c.width=w;c.height=h;gl.viewport(0,0,w,h);gl.uniform2f(uRes,w,h)}};
+  let last=performance.now(),t=0,first=true;const gap=1000/BG.fps-2;
+  const draw=now=>{
+    if(!reduce)requestAnimationFrame(draw);
+    if(!first&&now-last<gap)return; // the motion is slow, so 30 fps is plenty
+    t+=Math.min(.1,Math.max(0,now-last)/1000)*BG.speed;last=now;first=false;
+    size();gl.uniform1f(uTime,t);gl.drawArrays(gl.TRIANGLES,0,3);
+  };
+  addEventListener('resize',()=>{size();if(reduce)draw(performance.now())});
+  draw(performance.now());c.classList.add('on');
+})();
 
 /* Sign-up is the app's own /register page: the app keeps the phone's device
    token here. No token yet: go and register first. Coming back from a real
