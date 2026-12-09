@@ -609,6 +609,10 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: opacity 0.35s;
+}
+.lp-chip-off {
+  opacity: 0;
 }
 .lp-chip b {
   color: #ff1a1a;

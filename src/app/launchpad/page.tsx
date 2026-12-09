@@ -49,6 +49,7 @@ export default function LaunchpadPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const tagsRef = useRef<HTMLDivElement>(null);
   const skyRef = useRef<HTMLDivElement>(null);
+  const hudRef = useRef<HTMLElement>(null);
   const sceneRef = useRef<Scene | null>(null);
   const [ready, setReady] = useState(false);
 
@@ -87,6 +88,7 @@ export default function LaunchpadPage() {
       tags,
       start: startFor(),
       reduceMotion,
+      hud: hudRef.current,
       onReady: (on) => {
         if (on) markIntroSeen();
         setReady(on);
@@ -133,7 +135,7 @@ export default function LaunchpadPage() {
       />
       <nav ref={tagsRef} aria-label="Rocket sections" className="lp-tags lp-tags-off" />
 
-      <header className="lp-hud">
+      <header ref={hudRef} className="lp-hud">
         <div className="lp-chip lp-px">
           <b>JVA</b> Expo
         </div>

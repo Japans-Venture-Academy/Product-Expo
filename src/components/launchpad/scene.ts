@@ -31,6 +31,9 @@ export type SceneOptions = {
   onEnter: (target: { id: TargetId; path: string }) => void;
   /** The astronaut is standing on the pad and sections can be tapped. */
   onReady: (ready: boolean) => void;
+  /** The top bar holding the .lp-chip labels: the sky message keeps clear of
+   *  them, or fades them out (lp-chip-off) on phones too small for that. */
+  hud?: HTMLElement | null;
 };
 
 export type Scene = {
@@ -671,13 +674,40 @@ export function createScene(opts: SceneOptions): Scene {
     ptr: number;
     dead: Uint8Array;
   };
-  const sky = { state: "off" as "off" | "in" | "rest" | "gone", t: 0, dur: 1, dx0: 0, dx: 0, g: 0, letters: [] as Strip[] };
+  const sky = { state: "off" as "off" | "in" | "rest" | "gone", t: 0, dur: 1, dx0: 0, dx: 0, g: 0, letters: [] as Strip[], hideChip: false };
   type Wisp = { x: number; y: number; vx: number; vy: number; life: number; t: number; ph: number };
   let wisps: Wisp[] = [];
+  const chipEls = () => [...(opts.hud?.querySelectorAll<HTMLElement>(".lp-chip") ?? [])];
   // Lays the message out as one cloud bank with letters set into it, cut into
   // vertical strips so the wind can tear it apart strip by strip.
   function layoutSky() {
-    const lines = MSG_LAYOUTS.find((L) => Math.max(...L.map(lineW)) <= W - ox - 52) ?? MSG_LAYOUTS[MSG_LAYOUTS.length - 1];
+    // Lines level with the chips at the top fit between them (the JVA Expo chip
+    // on the left, your name on the right), and a layout must keep its top on
+    // screen. Sizes are in CSS px; k turns them into scene pixels.
+    const k = scale / dpr,
+      mid = window.innerWidth / 2;
+    let chipR = -1e9,
+      chipL = 1e9,
+      chipB = -1e9;
+    for (const el of chipEls()) {
+      const r = el.getBoundingClientRect();
+      if (!r.width) continue;
+      if (r.left + r.width / 2 < mid) chipR = Math.max(chipR, r.right / k - ox + 4);
+      else chipL = Math.min(chipL, r.left / k - ox - 4);
+      chipB = Math.max(chipB, r.bottom / k - oy + 2);
+    }
+    const ytopOf = (L: string[], i: number) => 22 - (L.length - 1 - i) * CL.lineH;
+    const level = (L: string[], i: number) => ytopOf(L, i) - 3 < chipB;
+    const minXOf = (L: string[], i: number) => (level(L, i) ? Math.max(-ox + 8, chipR) : -ox + 8);
+    const maxXOf = (L: string[], i: number) => (level(L, i) ? Math.min(W - ox - 8, chipL) : W - ox - 8);
+    const clear = (L: string[]) => ytopOf(L, 0) - 9 >= -oy && L.every((ln, i) => lineW(ln) <= maxXOf(L, i) - minXOf(L, i));
+    // Prefer a layout that fits right of the tower; narrow phones fall back to
+    // three lines above the nose. When none clears the chips (small phones),
+    // the chips fade out while the message is up.
+    const right = (L: string[]) => Math.max(...L.map(lineW)) <= W - ox - 52;
+    const lines =
+      MSG_LAYOUTS.find((L) => right(L) && clear(L)) ?? MSG_LAYOUTS.find(clear) ?? MSG_LAYOUTS.find(right) ?? MSG_LAYOUTS[MSG_LAYOUTS.length - 1];
+    sky.hideChip = !clear(lines);
     let seed = 97;
     const rr = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const lp: Puffy[] = [],
@@ -688,6 +718,7 @@ export function createScene(opts: SceneOptions): Scene {
         ytop = 22 - (lines.length - 1 - i) * CL.lineH;
       let x = Math.max(-ox + 8, Math.min(W - ox - 8 - w, CX - Math.floor(w / 2)));
       x = Math.max(x, Math.min(48, W - ox - 8 - w)); // keep clear of the tower top when there is room
+      if (!sky.hideChip) x = Math.min(Math.max(x, minXOf(lines, i)), maxXOf(lines, i) - w); // and of the chips
       let cx = x + 3;
       for (const ch of ln) {
         if (ch === " ") {
@@ -1016,22 +1047,45 @@ export function createScene(opts: SceneOptions): Scene {
         doorK[t.id] = 1 - k;
       });
   }
+  // Intro after sign-up: the astronaut first fills about a third of the
+  // screen, then walks to the rocket while the camera pulls back, so he
+  // shrinks into the scene. The camera keeps him in shot the whole way.
+  const INTRO_X = 168;
+  let introCam = false,
+    introZ = 1;
+  function introFrame() {
+    const p = Math.min(1, Math.max(0, (INTRO_X - P.x) / (INTRO_X - IDLE))),
+      e = ease(p),
+      h = camHome();
+    const z = Math.pow(introZ, 1 - e); // geometric zoom, so the shrink feels even
+    const px = P.x,
+      py = P.y - 6;
+    cam = { x: px - ((px - h.x) * e) / z, y: py - ((py - h.y) * e) / z, z };
+  }
   async function intro() {
     locked = true;
+    atHome = false;
     fadeP = 1;
     P.vis = true;
-    P.x = W - ox + 6;
+    P.x = INTRO_X;
     P.y = GROUND;
     P.path = [];
     P.dir = -1;
-    atHome = true;
-    skyIn();
-    await tween(0.6, (k) => {
+    P.mode = "stand";
+    introZ = reduce ? 1 : Math.max(1, Math.min(16, (H * 0.36) / 11)); // he is 11 px tall
+    introCam = true;
+    introFrame();
+    await tween(0.7, (k) => {
       fadeP = 1 - k;
     });
+    await tween(0.9, () => {}); // a beat to take him in
     const id = ++goId;
-    await walkTo([{ x: IDLE, y: GROUND }], Math.max(1, (P.x - IDLE) / 280));
+    await walkTo([{ x: IDLE, y: GROUND }], 0.42);
     if (id !== goId) return;
+    introCam = false;
+    atHome = true;
+    cam = camHome();
+    skyIn();
     fast = false;
     locked = false;
     showTags(true);
@@ -1120,7 +1174,10 @@ export function createScene(opts: SceneOptions): Scene {
       p.r = 1.5 + p.t * 1.6;
     }
     puffs = puffs.filter((p) => p.t < p.life);
-    if (atHome) cam = camHome();
+    if (introCam) introFrame();
+    else if (atHome) cam = camHome();
+    const chipsOff = sky.hideChip && (sky.state === "in" || sky.state === "rest");
+    for (const el of chipEls()) el.classList.toggle("lp-chip-off", chipsOff);
     // compose world
     o.clearRect(0, 0, W, H); // transparent: the red sky shows through
     o.drawImage(bg, 0, 0);
