@@ -1,31 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { encode } from "uqr";
 
 import { getMyCard } from "@/actions/attendee";
+import { QrCode } from "@/components/QrCode";
 import { Card, linkClass, mutedClass, Notice, secondaryButtonClass } from "@/components/ui";
 import { useAttendeeQuery } from "@/lib/identity";
 
 // "Your QR card" on the home page: a QR code someone else scans with their
 // phone camera to open this attendee's card (name, role, Instagram, LinkedIn).
 // The code is drawn here on the phone; it only holds the card's public link.
-
-function QrCode({ text, label }: { text: string; label: string }) {
-  const { data, size } = encode(text, { ecc: "M", border: 0 });
-  // One SVG path with a 1×1 square per dark module.
-  let path = "";
-  data.forEach((row, y) =>
-    row.forEach((dark, x) => {
-      if (dark) path += `M${x} ${y}h1v1h-1z`;
-    }),
-  );
-  return (
-    <svg role="img" aria-label={label} viewBox={`0 0 ${size} ${size}`} shapeRendering="crispEdges" className="h-auto w-full">
-      <path d={path} fill="#000" />
-    </svg>
-  );
-}
 
 export function MyQrCard({ name }: { name: string }) {
   const { result } = useAttendeeQuery(getMyCard);

@@ -19,19 +19,24 @@ If someone asks "how do I run / use / change X?", point them to `docs/GUIDE.md` 
 
 ## 2. What the app is (spec)
 
-A **phone-only web app** for JVA's one-day Product Expo. 5 bootcamp startups pitch to 100–200 attendees (students, founders, investors). The event happens **once, live**, so reliability beats extra features.
+A **phone-only web app** for JVA's one-day Product Expo (Tue 15 Dec 2026). 4 bootcamp startups pitch to 100–200 attendees (students, founders, investors). Everyone in the room plays an investor: screen the deals, listen to the pitches, invest, get a personal result. The event happens **once, live**, so reliability beats extra features. The current change brief is `docs/EXPO_CHANGES.md` (its §2 changes were approved by the owner on 2026-12-07).
 
 Attendee journey (all on their phone, opened from a QR code; no install, no account):
-1. **Register:** name, role (founder/student/investor), optional organization, interest sectors, optional Instagram/LinkedIn. Founders may pick the startup they pitch with.
-2. **Dashboard:** profile, the recommended internship (most sector overlap), status of each phase, and a **QR card**: a QR code that opens `/card?id=<card_id>`, a public page with the attendee's name, role, intro, Instagram and LinkedIn. Anyone can open it, registered or not.
-3. **Quiz** (`/guess`): for each startup, pick the true one-line description out of 3. 1 point per correct answer.
-4. **Pitch + Q&A** (`/pitch`): shows who is on stage; attendees send questions while Q&A is open.
-5. **Invest** (`/invest`): split up to **¥1,000,000** of virtual money across startups (never your own). Live "demand bars" show the totals while investing is open.
-6. **Results** (`/results`): quiz score, rank and leaderboard; investment ranking and the **Audience Award** (the most-funded startup).
-7. **Group** (`/group`): a colored networking group (about 20 people each), members' profiles and links, and conversation starters.
-8. **Timeline** and **Team** pages; **announcements** pop up on every phone.
+Pages are named after the investor journey; the routes stay the same.
+1. **Join the Fund** (`/register`): only while `registration_open` is on, and only with the **event code** (pre-filled from `/register?code=…`, the QR on the name cards and on stage). Then three short steps: name, role (student/investor, or the startup they pitch with, stored as founder), optional organization; interest sectors and optional goals; email (organizers only), optional LinkedIn/Instagram/one-line intro and the opt-in "Meet your match" switch.
+2. **Launch pad** (`/launchpad`, nav: Home): the home screen after sign-up. A pixel-art rocket on its tower; each part is a door, in event order from the bottom up: Badge (`/dashboard`), Screening, Pitch, Invest, Exit; the green hologram opens Timeline. Tapping one walks the astronaut through the door and opens that page; coming back via Home, the astronaut steps out of the same door. A red LIVE badge on a sign marks a live phase (same rules as the tab bar dots). The scene is plain canvas code in `src/components/launchpad/scene.ts`; its styles are the `lp-` classes in `globals.css` (CSS modules don't work here: every `.css` file goes through the Tailwind loader).
+   **Dashboard** (rocket: Badge, or "My badge"): profile, status of each phase, a **QR card** (a QR code that opens `/card?id=<card_id>`, a public page with the attendee's name, role, intro, Instagram and LinkedIn; anyone can open it, registered or not; a registered scanner also gets 3 to 5 **questions to ask** that person, picked from their profile by `src/lib/questions.ts`, templates in `src/content/questions.ts`), **Meet your match** (opted-in attendees, most in common first) and the recommended internship (most sector overlap, with its booth).
+3. **Deal Screening** (`/guess`, nav: Screening): for each startup, pick the true one-line description out of 3. 1 point per correct answer.
+4. **Pitch Meeting** (`/pitch`, nav: Pitch): shows who is on stage; attendees send questions ("Ask the Founder") while Q&A is open.
+5. **Recall rounds** (top of `/guess`): after each pitch the admin opens that team's round (3 questions, about 60–90 s, an announcement pops up). Answers can change until the admin closes the round; closing reveals the answers and adds **bonus capital**: 3/3 = +¥200,000 ("Perfect Due Diligence"), 2/3 = +¥100,000, 1/3 = +¥50,000. Founders can't answer their own startup's round.
+6. **Term Sheet** (`/invest`, nav: Invest): split your **personal fund** (¥1,000,000 + recall bonus of closed rounds, max ¥1,800,000) across startups (never your own). Wallet header ("Your fund ¥1,200,000 · ¥1M + ¥200k due-diligence bonus", "Left to invest"), one deal card per startup (color, tag, name; hook + 3 facts only once investing opens or is revealed), −/+ buttons in ¥50,000 steps. The Invest button works only when the whole fund is allocated (UI only: the server accepts ≤ budget). While investing is open, phones see only **"N people have invested"**, never per-startup amounts.
+7. **Exit Day** (`/results`, nav: Exit): score = Deal Screening + recall (max 4 + 12 = 16), rank and leaderboard (the top scorer is the **Top Deal Screener**); investment ranking and the **Audience Award** (the most-funded startup).
+8. **Group** (`/group`): a colored networking group (about 20 people each). **Not in the menu**: groups are not used on the night, but the code and route stay.
+9. **Timeline** and **Team** pages; **announcements** pop up on every phone.
 
-The **admin** (`/admin`, password) controls everything by hand: open/close each phase, set the current pitch, send announcements, see questions, delete fake attendees, form/reveal groups, and run a guarded reset.
+**Stage** (`/stage`, F5): a 16:9 projector page for the organizers' laptop, **admin login required**, read-only (it calls no action). It picks its screen from `event_state` (`stageMode()` in `src/lib/stage.ts`): Join (QR to `/register?code=…`, the code, counts by role) → Now pitching → Recall round (60 s countdown) → Recall results (correct answers, "% got it right") → Investing (10:00 timer on key **T**, investor count + total deployed) → Investing closed → Reveal (MC presses **Space/→** to reveal startups from lowest to highest; the last is the Audience Award). Keys: **H** hide numbers, **←** back, **F** fullscreen.
+
+The **admin** (`/admin`, password) controls everything by hand: open/close each phase (registration included), open/close each recall round, see whether the event code is set (the code itself is only on `/stage`), set the current pitch, send announcements, see questions, delete fake attendees, form/reveal groups, and run a guarded reset.
 
 ## 3. How it works (architecture)
 
@@ -45,14 +50,14 @@ flowchart LR
     SA["Server actions<br/>src/actions/*<br/>(all rule checks)"]
   end
   subgraph Supabase["Supabase (Postgres)"]
-    ST[("event_state row +<br/>investment_totals view<br/>anon can READ")]
+    ST[("event_state row +<br/>public views: investing_progress,<br/>investment_totals, recall_question_stats<br/>anon can READ")]
     DB[("all other tables<br/>no anon access")]
     FN["SQL functions<br/>replace_investments etc."]
   end
   UI -- "every write: register / guess / invest / ask / admin" --> SA
   SA -- "service-role key" --> DB
   SA --> FN
-  UI -- "poll every 3s (5s for demand bars),<br/>only while the tab is visible" --> ST
+  UI -- "poll every 3s (5s for the investor count),<br/>only while the tab is visible" --> ST
 ```
 
 - **Identity:** no login. Registration returns a secret `device_token` (uuid) stored in the phone's localStorage. Every action sends it, and the server looks the attendee up by it. Another browser means a new profile (accepted). There is no recovery.
@@ -60,6 +65,7 @@ flowchart LR
 - **Live reads** (phase flags, current pitch, announcement) all sit in **one row** (`event_state`). Phones poll it straight from Supabase with the public anon key: no WebSockets (Supabase free tier caps Realtime at 200 connections) and no Vercel requests.
 - **Investing** runs inside one SQL function (`replace_investments`) that locks the attendee row, re-checks that investing is open, validates the input, then replaces the allocations. Two tabs submitting at once queue up instead of colliding.
 - **Quiz answers** live in `src/content/answers.server.ts` (`import "server-only"`), so they can't reach the browser before the reveal.
+- **Recall rounds** (F3): `event_state.recall_round` (open round) and `recall_closed` (closed rounds, final). `open_recall_round()` / `close_recall_round()` lock the state row. A round's answer key enters the database (`recall_key`) only when it closes, which feeds the anon view `recall_question_stats` (% right per question, closed rounds only). The personal budget is computed in `src/actions/invest.ts` from `recall_answers` and passed to `replace_investments` as `p_budget`.
 
 Stack: Next.js **16.4** (App Router, TypeScript, Tailwind v4, **Cache Components on**), `@supabase/supabase-js`, Supabase CLI local stack, Vitest, Playwright, Docker (`node:22-alpine`). Production target: Vercel Hobby + Supabase Free (Tokyo region).
 
@@ -69,27 +75,29 @@ Each rule has a test. If a change makes one of these tests fail, the change is w
 
 | Rule | Where it lives | Guarded by |
 |---|---|---|
-| RLS **and** revoked grants on every table. The anon key may only SELECT `event_state` and `investment_totals`. | `supabase/migrations/` | `src/lib/security.db.test.ts` |
+| RLS **and** revoked grants on every table. The anon key may only SELECT `event_state` and the aggregate views: `investing_progress` (investor count + total yen, no per-startup data), `investment_totals` (rows only after `investing_revealed`), `recall_question_stats` (closed rounds only) and `attendee_counts` (counts by role). No personal data in any of them. | `supabase/migrations/` | `src/lib/security.db.test.ts` |
 | SQL functions: `set search_path = ''`, `revoke execute … from public, anon, authenticated`, `grant execute … to service_role`. | migrations | security tests |
 | The service-role key and the admin password are used only in server code (`import "server-only"` files). | `src/lib/supabase/server.ts`, `src/lib/admin-auth.ts` | build fails if imported by client code |
+| Registration is refused unless `registration_open` is on **and** the event code matches `EVENT_CODE` (server-only env var, case-insensitive, never `NEXT_PUBLIC_`). The code itself is only ever sent to the admin-authenticated `/stage` page (the admin panel only says whether it is set). | `src/actions/attendee.ts`, `src/lib/event-code.server.ts` | `actions.db.test.ts` (F2), e2e |
 | Every attendee action looks the attendee up by `device_token` and returns `UNKNOWN_ATTENDEE` if not found. The client then clears the token and goes to `/register?reason=stale`. | `src/lib/attendee.server.ts`, `src/lib/identity.ts` | `actions.db.test.ts`, e2e |
 | **Every admin action** calls `isAdmin()` itself. Server actions are public POST endpoints, so hiding the admin UI is not protection. | `src/actions/admin.ts` | "every admin action is rejected without the cookie" |
-| Phase rules are checked on the server: guess only while `guessing_open`, invest only while `investing_open`, questions only while `qa_open`. | `src/actions/*` (+ inside `replace_investments`) | `actions.db.test.ts` |
-| Investing: total ≤ ¥1,000,000; no self-investing; integers ≥ 0; the lock + re-check stays inside one transaction. | `replace_investments` + `src/actions/invest.ts` | security + action tests, `npm run load-test` |
-| Correct answers are never sent before `quiz_revealed`; the ranking is never sent before `investing_revealed`. | `src/actions/guess.ts`, `invest.ts`, the `investment_totals` view | "results before the reveal…" |
+| Phase rules are checked on the server: guess only while `guessing_open`, invest only while `investing_open`, questions only while `qa_open`, recall answers only while `recall_round` = that question's startup. | `src/actions/*` (+ inside `replace_investments`) | `actions.db.test.ts` |
+| Investing: total ≤ the **personal budget** (¥1,000,000 + bonus of closed recall rounds), computed on the server and passed as `p_budget`; no self-investing; integers ≥ 0; the lock + re-check stays inside one transaction. |
+| Recall rounds: one open at a time; closed is final (its answers are out); founders can't answer their own round; investing can't open while a round is open, and a round can't open while investing is open. | `open_recall_round`, `close_recall_round`, `src/actions/recall.ts`, `setPhase` | `actions.db.test.ts` "recall rounds (F3)", `security.db.test.ts` | `replace_investments` + `src/actions/invest.ts` | security + action tests, `npm run load-test` |
+| Deal Screening answers are never sent before `quiz_revealed`; a recall round's answers are never sent (or stored in the DB) before that round is closed; the ranking is never sent before `investing_revealed`. | `src/actions/guess.ts`, `recall.ts`, `invest.ts`, `src/lib/recall.server.ts` (`closedRecallKey`), the views | "results before the reveal…", "recall rounds (F3)" |
 | Responses contain only public fields: **never** `device_token` (and no other attendee's id on attendee pages). | all actions | "payloads never contain device tokens" |
-| QR cards: `card_id` is a separate random id, never the device token or row id. The card page shows only public fields (no email, ids or tokens). | `0003_contact_cards.sql`, `getCard` in `src/actions/attendee.ts` | "QR contact cards" tests |
+| QR cards: `card_id` is a separate random id, never the device token or row id. The card page shows only public fields (no email, ids or tokens). Its "Questions to ask" list (`getCardQuestions`) is for **registered** scanners only and sends only the question text, never the sectors/goals it was built from. | `0003_contact_cards.sql`, `getCard` + `getCardQuestions` in `src/actions/attendee.ts`, `src/lib/questions.ts` | "QR contact cards" tests |
 | Social links are built from validated values: Instagram is stored as a handle (`^[A-Za-z0-9._]{1,30}$`); LinkedIn must be `https://` on `linkedin.com` or a `*.linkedin.com` subdomain. | `src/lib/validation.ts` | `validation.test.ts` |
 | Groups: re-forming is refused once `groups_revealed`; revealing is one-way (only a reset clears it). Late registrants are auto-placed in a least-full group. | `assign_groups`, `src/actions/admin.ts`, `src/lib/grouping.ts` | `grouping.test.ts`, action tests |
 
 ## 5. Decisions already made (ask the owner before revisiting)
 
-- Phones only: **no projector/big-screen page** (D7).
+- Phones, plus **one admin-only projector page** `/stage` (F5, replaces D7). It is read-only and the only page that shows the event code.
 - **No login and no recovery code.** Identity = device token in localStorage (D17).
 - **Polling, not Supabase Realtime** (200-connection cap on the free tier).
 - **No offline mode.** Venue wifi is provided; failures show a plain "retry" message.
 - Rules live in **TypeScript server actions** (approach B), not in browser-callable database functions.
-- Live demand bars while investing is open (D14), read from the `investment_totals` view (D20), with the investor count shown (D18).
+- **No live per-startup demand** (F4, replaces D14/D20): while investing is open, phones only see how many people have invested (`investing_progress` view, polled every 5 s). Per-startup totals (`investment_totals`) appear only after `investing_revealed`, so the reveal on stage is a surprise.
 - Admin can delete attendees; registration is capped at `MAX_ATTENDEES` (D18). The Audience Award is not tamper-proof without logins (accepted).
 - Cut from scope: logo game, missing-letter game, team Google Form, pitch slides.
 - English only. Content lives in code files (`src/content/`), not in an admin editor.
@@ -100,17 +108,19 @@ Accepted limitations: two registrations racing exactly at `MAX_ATTENDEES` can ov
 
 ```
 src/content/          ← event content (startups, answers, internships, sectors, starters, timeline, team)
-src/app/              ← pages: register, dashboard, guess, pitch, invest, results, group, timeline, team, admin
-src/actions/          ← server actions (attendee, guess, invest, qa, admin): ALL rule checks
+src/app/              ← pages: register, launchpad (rocket home), dashboard, guess, pitch, invest, results, group, card (QR contact card), timeline, team, admin, stage (projector)
+src/actions/          ← server actions (attendee, guess, recall, invest, qa, admin): ALL rule checks
 src/lib/              ← helpers
-  scoring.ts grouping.ts matching.ts validation.ts   ← pure logic, unit-tested
-  attendee.server.ts admin-auth.ts supabase/server.ts ← server-only
+  scoring.ts grouping.ts matching.ts validation.ts recall.ts stage.ts ← pure logic, unit-tested
+  attendee.server.ts admin-auth.ts event-code.server.ts recall.server.ts supabase/server.ts ← server-only
   identity.ts storage.ts useEventState.tsx supabase/browser.ts ← browser side (token, polling)
   supabase/database.types.ts                          ← GENERATED from the DB; don't edit by hand
   types.ts constants.ts                               ← result/error types, BUDGET, poll intervals
-src/components/       ← AnnouncementOverlay, BottomNav, ConnectionBanner, ui.tsx (Page, Card, Notice…)
-supabase/migrations/  ← database schema (0001_init.sql)
-public/rocket.html    ← pixel-art rocket launch pad (static page at /rocket.html); each rocket part opens the real page; registered phones land here from / and /register
+src/components/       ← launchpad/scene.ts (the rocket canvas), AnnouncementOverlay, BottomNav, ConnectionBanner, FuelRocket (Term Sheet gauge), MyQrCard, MeetYourMatch,
+                        QrCode (the only QR drawer, uqr: attendee cards + /stage), ui.tsx (Page, Card, Notice…)
+                        Look = the JVA expo website (github.com/Japans-Venture-Academy/jvaproductexpo); colors (jva, navy…) + .panel/.btn-cta/.eyebrow/.live-dot in src/app/globals.css
+supabase/migrations/  ← database schema, applied in file-name order: 0001_init, 0002_profile_details, 0003_contact_cards,
+                        then the timestamped F2–F5 files (2026…_f2_registration.sql …). New files: `supabase migration new` (timestamp sorts last)
 e2e/                  ← Playwright end-to-end test (the whole event flow)
 scripts/load-test.mts ← 200 simulated phones
 ```
@@ -133,12 +143,15 @@ Always run typecheck, lint, test, test:db and build. Also run test:e2e when you 
 
 The db/e2e/load tests refuse to run unless Supabase is on localhost. Never weaken that guard.
 
+**CI:** `.github/workflows/checks.yml` runs all seven checks on every push and pull request (GitHub Actions, Node 22). It starts its own Supabase stack inside the runner and serves the production build on localhost:3000, so the guard above still holds and no secrets or cloud projects are involved. A red check on a PR means one of the commands above failed: open the run and read the failing step.
+
 ## 8. Recipes for common changes
 
 **Change event content** (the most common job). Edit files in `src/content/`:
-- `startups.ts`: exactly 5 startups, each with `quizOptions`: one true description + 2 decoys.
-- `answers.server.ts`: the index of the true option per startup (**0 = first, 1 = second, 2 = third**). TypeScript fails if a startup is missing here.
-- `internships.ts`, `timeline.ts`, `team.ts`, `sectors.ts`, `starters.ts` (every sector needs starters; tsc enforces it).
+- `startups.ts`: exactly 4 startups, each with `color` (hex), `tag`, `hook`, exactly 3 `facts`, `quizOptions` (one true description + 2 decoys) and exactly 3 `recall` questions (`{ id, question, options: [a, b, c] }`). Everything here ships to the browser: never put an answer in it, and don't restate the true screening description in `hook`/`facts`.
+- `answers.server.ts`: `ANSWERS` = the index of the true screening option per startup; `RECALL_ANSWERS` = the index of the correct option per recall question id (**0 = first, 1 = second, 2 = third**). TypeScript fails if a startup or a recall question is missing here.
+- `internships.ts`: set `booth` for companies with a booth at the expo (shown on the dashboard).
+- `timeline.ts`, `team.ts`, `sectors.ts`, `starters.ts` (every sector needs starters; tsc enforces it).
 - Then run `npm run typecheck && npm test`.
 
 **Add or change a database column/table/function**
@@ -184,5 +197,5 @@ Add a test in `src/actions/actions.db.test.ts`. Admin actions start with `if (!(
 
 - **Done (2026-11-22):** build steps 1–9: scaffold, migration, all pages and actions, unit/DB/e2e tests, load test. Content in `src/content/` is still **placeholder**.
 - **Next:** step 10, deploy to Vercel. Create the Supabase project in `ap-northeast-1` (Tokyo), push the migrations, set the env vars on Vercel, pin functions with `vercel.json` `"regions": ["hnd1"]`, make the QR code, then run one short check against the cloud project. Step 11 (optional practice/backup): `Dockerfile.prod` (standalone build) + a free VM with Caddy, pointing at the same cloud Supabase.
-- **Needed from organizers:** the real 5 startups with 1 true + 2 decoy descriptions each, the internship list, timeline and team.
+- **Needed from organizers** (deadline Thu 10 Dec, see `docs/EXPO_CHANGES.md` §5): per team name, color, tag, hook, 3 facts, 1 true + 2 decoy descriptions, 3 recall questions with answers; the internship/booth list and the team. The timeline is real; the rest of `src/content/` is still placeholder.
 - **Event-day checklist:** the day before, check the Supabase project isn't paused (the free tier pauses after 7 idle days), run the guarded reset in `/admin`, and test registration on a real phone, including opening the QR from LINE/Instagram.

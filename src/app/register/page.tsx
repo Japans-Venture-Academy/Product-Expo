@@ -1,6 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 
 import { registerAttendee } from "@/actions/attendee";
@@ -20,6 +20,7 @@ import { GOALS, type GoalId } from "@/content/goals";
 import { SECTORS } from "@/content/sectors";
 import { STARTUPS } from "@/content/startups";
 import { saveToken, useStoredToken } from "@/lib/identity";
+import { useEventState } from "@/lib/useEventState";
 import { normalizeEmail, normalizeInstagram, normalizeLinkedIn } from "@/lib/validation";
 
 // Sign-up in three short steps, so a phone screen only ever shows a few
@@ -51,6 +52,7 @@ const STEPS = [
 
 // Which step shows each field, so a server error can jump back to it.
 const FIELD_STEP: Record<string, number> = {
+  eventCode: 0,
   name: 0,
   role: 0,
   organization: 0,
@@ -113,12 +115,17 @@ function Progress({ step }: { step: number }) {
 }
 
 function RegisterForm() {
-  const stale = useSearchParams().get("reason") === "stale";
+  const router = useRouter();
+  const params = useSearchParams();
+  const stale = params.get("reason") === "stale";
   const token = useStoredToken();
   const inApp = useIsInAppBrowser();
+  const { state } = useEventState();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const [step, setStep] = useState(0);
+  // The QR on the name cards and the stage opens /register?code=XXXX (F2).
+  const [eventCode, setEventCode] = useState(() => params.get("code") ?? "");
   const [name, setName] = useState("");
   const [role, setRole] = useState<AudienceRole | "">("");
   const [startupId, setStartupId] = useState("");
@@ -136,10 +143,10 @@ function RegisterForm() {
 
   const pitching = STARTUPS.find((s) => s.id === startupId);
 
-  // Already registered on this phone: go straight to the rocket launch pad.
+  // Already registered on this phone: go straight to the launch pad.
   useEffect(() => {
-    if (token) window.location.replace("/rocket.html");
-  }, [token]);
+    if (token) router.replace("/launchpad");
+  }, [token, router]);
 
   // On a new step, start at the top and move screen-reader focus to its title.
   const firstRender = useRef(true);
@@ -169,6 +176,7 @@ function RegisterForm() {
   function checkStep(index: number): Record<string, string> {
     const found: Record<string, string> = {};
     if (index === 0) {
+      if (eventCode.trim() === "") found.eventCode = "Enter the event code from your name card or the screen";
       if (name.trim() === "") found.name = "Enter your name";
       if (!pitching && !role) found.role = "Pick student or investor";
     }
@@ -190,6 +198,7 @@ function RegisterForm() {
     setMessage(null);
     try {
       const result = await registerAttendee({
+        eventCode,
         name,
         role: pitching ? "founder" : role,
         startupId: pitching ? pitching.id : "",
@@ -204,9 +213,7 @@ function RegisterForm() {
       });
       if (result.ok) {
         saveToken(result.data.deviceToken);
-        // Straight to the rocket launch pad (a static page in public/, so a
-        // full page load rather than a client-side route change).
-        window.location.replace("/rocket.html");
+        router.replace("/launchpad");
         return;
       }
       const fieldErrors = result.fieldErrors ?? {};
@@ -236,7 +243,7 @@ function RegisterForm() {
 
   return (
     <Page
-      title="Welcome to the JVA Product Expo"
+      title="Join the Fund"
       lead={
         step === 0 ? (
           <>
@@ -244,9 +251,13 @@ function RegisterForm() {
           </>
         ) : undefined
       }
+      subtitle={
+        step === 0 ? "Tonight you're an investor: screen the deals, listen to the pitches, then invest ¥1,000,000." : undefined
+      }
     >
       {stale && step === 0 && <Notice tone="error">Please register again. We couldn&apos;t find your previous registration.</Notice>}
       {inApp && step === 0 && <Notice>Tip: open this page in Safari or Chrome. Your profile is saved in this browser only.</Notice>}
+      {state && !state.registration_open && <Notice>Registration isn&apos;t open yet. It opens when doors open at 18:45.</Notice>}
 
       <Progress step={step} />
 
@@ -258,7 +269,31 @@ function RegisterForm() {
 
         {step === 0 && (
           <Card key="about">
-            <label className={labelClass} htmlFor="name">
+            <label className={labelClass} htmlFor="event-code">
+              Event code
+            </label>
+            <input
+              id="event-code"
+              className={`${inputClass} mt-1.5 font-mono uppercase tracking-wider`}
+              value={eventCode}
+              onChange={(e) => {
+                setEventCode(e.target.value);
+                clearError("eventCode");
+              }}
+              maxLength={40}
+              autoCapitalize="characters"
+              autoComplete="off"
+              spellCheck={false}
+              enterKeyHint="next"
+              aria-invalid={!!errors.eventCode}
+              aria-describedby={describedBy("eventCode", "event-code-hint")}
+            />
+            <p id="event-code-hint" className={`mt-1.5 text-xs ${faintClass}`}>
+              On your name card and on the screen.
+            </p>
+            <FieldError id="eventCode-error" message={errors.eventCode} />
+
+            <label className={`${labelClass} mt-5`} htmlFor="name">
               Your name
             </label>
             <input
@@ -541,7 +576,7 @@ function RegisterForm() {
             </button>
           )}
           <button type="submit" className={`${buttonClass} flex-1`} disabled={submitting}>
-            {step < STEPS.length - 1 ? "Next" : submitting ? "Joining…" : "Join the Expo"}
+            {step < STEPS.length - 1 ? "Next" : submitting ? "Joining…" : "Join the Fund"}
           </button>
         </div>
         {step === STEPS.length - 1 && (

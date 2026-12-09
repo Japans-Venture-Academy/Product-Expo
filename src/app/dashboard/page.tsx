@@ -37,6 +37,8 @@ export default function DashboardPage() {
   if (!result.ok) return <Page title="Your Expo"><Notice tone="error">{result.message}</Notice></Page>;
   const me = result.data;
   const pitching = STARTUPS.find((s) => s.id === state?.current_pitch);
+  const recall = STARTUPS.find((s) => s.id === state?.recall_round);
+  const roundsDone = state?.recall_closed.length ?? 0;
 
   return (
     <Page title={`Hi, ${me.name}`}>
@@ -62,19 +64,24 @@ export default function DashboardPage() {
         <ul className="mt-1 divide-y divide-white/[0.07]">
           <StatusRow
             href="/guess"
-            label="Quiz: what do they do?"
+            label="Deal Screening"
             status={state?.guessing_open ? "Open" : state?.quiz_revealed ? "Revealed" : "Closed"}
             live={!!state?.guessing_open}
           />
-          <StatusRow href="/pitch" label="Now pitching" status={pitching?.name ?? "—"} live={!!pitching} />
+          <StatusRow href="/pitch" label="Pitch Meeting" status={pitching?.name ?? "—"} live={!!pitching} />
+          <StatusRow
+            href="/guess"
+            label="Recall rounds"
+            status={recall ? `${recall.name}: open` : roundsDone > 0 ? `${roundsDone}/${STARTUPS.length} done` : "Later"}
+            live={!!recall}
+          />
           <StatusRow
             href="/invest"
-            label="Invest ¥1,000,000"
+            label="Term Sheet"
             status={state?.investing_open ? "Open" : state?.investing_revealed ? "Revealed" : "Closed"}
             live={!!state?.investing_open}
           />
-          <StatusRow href="/results" label="Results" status={state?.quiz_revealed || state?.investing_revealed ? "Available" : "Later"} />
-          <StatusRow href="/group" label="Networking group" status={state?.groups_revealed ? "Revealed" : "Later"} />
+          <StatusRow href="/results" label="Exit Day" status={state?.quiz_revealed || state?.investing_revealed ? "Available" : "Later"} />
         </ul>
       </Card>
 
@@ -90,6 +97,7 @@ export default function DashboardPage() {
               {me.internship.role} <span className="text-jva-text">·</span> {me.internship.company}
             </p>
             <p className={`mt-1 text-sm ${mutedClass}`}>{me.internship.description}</p>
+            {me.internship.booth && <p className="mt-1 text-sm font-medium text-jva-text">{me.internship.booth}</p>}
           </div>
         ) : (
           <p className={`mt-2 text-sm ${mutedClass}`}>No close match for your sectors. Browse the full board below.</p>
@@ -100,6 +108,7 @@ export default function DashboardPage() {
             {INTERNSHIPS.map((i) => (
               <li key={i.id}>
                 <span className="font-medium text-white">{i.company}</span> — {i.role}
+                {i.booth && <span className={mutedClass}> · booth</span>}
               </li>
             ))}
           </ul>

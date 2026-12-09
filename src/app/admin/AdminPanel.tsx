@@ -1,13 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 
 import {
   adminLogout,
+  closeRecallRound,
   deleteAttendee,
   formGroupsAction,
   getAdminOverview,
+  openRecallRound,
   postAnnouncement,
   resetEvent,
   setCurrentPitch,
@@ -23,6 +26,7 @@ import type { ActionResult } from "@/lib/types";
 import { useVisiblePolling } from "@/lib/useEventState";
 
 const PHASES: { flag: PhaseFlag; on: string; off: string; oneWay?: boolean }[] = [
+  { flag: "registration_open", on: "Open registration", off: "Close registration" },
   { flag: "guessing_open", on: "Open guessing", off: "Close guessing" },
   { flag: "quiz_revealed", on: "Reveal quiz", off: "Hide quiz results" },
   { flag: "qa_open", on: "Open Q&A", off: "Close Q&A" },
@@ -81,6 +85,17 @@ export function AdminPanel() {
         <p className="text-sm tabular-nums text-white/75">
           {attendees.length} registered · {overview.guessers} guessed · {overview.investors} invested
         </p>
+        {overview.eventCodeSet ? (
+          <p className="mt-2 text-sm text-white/60">
+            Event code is set. It&apos;s shown with the QR on the{" "}
+            <Link href="/stage" target="_blank" className="font-semibold text-jva-text underline underline-offset-3">
+              stage page
+            </Link>{" "}
+            (projector laptop, admin login).
+          </p>
+        ) : (
+          <p className="mt-2 text-sm font-semibold text-jva-text">! EVENT_CODE is not set on the server: nobody can register.</p>
+        )}
       </Card>
 
       <Card>
@@ -126,6 +141,50 @@ export function AdminPanel() {
             Set pitch
           </button>
         </div>
+      </Card>
+
+      <Card>
+        <h2 className="mb-3 text-lg font-bold">Recall rounds</h2>
+        <p className="mb-3 text-sm text-white/60">
+          After each team&apos;s Q&amp;A: open its round (phones get an announcement), wait about 60–90 s, then close it. Closing
+          reveals the answers and adds the bonus. Closed is final. Investing can&apos;t open while a round is open.
+        </p>
+        {state.recall_round && (
+          <p className="mb-3 text-sm font-semibold" data-testid="recall-answerers">
+            {startupName(state.recall_round)} round open · {overview.recallAnswerers} answering
+          </p>
+        )}
+        <ul className="space-y-2" aria-label="Recall rounds">
+          {STARTUPS.map((s) => {
+            const isOpen = state.recall_round === s.id;
+            const closed = state.recall_closed.includes(s.id);
+            return (
+              <li key={s.id} className="flex items-center justify-between gap-2">
+                <span className="text-sm">
+                  <span
+                    className={`mr-2 inline-block size-2 rounded-full ${isOpen ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" : closed ? "bg-white/60" : "bg-white/25"}`}
+                  />
+                  {s.name} · {isOpen ? "open" : closed ? "closed" : "not run"}
+                </span>
+                {isOpen ? (
+                  <button type="button" className={secondaryButtonClass} disabled={busy} onClick={() => run(() => closeRecallRound(), `${s.name} round closed`)}>
+                    Close recall round
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label={`Open recall round: ${s.name}`}
+                    className={secondaryButtonClass}
+                    disabled={busy || closed || state.recall_round !== null || state.investing_open}
+                    onClick={() => run(() => openRecallRound(s.id), `${s.name} round open`)}
+                  >
+                    {closed ? "Closed" : "Open round"}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       </Card>
 
       <Card>
