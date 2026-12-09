@@ -50,8 +50,16 @@ test("the whole event, end to end", async ({ browser }) => {
     await expect(stranger.getByRole("link", { name: "LinkedIn" })).toHaveAttribute("href", "https://www.linkedin.com/in/aiko");
     await expect(stranger.getByRole("link", { name: "Instagram @aiko.t" })).toHaveAttribute("href", "https://instagram.com/aiko.t");
     await expect(stranger.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+    // Conversation questions are only for registered attendees.
+    await expect(stranger.getByRole("heading", { name: "Questions to ask Aiko" })).toHaveCount(0);
     await shot(stranger, "01b-qr-card");
     await stranger.context().close();
+
+    // Kenji is registered: the same card also suggests questions to ask her.
+    await kenji.goto(href!);
+    await expect(kenji.getByRole("heading", { name: "Questions to ask Aiko" })).toBeVisible();
+    await expect(kenji.getByRole("listitem").filter({ hasText: "?" }).first()).toBeVisible();
+    await shot(kenji, "01c-qr-card-questions");
   });
 
   await test.step("admin logs in and opens guessing", async () => {
@@ -299,5 +307,6 @@ test("registration needs the event code and an open registration (F2)", async ({
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: "Join the Fund" }).click();
-  await expect(page.getByRole("heading", { name: "Hi, Nobody" })).toBeVisible();
+  await expect(page).toHaveURL(/\/launchpad$/);
+  await expect(page.getByText("Nobody ·")).toBeVisible();
 });

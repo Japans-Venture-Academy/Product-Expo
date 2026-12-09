@@ -12,7 +12,7 @@ At the Product Expo (Tue 15 Dec 2026), 4 startups pitch on stage. Everyone in th
 |---|---|---|
 | 1 | **Join the Fund**: registers (name, role, interests). No password, no app to install. | `/register` |
 | 2 | Lands on the **launch pad**: a pixel rocket on its tower. Each part of the rocket is a door, in event order from the bottom up: Badge, Screening, Pitch, Invest, Exit (the green Timeline hologram is one too). Tapping one walks the astronaut inside and opens that page. A red **LIVE** badge marks whatever is open right now. | `/launchpad` |
-| 2b | **Badge** (or "My badge"): sees their profile, QR card and a recommended internship (and where its booth is) | `/dashboard` |
+| 2b | **Badge** (or "My badge"): sees their profile, QR card and a recommended internship (and where its booth is). When another attendee scans their QR card, that person also sees a few questions to ask them, picked from their profile. The question wording lives in `src/content/questions.ts`. | `/dashboard` |
 | 3 | **Deal Screening**: guesses what each startup really does | `/guess` |
 | 4 | **Pitch Meeting**: sends questions to the startup on stage ("Ask the Founder") | `/pitch` |
 | 5 | **Recall round** after each pitch: 3 quick questions about the team that just pitched. Right answers add bonus money to their fund (up to +¥200,000 per round). | top of `/guess` |

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as adminActions from "@/actions/admin";
-import { getCard, getMatches, getMe, getMyCard, getMyGroup, registerAttendee, setShowInMatches } from "@/actions/attendee";
+import { getCard, getCardQuestions, getMatches, getMe, getMyCard, getMyGroup, registerAttendee, setShowInMatches } from "@/actions/attendee";
 import { getMyGuesses, getQuizResults, submitGuess } from "@/actions/guess";
 import { getInvestingResults, getMyInvestments, submitInvestments } from "@/actions/invest";
 import { askQuestion } from "@/actions/qa";
@@ -577,5 +577,39 @@ describe("QR contact cards", () => {
     }
     await admin.from("attendees").delete().eq("card_id", cardId);
     expect(await getCard(cardId)).toMatchObject({ ok: false, code: "CARD_NOT_FOUND" });
+  });
+
+  it("gives registered scanners 3-5 questions built from the card owner's profile, and nothing else", async () => {
+    const aiko = await register({ intro: "CS student building a study app" });
+    const ken = await register({ name: "Ken", email: "ken@x.io", organization: "Waseda", sectors: ["AI", "Climate"] });
+    const aikoCard = await cardIdOf(aiko);
+
+    const r = await getCardQuestions(ken, aikoCard);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.data.isMe).toBe(false);
+    expect(r.data.questions.length).toBeGreaterThanOrEqual(3);
+    expect(r.data.questions.length).toBeLessThanOrEqual(5);
+    expect(new Set(r.data.questions).size).toBe(r.data.questions.length);
+    // Same person, same questions: the pick is seeded by the card.
+    expect(await getCardQuestions(ken, aikoCard)).toEqual(r);
+    // Only question text goes out: no tokens, ids, email or raw profile fields.
+    const { data } = await admin.from("attendees").select("id").eq("name", "Aiko").single();
+    const payload = JSON.stringify(r);
+    for (const secret of [aiko, ken, data!.id, aikoCard, "aiko@gmail.com", "device_token", "looking_for", "sectors"]) {
+      expect(payload).not.toContain(secret);
+    }
+
+    expect(await getCardQuestions(aiko, aikoCard)).toMatchObject({ ok: true, data: { isMe: true } });
+  });
+
+  it("refuses card questions to unregistered phones and for unknown cards", async () => {
+    const aiko = await register();
+    const aikoCard = await cardIdOf(aiko);
+    expect(await getCardQuestions(randomUUID(), aikoCard)).toMatchObject({ ok: false, code: "UNKNOWN_ATTENDEE" });
+    expect(await getCardQuestions("", aikoCard)).toMatchObject({ ok: false, code: "UNKNOWN_ATTENDEE" });
+    for (const bad of [randomUUID(), "not-a-uuid", aiko]) {
+      expect(await getCardQuestions(aiko, bad)).toMatchObject({ ok: false, code: "CARD_NOT_FOUND" });
+    }
   });
 });
