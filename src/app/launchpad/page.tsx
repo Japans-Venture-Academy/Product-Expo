@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { getMe } from "@/actions/attendee";
+import { startRedSky } from "@/components/launchpad/redSky";
 import { createScene, type Scene, type SceneStart, type TargetId } from "@/components/launchpad/scene";
 import { useAttendeeQuery } from "@/lib/identity";
 import { investedKey, useStoredValue } from "@/lib/storage";
@@ -47,6 +48,7 @@ export default function LaunchpadPage() {
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const tagsRef = useRef<HTMLDivElement>(null);
+  const skyRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<Scene | null>(null);
   const [ready, setReady] = useState(false);
 
@@ -74,14 +76,17 @@ export default function LaunchpadPage() {
   // and runs the effect again when the phone comes back.
   useEffect(() => {
     const canvas = canvasRef.current,
-      tags = tagsRef.current;
-    if (!canvas || !tags) return;
+      tags = tagsRef.current,
+      skyHost = skyRef.current;
+    if (!canvas || !tags || !skyHost) return;
+    const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const stopSky = startRedSky(skyHost, reduceMotion);
     PATHS.forEach((p) => router.prefetch(p));
     const scene = createScene({
       canvas,
       tags,
       start: startFor(),
-      reduceMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
+      reduceMotion,
       onReady: (on) => {
         if (on) markIntroSeen();
         setReady(on);
@@ -95,6 +100,7 @@ export default function LaunchpadPage() {
     sceneRef.current = scene;
     return () => {
       scene.destroy();
+      stopSky();
       sceneRef.current = null;
       setReady(false);
     };
@@ -116,6 +122,10 @@ export default function LaunchpadPage() {
       />
 
       <h1 className="sr-only">Launch pad</h1>
+      {/* JVA red sky: a CSS gradient, with the animated WebGL swirl on top when available */}
+      <div ref={skyRef} className="lp-sky" aria-hidden="true">
+        <i />
+      </div>
       <canvas
         ref={canvasRef}
         className="lp-canvas"
@@ -124,7 +134,9 @@ export default function LaunchpadPage() {
       <nav ref={tagsRef} aria-label="Rocket sections" className="lp-tags lp-tags-off" />
 
       <header className="lp-hud">
-        <div className="lp-chip lp-px">JVA Expo</div>
+        <div className="lp-chip lp-px">
+          <b>JVA</b> Expo
+        </div>
         {me && (
           <div className="lp-chip lp-px">
             {me.name} · <b>{me.role}</b>

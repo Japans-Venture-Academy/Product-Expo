@@ -2,8 +2,9 @@
 // to a section, goes through its door, and the camera zooms in and dissolves.
 // When the dissolve is complete, onEnter(path) opens the real page.
 // Plain canvas drawing (no libraries); ported from the demo in
-// demo/rocket-launchpad.html, with the visual rework from public/rocket.html
-// (cloud message, section signs, equal sections, lit JVA logos).
+// demo/rocket-launchpad.html, with the visual rework from the static
+// public/rocket.html (cloud message, section signs, equal sections, lit JVA
+// logos, JVA red sky and red rocket trim).
 
 export type TargetId = "results" | "invest" | "pitch" | "quiz" | "badge" | "timeline";
 
@@ -72,8 +73,9 @@ const DOOR_X = CX - 15,
 
 // palettes: outline, light, base, shadow, highlight
 const PAL = {
-  hull: ["#2a1a4a", "#ffffff", "#eceeff", "#b9b6e4", "#ffffff"],
-  steel: ["#1a1230", "#a9a7d2", "#76739f", "#4b4874", "#d4d2f5"],
+  hull: ["#1a0d0d", "#ffffff", "#f4f1ef", "#c8bebb", "#ffffff"],
+  red: ["#2a0505", "#ff6a5a", "#e91d1d", "#a8100f", "#ff9a8a"],
+  steel: ["#120a0a", "#b3aeac", "#7d7776", "#4d4747", "#dedad8"],
 };
 // astronaut: w suit, S suit shade, k backpack, v visor, V visor glint, r JVA patch, g boots
 const COL: Record<string, string> = { w: "#f4f6ff", S: "#b6bad6", k: "#8a8fae", v: "#1d2a5e", V: "#7ff6ff", r: "#e91d1d", g: "#5a5f7a" };
@@ -184,19 +186,9 @@ export function createScene(opts: SceneOptions): Scene {
     rnd = makeRnd(7);
     bg.width = W;
     bg.height = H;
-    const sky = ["#120f2a", "#171338", "#1d1744", "#251c50", "#2f215a", "#3d2660", "#4f2b63", "#672f62", "#82345e"];
-    const hz = oy + GROUND,
-      bh = hz / sky.length;
-    for (let y = 0; y < hz; y++) {
-      const f = y / bh,
-        i = Math.min(sky.length - 1, Math.floor(f)),
-        fr = f - i;
-      for (let x = 0; x < W; x++) {
-        const next = fr > 0.75 && i < sky.length - 1 && (x + y) & 1;
-        b.fillStyle = next ? sky[i + 1] : sky[i];
-        b.fillRect(x, y, 1, 1);
-      }
-    }
+    // The sky itself is the red WebGL swirl behind this canvas (redSky.ts),
+    // so only the moon, hills and ground are drawn here.
+    const hz = oy + GROUND;
     const bd = (x: number, y: number, w: number, h: number, c: string) => {
       b.fillStyle = c;
       b.fillRect(x, y, w, h);
@@ -215,18 +207,18 @@ export function createScene(opts: SceneOptions): Scene {
     // far hills + near hills
     for (let x = 0; x < W; x++) {
       const h1 = Math.round(18 + 7 * Math.sin(x * 0.045) + 5 * Math.sin(x * 0.017 + 1.3));
-      bd(x, hz - h1, 1, h1, "#2f2352");
-      if (rnd() < 0.05) bd(x, hz - h1 + 3 + Math.floor(rnd() * 6), 1, 1, "#ffcf7a");
+      bd(x, hz - h1, 1, h1, "#2a0808");
+      if (rnd() < 0.05) bd(x, hz - h1 + 3 + Math.floor(rnd() * 6), 1, 1, "#ff9a6a");
     }
     for (let x = 0; x < W; x++) {
       const h2 = Math.round(8 + 4 * Math.sin(x * 0.07 + 2) + 2 * Math.sin(x * 0.21));
-      bd(x, hz - h2, 1, h2, "#231a40");
+      bd(x, hz - h2, 1, h2, "#170405");
     }
     // ground
-    bd(0, hz, W, H - hz, "#2b2440");
-    bd(0, hz, W, 1, "#4b3f6a");
-    bd(0, hz + 1, W, 1, "#3a3058");
-    for (let i = 0; i < (W * (H - hz)) / 40; i++) bd(Math.floor(rnd() * W), hz + 3 + Math.floor(rnd() * (H - hz - 3)), 2, 1, "#352c50");
+    bd(0, hz, W, H - hz, "#1a0707");
+    bd(0, hz, W, 1, "#4a1414");
+    bd(0, hz + 1, W, 1, "#300d0d");
+    for (let i = 0; i < (W * (H - hz)) / 40; i++) bd(Math.floor(rnd() * W), hz + 3 + Math.floor(rnd() * (H - hz - 3)), 2, 1, "#260a0a");
     // stars
     stars = [];
     for (let i = 0; i < (W * hz) / 260; i++)
@@ -373,16 +365,16 @@ export function createScene(opts: SceneOptions): Scene {
     for (let i = 0; i < len; i++) {
       const hw = Math.round(h0 + ((h1 - h0) * i) / (len - 1));
       row(y0 + i, cx, hw, PAL.steel);
-      if (i % 5 === 3) R(cx - hw + 1, y0 + i, hw * 2 - 2, 1, "#4b4874");
+      if (i % 5 === 3) R(cx - hw + 1, y0 + i, hw * 2 - 2, 1, "#4d4747");
     }
   }
   function drawBooster(cx: number) {
-    for (let y = 96; y < 112; y++) row(y, cx, Math.max(1, Math.round(6 * (1 - Math.pow(1 - (y - 96) / 16, 2)))), PAL.hull);
+    for (let y = 96; y < 112; y++) row(y, cx, Math.max(1, Math.round(6 * (1 - Math.pow(1 - (y - 96) / 16, 2)))), PAL.red);
     for (let y = 112; y < 262; y++) row(y, cx, 6, PAL.hull);
     for (const y of [128, 244]) row(y, cx, 6, PAL.steel);
     bell(cx, 262, 3, 6, 21);
-    R(cx - 4, 283, 8, 5, "#2a1a4a");
-    R(cx - 3, 283, 6, 1, "#5d5a8a");
+    R(cx - 4, 283, 8, 5, "#1a0d0d");
+    R(cx - 3, 283, 6, 1, "#6b6463");
   }
   const doorK: Partial<Record<TargetId, number>> = {};
   let hovered: Target | null = null;
@@ -392,11 +384,11 @@ export function createScene(opts: SceneOptions): Scene {
     const span = () => [DOOR_X, DOOR_X + 7];
     for (let r = -1; r <= 11; r++) {
       const [a, bb] = span();
-      R(a - 1, y0 + r, bb - a + 3, 1, "#2a1a4a");
+      R(a - 1, y0 + r, bb - a + 3, 1, "#1a0d0d");
     }
     for (let r = 0; r < 11; r++) {
       const [a, bb] = span();
-      R(a, y0 + r, bb - a + 1, 1, "#4b4874");
+      R(a, y0 + r, bb - a + 1, 1, "#4d4747");
     }
     const top = Math.round(4 * (1 - k)),
       bot = Math.round(5 * (1 - k));
@@ -405,40 +397,41 @@ export function createScene(opts: SceneOptions): Scene {
         ia = a + 1,
         ib = bb - 1;
       if (ib < ia) continue;
-      if (r <= top) R(ia, y0 + r, ib - ia + 1, 1, r === top ? "#8a8fb8" : "#d4d6ee");
-      else if (r >= 10 - bot) R(ia, y0 + r, ib - ia + 1, 1, r === 10 - bot ? "#8a8fb8" : "#c3c6e2");
+      if (r <= top) R(ia, y0 + r, ib - ia + 1, 1, r === top ? "#8f8886" : "#e6e2e0");
+      else if (r >= 10 - bot) R(ia, y0 + r, ib - ia + 1, 1, r === 10 - bot ? "#8f8886" : "#d3cdcb");
       else {
         R(ia, y0 + r, ib - ia + 1, 1, "#d6f3ff");
         if (ib - ia > 1) R(ia + 1, y0 + r, ib - ia - 1, 1, "#ffffff");
       }
     }
-    R(DOOR_X + 2, y0 - 3, 4, 1, k > 0 ? "#4dff9a" : "#ff3b6b");
+    R(DOOR_X + 2, y0 - 3, 4, 1, k > 0 ? "#4dff9a" : "#ff1a1a");
   }
   function drawRocket() {
     drawBooster(79);
     drawBooster(141);
     for (const y of [140, 236]) {
-      R(85, y, 7, 1, "#76739f");
-      R(128, y, 7, 1, "#76739f");
+      R(85, y, 7, 1, "#7d7776");
+      R(128, y, 7, 1, "#7d7776");
     }
-    for (let y = 40; y < 262; y++) row(y, CX, coreHW(y), PAL.hull);
+    // JVA-red nose and a red band near the fins
+    for (let y = 40; y < 262; y++) row(y, CX, coreHW(y), y < 58 || (y >= 224 && y < 228) ? PAL.red : PAL.hull);
     for (const s of SECTIONS) {
       const hw = coreHW(s.bot);
-      R(CX - hw + 1, s.bot, hw * 2 - 2, 1, "#c9c7ee");
+      R(CX - hw + 1, s.bot, hw * 2 - 2, 1, "#ddd6d3");
     }
     for (let y = 230; y < 262; y++) {
       const e = Math.min(20, Math.round((y - 230) * 1.1));
       if (e < 1) continue;
-      R(CX - 18 - e, y, e, 1, y >= 258 ? "#b9b6e4" : "#eceeff");
-      R(CX + 18, y, e, 1, y >= 258 ? "#9e9bcf" : "#d8d6f5");
-      R(CX - 18 - e, y, 1, 1, "#2a1a4a");
-      R(CX + 17 + e, y, 1, 1, "#2a1a4a");
-      if (e < 20) R(CX - 17 - e, y, 1, 1, "#ffffff");
+      R(CX - 18 - e, y, e, 1, y >= 258 ? "#8f0f12" : "#e91d1d");
+      R(CX + 18, y, e, 1, y >= 258 ? "#6e0a0c" : "#b81414");
+      R(CX - 18 - e, y, 1, 1, "#1a0d0d");
+      R(CX + 17 + e, y, 1, 1, "#1a0d0d");
+      if (e < 20) R(CX - 17 - e, y, 1, 1, "#ff6a5a");
     }
-    R(CX - 38, 262, 76, 1, "#2a1a4a");
+    R(CX - 38, 262, 76, 1, "#1a0d0d");
     for (const x of [102, 110, 118]) bell(x, 262, 2, 4, 21);
-    R(CX - 12, 283, 24, 5, "#2a1a4a");
-    R(CX - 11, 283, 22, 1, "#5d5a8a");
+    R(CX - 12, 283, 24, 5, "#1a0d0d");
+    R(CX - 11, 283, 22, 1, "#6b6463");
     for (const s of SECTIONS) drawDoor(s);
     if (hovered && !hovered.ground) {
       o.globalAlpha = 0.14 + 0.06 * Math.sin(time * 6);
@@ -537,7 +530,7 @@ export function createScene(opts: SceneOptions): Scene {
   function drawPuffs() {
     for (const p of puffs) {
       o.globalAlpha = Math.max(0, 0.55 * (1 - p.t / p.life));
-      disc(Math.round(p.x), Math.round(p.y), Math.round(p.r), "#d8d1ea");
+      disc(Math.round(p.x), Math.round(p.y), Math.round(p.r), "#e2d6d2");
     }
     o.globalAlpha = 1;
   }
@@ -661,6 +654,7 @@ export function createScene(opts: SceneOptions): Scene {
       }
     return out;
   }
+  const CLOUD_EDGE = "#3a0707"; // outline round the whole cloud
   type SkyPx = [number, number, string];
   type Strip = {
     x: number;
@@ -739,9 +733,9 @@ export function createScene(opts: SceneOptions): Scene {
     for (let y = 0; y < gh; y++)
       for (let x = 0; x < gw; x++) {
         let c: string | null = null;
-        if (inL(x, y)) c = inL(x, y + 1) ? "#ffffff" : "#d6d0f5";
-        else if (inB(x, y)) c = n4(inL, x, y) ? "#7466bf" : !inB(x, y + 1) || !inB(x, y + 2) ? "#b2a9e2" : !inB(x, y - 1) ? "#f6f4ff" : "#dcd7f5";
-        else if (n4(inB, x, y)) c = "#1b1533";
+        if (inL(x, y)) c = inL(x, y + 1) ? "#ffffff" : "#ffd2c4";
+        else if (inB(x, y)) c = n4(inL, x, y) ? "#b23a2e" : !inB(x, y + 1) || !inB(x, y + 2) ? "#f0b8ab" : !inB(x, y - 1) ? "#ffffff" : "#fff0ea";
+        else if (n4(inB, x, y)) c = CLOUD_EDGE;
         if (c) strips[Math.floor(x / CL.strip)].push([x % CL.strip, y, c]);
       }
     sky.letters = strips.map((px, i) => {
@@ -779,7 +773,7 @@ export function createScene(opts: SceneOptions): Scene {
       L.vx = 0;
       L.n = 0;
       L.rel = L.px.map(([px, , c]) =>
-        reduce ? Math.random() * 0.35 : 0.15 + (px / L.w) * 0.6 + Math.random() * 0.6 + (c === "#1b1533" ? -0.08 : 0),
+        reduce ? Math.random() * 0.35 : 0.15 + (px / L.w) * 0.6 + Math.random() * 0.6 + (c === CLOUD_EDGE ? -0.08 : 0),
       );
       L.order = L.rel.map((_, i) => i).sort((a, b) => L.rel[a] - L.rel[b]);
       L.ptr = 0;
@@ -809,7 +803,7 @@ export function createScene(opts: SceneOptions): Scene {
           const i = L.order[L.ptr++],
             [px, py, c] = L.px[i];
           L.dead[i] = 1;
-          if (!reduce && c !== "#1b1533" && ++L.n % 5 === 0)
+          if (!reduce && c !== CLOUD_EDGE && ++L.n % 5 === 0)
             wisps.push({
               x: L.x + sky.dx + L.off + px,
               y: L.y + py,
@@ -1128,12 +1122,13 @@ export function createScene(opts: SceneOptions): Scene {
     puffs = puffs.filter((p) => p.t < p.life);
     if (atHome) cam = camHome();
     // compose world
+    o.clearRect(0, 0, W, H); // transparent: the red sky shows through
     o.drawImage(bg, 0, 0);
     for (const s of stars) {
       const a = 0.45 + 0.55 * Math.sin(time * s.s + s.p);
       if (a < 0.15) continue;
       o.globalAlpha = a;
-      o.fillStyle = s.big ? "#fff6d8" : "#cfc7ff";
+      o.fillStyle = s.big ? "#ffffff" : "#ffc4b8";
       o.fillRect(s.x, s.y, 1, 1);
       if (s.big && a > 0.8) {
         o.fillRect(s.x - 1, s.y, 3, 1);
@@ -1146,11 +1141,11 @@ export function createScene(opts: SceneOptions): Scene {
       if (c.x > W + 30) c.x = -c.w - 10;
       const x = Math.round(c.x),
         y = Math.round(c.y);
-      o.fillStyle = "#2c2454";
+      o.fillStyle = "#3a0b0b";
       o.fillRect(x, y, c.w, 3);
       o.fillRect(x + 3, y - 2, c.w - 8, 2);
       o.fillRect(x + 6, y - 4, 6, 2);
-      o.fillStyle = "#3a3070";
+      o.fillStyle = "#5a1414";
       o.fillRect(x + 3, y - 2, c.w - 10, 1);
       o.fillRect(x + 6, y - 4, 5, 1);
     }
@@ -1171,9 +1166,10 @@ export function createScene(opts: SceneOptions): Scene {
     sx = Math.max(0, Math.min(W - vw, sx));
     sy = Math.max(0, Math.min(H - vh, sy));
     ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, cv.width, cv.height);
     ctx.drawImage(off, sx, sy, vw, vh, 0, 0, W * scale, H * scale);
     if (fadeP > 0) {
-      ctx.fillStyle = "#0d0b18";
+      ctx.fillStyle = "#050307";
       const bs = 4 * scale;
       for (let j = 0; j * bs < cv.height; j++)
         for (let i = 0; i * bs < cv.width; i++) if ((BAYER[(j & 3) * 4 + (i & 3)] + 0.5) / 16 < fadeP) ctx.fillRect(i * bs, j * bs, bs, bs);
