@@ -1469,3 +1469,242 @@
     animation: none;
   }
 }
+
+/* ==========================================================================
+   Badge page (/dashboard): the room inside the rocket
+   src/components/cockpit/ (room.ts draws the room; the page sits on the
+   big screen). Positions here are fallbacks: room.ts sets the screen's exact
+   box so it lines up with the pixel bezel (3 CSS px per art pixel).
+   ========================================================================== */
+.ck-room {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  background: #050507;
+}
+.ck-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  image-rendering: pixelated;
+}
+.ck-screen {
+  position: absolute;
+  left: 15px;
+  right: 15px;
+  top: 48px;
+  bottom: 170px;
+  overflow: hidden;
+  /* one-pixel stepped corners, matching the bezel */
+  clip-path: polygon(
+    0 3px, 3px 3px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px,
+    100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%,
+    3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px)
+  );
+  background: radial-gradient(ellipse 120% 90% at 50% 38%, #0d2630 0%, #071519 55%, #030809 100%);
+  color: #ecfbff;
+  font-family: "Pixelify Sans", system-ui, sans-serif;
+  text-shadow: 0 0 6px rgba(120, 230, 255, 0.22);
+}
+.ck-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 12px 18px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(125, 230, 255, 0.35) transparent;
+}
+/* glass: scanlines on the 3px pixel grid, dark curved edges, a slow rolling band */
+.ck-glass {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0, 0, 0, 0.13) 2px 3px),
+    radial-gradient(ellipse 110% 105% at 50% 50%, transparent 62%, rgba(0, 0, 0, 0.5) 100%);
+}
+.ck-glass::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -20%;
+  height: 18%;
+  background: linear-gradient(transparent, rgba(150, 240, 255, 0.05), transparent);
+  animation: ck-roll 8s linear infinite;
+}
+@keyframes ck-roll {
+  to {
+    transform: translateY(650%);
+  }
+}
+/* dimmed by room.ts when the screen flickers */
+.ck-flicker {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #000;
+  opacity: 0;
+}
+/* the overlays sit above the page, in this order; the QR code sits above
+   them all, so scanlines and flicker never get in a camera's way */
+.ck-glass {
+  z-index: 1;
+}
+.ck-flicker {
+  z-index: 2;
+}
+.ck-boot {
+  z-index: 3;
+}
+.ck-screen .panel:has(.qr-box) {
+  z-index: 4;
+}
+/* deep flicker: the picture slips sideways for a moment (offsets, not a
+   transform, which would put the QR code back under the overlays) */
+.ck-jolt .ck-scroll {
+  left: 3px;
+  right: -3px;
+}
+/* power-on: the picture opens out from a bright line across the middle */
+.ck-boot {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ck-boot::before,
+.ck-boot::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  background: #000;
+  animation: ck-boot-top 0.5s steps(7) 0.1s both;
+}
+.ck-boot::before {
+  top: 0;
+  box-shadow: 0 3px 0 rgba(170, 245, 255, 0.9);
+}
+.ck-boot::after {
+  bottom: 0;
+  animation-name: ck-boot-bottom;
+}
+@keyframes ck-boot-top {
+  to {
+    transform: translateY(-101%);
+    box-shadow: none;
+  }
+}
+@keyframes ck-boot-bottom {
+  to {
+    transform: translateY(101%);
+  }
+}
+
+/* the way out: "Exit" over a pixel arrow pointing down, bobbing (no tab bar here) */
+.ck-exit {
+  position: absolute;
+  left: 50%;
+  bottom: env(safe-area-inset-bottom);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  /* no box: the padding only makes the tap area bigger */
+  padding: 8px 18px 6px;
+  transform: translateX(-50%);
+  color: #bff4ff;
+  font: 700 13px/1 "Silkscreen", monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  /* a dark edge first, so it reads over the chair, then the cyan glow */
+  text-shadow:
+    0 0 2px #000,
+    0 0 6px rgba(120, 230, 255, 0.55);
+  -webkit-tap-highlight-color: transparent;
+  animation: ck-bob 1.2s steps(2, jump-none) infinite alternate;
+}
+.ck-exit:active {
+  color: #ffffff;
+}
+.ck-exit-arrow {
+  width: 21px;
+  height: 12px;
+  fill: currentColor;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 4px rgba(120, 230, 255, 0.6));
+}
+@keyframes ck-bob {
+  from {
+    transform: translate(-50%, -3px);
+  }
+  to {
+    transform: translate(-50%, 3px);
+  }
+}
+
+/* the badge page's own parts, restyled for the screen: square pixel edges */
+.ck-eyebrow {
+  font-family: "Silkscreen", monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(170, 240, 255, 0.6);
+}
+.ck-cursor {
+  display: inline-block;
+  width: 6px;
+  height: 11px;
+  margin-left: 4px;
+  vertical-align: -1px;
+  background: rgba(170, 240, 255, 0.7);
+  animation: ck-blink 1s steps(1) infinite;
+}
+@keyframes ck-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.ck-title {
+  margin-top: 6px;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.05;
+}
+.ck-screen .panel {
+  border-radius: 0;
+  border: 2px solid rgba(120, 225, 255, 0.2);
+  background: rgba(3, 12, 16, 0.72);
+  box-shadow: none;
+}
+.ck-screen .panel::after {
+  display: none;
+}
+.ck-screen .rounded-full,
+.ck-screen .rounded-2xl,
+.ck-screen .rounded-xl {
+  border-radius: 0;
+}
+.ck-screen .eyebrow {
+  font-family: "Silkscreen", monospace;
+  letter-spacing: 0.1em;
+}
+.ck-screen h2 {
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ck-exit {
+    animation: none;
+  }
+  .ck-glass::after,
+  .ck-boot,
+  .ck-cursor {
+    animation: none;
+    display: none;
+  }
+}

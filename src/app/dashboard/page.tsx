@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { getMe } from "@/actions/attendee";
 import { MeetYourMatch } from "@/components/MeetYourMatch";
 import { MyQrCard } from "@/components/MyQrCard";
-import { Card, linkClass, Loading, mutedClass, Notice, Page } from "@/components/ui";
+import { CockpitRoom } from "@/components/cockpit/CockpitRoom";
+import { Card, linkClass, Loading, mutedClass, Notice } from "@/components/ui";
 import { INTERNSHIPS } from "@/content/internships";
 import { STARTUPS } from "@/content/startups";
 import { useAttendeeQuery } from "@/lib/identity";
@@ -29,19 +31,37 @@ function StatusRow({ href, label, status, live = false }: { href: string; label:
   );
 }
 
+// The badge page is a room in the rocket: the page sits on the big screen of
+// a dark cockpit, with the astronaut at the desk in front of it.
+function Screen({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <CockpitRoom>
+      <main>
+        <header className="mb-4">
+          <p className="ck-eyebrow">
+            JVA <span className="text-jva-text">·</span> Badge terminal<span className="ck-cursor" aria-hidden="true" />
+          </p>
+          <h1 className="title-dot ck-title">{title}</h1>
+        </header>
+        {children}
+      </main>
+    </CockpitRoom>
+  );
+}
+
 export default function DashboardPage() {
   const { result } = useAttendeeQuery(getMe);
   const { state } = useEventState();
 
-  if (!result) return <Page title="Your Expo"><Loading /></Page>;
-  if (!result.ok) return <Page title="Your Expo"><Notice tone="error">{result.message}</Notice></Page>;
+  if (!result) return <Screen title="Your Expo"><Loading /></Screen>;
+  if (!result.ok) return <Screen title="Your Expo"><Notice tone="error">{result.message}</Notice></Screen>;
   const me = result.data;
   const pitching = STARTUPS.find((s) => s.id === state?.current_pitch);
   const recall = STARTUPS.find((s) => s.id === state?.recall_round);
   const roundsDone = state?.recall_closed.length ?? 0;
 
   return (
-    <Page title={`Hi, ${me.name}`}>
+    <Screen title={`Hi, ${me.name}`}>
       <Card>
         <p className="eyebrow">Your badge</p>
         <p className="mt-2 text-sm capitalize text-white/85">
@@ -115,11 +135,11 @@ export default function DashboardPage() {
         </details>
       </Card>
 
-      <p className="mt-6 text-center text-sm">
+      <p className="mt-5 text-center text-sm">
         <Link href="/timeline" className={linkClass}>Timeline</Link>
         <span className="mx-3 text-jva">·</span>
         <Link href="/team" className={linkClass}>Organizing team</Link>
       </p>
-    </Page>
+    </Screen>
   );
 }
