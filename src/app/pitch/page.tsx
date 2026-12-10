@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
 import { askQuestion } from "@/actions/qa";
-import { buttonClass, Card, faintClass, inputClass, Loading, mutedClass, Notice, Page } from "@/components/ui";
+import { buttonClass, Card, faintClass, inputClass, linkClass, Loading, mutedClass, Notice, Page } from "@/components/ui";
 import { STARTUPS } from "@/content/startups";
 import { useDeviceToken, useResultHandler } from "@/lib/identity";
 import { useEventState } from "@/lib/useEventState";
@@ -16,8 +17,9 @@ export default function PitchPage() {
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const [sending, setSending] = useState(false);
 
-  if (!state || !token) return <Page title="Now pitching"><Loading /></Page>;
+  if (!state || !token) return <Page title="Pitch Meeting"><Loading /></Page>;
   const startup = STARTUPS.find((s) => s.id === state.current_pitch);
+  const recall = STARTUPS.find((s) => s.id === state.recall_round);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -39,7 +41,15 @@ export default function PitchPage() {
   }
 
   return (
-    <Page title="Now pitching">
+    <Page title="Pitch Meeting">
+      {recall && (
+        <Notice tone="success">
+          Recall round open: {recall.name}.{" "}
+          <Link href="/guess" className={`font-semibold ${linkClass}`}>
+            Answer now to earn extra capital
+          </Link>
+        </Notice>
+      )}
       <Card live={!!startup} className="py-6">
         {startup ? (
           <>
@@ -64,8 +74,9 @@ export default function PitchPage() {
         <Card>
           <form onSubmit={onSubmit}>
             <label htmlFor="question" className="block text-lg font-bold">
-              Ask {startup.name} a question
+              Ask the Founder
             </label>
+            <p className={`text-sm ${mutedClass}`}>Your question goes to {startup.name}.</p>
             <textarea
               id="question"
               className={`${inputClass} mt-3 h-28 resize-none`}

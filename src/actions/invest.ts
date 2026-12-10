@@ -3,24 +3,37 @@
 import { STARTUPS } from "@/content/startups";
 import { findAttendee, getEventState, guarded } from "@/lib/attendee.server";
 import { BUDGET } from "@/lib/constants";
+import { personalBudget, type RoundResult } from "@/lib/recall";
+import { myRecallResults } from "@/lib/recall.server";
 import { rankStartups } from "@/lib/scoring";
 import { serviceClient } from "@/lib/supabase/server";
 import { fail, ok, type ActionResult, type ErrorCode } from "@/lib/types";
 
-export type MyInvestments = { allocations: Record<string, number>; ownStartupId: string | null };
+export type MyInvestments = {
+  allocations: Record<string, number>;
+  ownStartupId: string | null;
+  // Personal budget (F3) = baseBudget + the recall bonus of every closed round.
+  budget: number;
+  baseBudget: number;
+  bonuses: RoundResult[];
+};
 
 export async function getMyInvestments(token: string): Promise<ActionResult<MyInvestments>> {
   return guarded(async () => {
     const me = await findAttendee(token);
     if (!me) return fail("UNKNOWN_ATTENDEE");
-    const { data, error } = await serviceClient()
-      .from("investments")
-      .select("startup_id, amount")
-      .eq("attendee_id", me.id);
+    const state = await getEventState();
+    const [{ data, error }, { results }] = await Promise.all([
+      serviceClient().from("investments").select("startup_id, amount").eq("attendee_id", me.id),
+      myRecallResults(me.id, state.recall_closed),
+    ]);
     if (error) throw error;
     return ok({
       allocations: Object.fromEntries(data.map((i) => [i.startup_id, i.amount])),
       ownStartupId: me.startup_id,
+      budget: personalBudget(results),
+      baseBudget: BUDGET,
+      bonuses: results,
     });
   });
 }
@@ -53,16 +66,21 @@ export async function submitInvestments(token: string, allocations: Record<strin
     }
     const nonZero = entries.filter(([, amount]) => amount > 0);
     if (nonZero.some(([startupId]) => startupId === me.startup_id)) return fail("SELF_INVEST");
-    if (nonZero.reduce((sum, [, amount]) => sum + amount, 0) > BUDGET) return fail("OVER_BUDGET");
 
     const state = await getEventState();
     if (!state.investing_open) return fail("INVESTING_CLOSED");
+
+    // The personal budget is computed here on the server, never sent by the
+    // phone. Rounds can't close while investing is open, so it can't change
+    // between this read and the SQL call.
+    const budget = personalBudget((await myRecallResults(me.id, state.recall_closed)).results);
+    if (nonZero.reduce((sum, [, amount]) => sum + amount, 0) > budget) return fail("OVER_BUDGET");
 
     const { error } = await serviceClient().rpc("replace_investments", {
       p_attendee: me.id,
       p_allocations: nonZero.map(([startup_id, amount]) => ({ startup_id, amount })),
       p_allowed: STARTUPS.map((s) => s.id).filter((id) => id !== me.startup_id),
-      p_budget: BUDGET,
+      p_budget: budget,
     });
     if (error) {
       const code = SQL_ERRORS[error.message];

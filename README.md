@@ -2,10 +2,10 @@
 
 A phone web app for JVA's one-day **Product Expo**. Attendees scan a QR code (no app, no account) and:
 
-- 🧩 **guess** what each of the 5 startups really does (quiz)
+- 🧩 **screen the deals**: guess what each of the 4 startups really does
 - 💬 **ask questions** to the startup on stage
 - 💴 **invest** ¥1,000,000 of play money, with live totals and an Audience Award
-- 🤝 get matched into **networking groups** with conversation starters
+- 🤝 networking groups with conversation starters (built, but not used on the night)
 
 The event team runs every phase by hand from an **admin page** (`/admin`).
 

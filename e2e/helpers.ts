@@ -12,16 +12,28 @@ const service = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
-export async function resetEvent(): Promise<void> {
+// Reset, then open registration (attendees register before the admin logs in).
+export async function resetEvent({ registrationOpen = true } = {}): Promise<void> {
   const { error } = await service.rpc("reset_event");
   if (error) throw error;
+  const { error: openError } = await service.from("event_state").update({ registration_open: registrationOpen }).eq("id", 1);
+  if (openError) throw openError;
 }
+
+// The event code from .env.local (the app container reads the same file).
+export const EVENT_CODE = process.env.EVENT_CODE ?? "";
 
 // answers.server.ts imports "server-only", which refuses to load outside Next,
 // so read the answer map from the source text instead.
 export function readAnswers(): Record<string, number> {
   const source = readFileSync("src/content/answers.server.ts", "utf8");
   return Object.fromEntries([...source.matchAll(/^\s+(\w+):\s*(\d+),/gm)].map((m) => [m[1], Number(m[2])]));
+}
+
+// Same for RECALL_ANSWERS ("aurora-q1": 1, …).
+export function readRecallAnswers(): Record<string, number> {
+  const source = readFileSync("src/content/answers.server.ts", "utf8");
+  return Object.fromEntries([...source.matchAll(/^\s+"([\w-]+)":\s*(\d+),/gm)].map((m) => [m[1], Number(m[2])]));
 }
 
 // A separate browser context = a separate phone with its own localStorage.
@@ -43,31 +55,45 @@ export async function register(
     linkedin?: string;
   },
 ): Promise<void> {
-  await page.goto("/");
-  await expect(page).toHaveURL(/\/register/);
+  // Like scanning the QR on a name card: the code is pre-filled (F2).
+  await page.goto(`/register?code=${encodeURIComponent(EVENT_CODE)}`);
+  await expect(page.getByLabel("Event code")).toHaveValue(EVENT_CODE);
 
   // Step 1: about you
   await page.getByLabel("Your name").fill(person.name);
   if (person.startup) {
-    await page.getByText("Pitching on stage today?").click();
-    await page.getByLabel("Which startup are you pitching with?").selectOption({ label: person.startup });
+    // The startup list is a pixel dropdown (not a native <select>).
+    await page.getByRole("combobox", { name: "Which startup are you pitching with?" }).click();
+    await page.getByRole("option", { name: person.startup }).click();
   } else {
     await page.getByText(person.role, { exact: true }).click();
   }
-  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Next page", exact: true }).click();
 
   // Step 2: interests
   await expect(page.getByRole("heading", { name: "Your interests" })).toBeVisible();
   for (const sector of person.sectors) await page.getByText(sector, { exact: true }).click();
-  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Next page", exact: true }).click();
 
   // Step 3: stay connected
   await expect(page.getByRole("heading", { name: "Stay connected" })).toBeVisible();
   await page.getByLabel("Email", { exact: true }).fill(person.email ?? `${person.name.toLowerCase()}@example.com`);
   if (person.instagram) await page.getByLabel(/Instagram handle/).fill(person.instagram);
   if (person.linkedin) await page.getByLabel(/LinkedIn profile link/).fill(person.linkedin);
-  await page.getByRole("button", { name: "Join the Expo" }).click();
-  await expect(page.getByRole("heading", { name: `Hi, ${person.name}` })).toBeVisible();
+  await page.getByRole("button", { name: "Join the Fund" }).click();
+  // New attendees land on the launch pad (the rocket home screen).
+  await expect(page).toHaveURL(/\/launchpad$/);
+  await expect(page.getByText(`${person.name} ·`)).toBeVisible();
+}
+
+// On the launch pad, send the astronaut into a section of the rocket by its
+// sign. Focus + Enter rather than a click: in dev mode Next's "N" badge can sit
+// on top of things near the screen edge.
+export async function enterSection(page: Page, name: string | RegExp): Promise<void> {
+  const button = page.getByRole("navigation", { name: "Rocket sections" }).getByRole("button", { name });
+  await expect(button).toBeEnabled({ timeout: 15_000 });
+  await button.focus();
+  await button.press("Enter");
 }
 
 // Click an admin button and wait until the panel shows the flipped label,
@@ -75,6 +101,12 @@ export async function register(
 export async function adminToggle(host: Page, name: string, flippedTo: string): Promise<void> {
   await host.getByRole("button", { name, exact: true }).click();
   await expect(host.getByRole("button", { name: flippedTo, exact: true })).toBeVisible();
+}
+
+// Press a startup's "+ ¥50,000" button on the Term Sheet n times.
+export async function addSteps(page: Page, startup: string, n: number): Promise<void> {
+  const plus = page.getByRole("button", { name: `Add ¥50,000 to ${startup}` });
+  for (let i = 0; i < n; i++) await plus.click();
 }
 
 export async function shot(page: Page, name: string): Promise<void> {

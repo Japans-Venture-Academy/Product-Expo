@@ -1,8 +1,9 @@
 "use server";
 
 import { ANSWERS } from "@/content/answers.server";
-import { STARTUPS } from "@/content/startups";
+import { RECALL_QUESTIONS, STARTUPS } from "@/content/startups";
 import { findAttendee, getEventState, guarded, selectAll } from "@/lib/attendee.server";
+import { closedRecallKey } from "@/lib/recall.server";
 import { rankQuiz, scoreGuesses } from "@/lib/scoring";
 import { serviceClient } from "@/lib/supabase/server";
 import { fail, ok, type ActionResult } from "@/lib/types";
@@ -45,7 +46,12 @@ export type QuizResults =
       revealed: true;
       answers: Record<string, number>;
       myGuesses: Record<string, number>;
+      // Total = Deal Screening (1 per startup) + recall (1 per question of a
+      // closed round). maxScore = 4 + 12 = 16.
       myScore: number;
+      myScreeningScore: number;
+      myRecallScore: number;
+      maxScore: number;
       myRank: number | null;
       entrants: number;
       leaderboard: { rank: number; name: string; score: number; isMe: boolean }[];
@@ -63,7 +69,7 @@ export async function getQuizResults(token: string): Promise<ActionResult<QuizRe
     if (!state.quiz_revealed) return ok({ revealed: false });
 
     const db = serviceClient();
-    const [attendees, guesses] = await Promise.all([
+    const [attendees, guesses, recallAnswers] = await Promise.all([
       selectAll((from, to) => db.from("attendees").select("id, name, created_at").order("id").range(from, to)),
       selectAll((from, to) =>
         db
@@ -73,28 +79,47 @@ export async function getQuizResults(token: string): Promise<ActionResult<QuizRe
           .order("startup_id")
           .range(from, to),
       ),
+      selectAll((from, to) =>
+        db
+          .from("recall_answers")
+          .select("attendee_id, question_id, option_index, updated_at")
+          .order("attendee_id")
+          .order("question_id")
+          .range(from, to),
+      ),
     ]);
 
+    // Recall answers of closed rounds count like guesses: their question id
+    // is the key, and the key only covers closed rounds (F3), so answers to a
+    // round that is still open neither score nor move the tie-break.
+    const recallKey = closedRecallKey(state.recall_closed);
+    const key: Record<string, number> = { ...ANSWERS, ...recallKey };
     const byAttendee = new Map<string, { startupId: string; optionIndex: number; updatedAt: string }[]>();
-    for (const g of guesses) {
-      const list = byAttendee.get(g.attendee_id) ?? [];
-      list.push({ startupId: g.startup_id, optionIndex: g.option_index, updatedAt: g.updated_at });
-      byAttendee.set(g.attendee_id, list);
-    }
+    const add = (attendeeId: string, itemId: string, optionIndex: number, updatedAt: string) => {
+      const list = byAttendee.get(attendeeId) ?? [];
+      list.push({ startupId: itemId, optionIndex, updatedAt });
+      byAttendee.set(attendeeId, list);
+    };
+    for (const g of guesses) add(g.attendee_id, g.startup_id, g.option_index, g.updated_at);
+    for (const a of recallAnswers) if (a.question_id in recallKey) add(a.attendee_id, a.question_id, a.option_index, a.updated_at);
     // Only people who answered at least once are ranked.
     const ranking = rankQuiz(
       attendees
         .filter((a) => byAttendee.has(a.id))
         .map((a) => ({ attendeeId: a.id, name: a.name, createdAt: a.created_at, guesses: byAttendee.get(a.id)! })),
-      ANSWERS,
+      key,
     );
 
     const mine = byAttendee.get(me.id) ?? [];
+    const myScreening = mine.filter((g) => g.startupId in ANSWERS);
     return ok({
       revealed: true,
       answers: { ...ANSWERS },
-      myGuesses: Object.fromEntries(mine.map((g) => [g.startupId, g.optionIndex])),
-      myScore: scoreGuesses(mine, ANSWERS),
+      myGuesses: Object.fromEntries(myScreening.map((g) => [g.startupId, g.optionIndex])),
+      myScore: scoreGuesses(mine, key),
+      myScreeningScore: scoreGuesses(myScreening, ANSWERS),
+      myRecallScore: scoreGuesses(mine, recallKey),
+      maxScore: STARTUPS.length + RECALL_QUESTIONS.length,
       myRank: ranking.find((r) => r.attendeeId === me.id)?.rank ?? null,
       entrants: ranking.length,
       leaderboard: ranking.slice(0, LEADERBOARD_SIZE).map((r) => ({

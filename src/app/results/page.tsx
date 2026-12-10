@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { getQuizResults } from "@/actions/guess";
 import { getInvestingResults, type InvestingResults } from "@/actions/invest";
 import { Bar, Card, Loading, mutedClass, Notice, Page } from "@/components/ui";
-import { STARTUPS } from "@/content/startups";
+import { RECALL_QUESTIONS, STARTUPS } from "@/content/startups";
 import { formatYen } from "@/lib/constants";
 import { useAttendeeQuery } from "@/lib/identity";
 import { useEventState } from "@/lib/useEventState";
@@ -25,15 +25,18 @@ function QuizSection({ revealed }: { revealed: boolean }) {
   if (!result) return <Loading />;
   if (!result.ok) return <Notice tone="error">{result.message}</Notice>;
   const quiz = result.data;
-  if (!quiz.revealed) return <Notice>Quiz answers are revealed after guessing closes.</Notice>;
+  if (!quiz.revealed) return <Notice>Deal Screening answers are revealed after screening closes.</Notice>;
 
   return (
     <>
       <Card className="py-6 text-center">
-        <p className="eyebrow">Your quiz score</p>
+        <p className="eyebrow">Your score</p>
         <p className="mt-2 text-6xl font-black tabular-nums tracking-[-0.05em]" data-testid="quiz-score">
           <span className="grad-text">{quiz.myScore}</span>
-          <span className="text-white/35">/{STARTUPS.length}</span>
+          <span className="text-white/35">/{quiz.maxScore}</span>
+        </p>
+        <p className={`mt-2 text-sm tabular-nums ${mutedClass}`}>
+          Deal Screening {quiz.myScreeningScore}/{STARTUPS.length} · Recall {quiz.myRecallScore}/{RECALL_QUESTIONS.length}
         </p>
         {quiz.myRank && (
           <p className={`mt-2 text-sm ${mutedClass}`}>
@@ -64,12 +67,15 @@ function QuizSection({ revealed }: { revealed: boolean }) {
           {quiz.leaderboard.map((row) => (
             <li
               key={row.rank}
-              className={`flex justify-between rounded-xl px-3 py-2 tabular-nums ${row.isMe ? "border border-jva-hi/50 bg-jva/20 font-bold" : "text-white/80"}`}
+              className={`flex justify-between gap-3 rounded-xl px-3 py-2 tabular-nums ${row.isMe ? "border border-jva-hi/50 bg-jva/20 font-bold" : "text-white/80"}`}
             >
               <span>
                 <span className={row.rank <= 3 ? "text-jva-text" : "text-white/45"}>{row.rank}.</span> {row.name}
+                {row.rank === 1 && (
+                  <span className="ml-2 whitespace-nowrap rounded-full bg-amber-300 px-2 py-0.5 text-[11px] font-bold text-[#1d1405]">Top Deal Screener</span>
+                )}
               </span>
-              <span>{row.score} pts</span>
+              <span className="shrink-0">{row.score} pts</span>
             </li>
           ))}
         </ol>
@@ -139,10 +145,10 @@ function InvestingSection({ revealed }: { revealed: boolean }) {
 
 export default function ResultsPage() {
   const { state } = useEventState();
-  if (!state) return <Page title="Results"><Loading /></Page>;
+  if (!state) return <Page title="Exit Day"><Loading /></Page>;
   return (
-    <Page title="Results">
-      <SectionTitle first>Quiz</SectionTitle>
+    <Page title="Exit Day">
+      <SectionTitle first>Deal Screening</SectionTitle>
       <QuizSection revealed={state.quiz_revealed} />
       <SectionTitle>Investing</SectionTitle>
       <InvestingSection revealed={state.investing_revealed} />

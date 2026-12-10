@@ -33,6 +33,19 @@ export async function findCard(cardId: unknown) {
   return data;
 }
 
+// The extra fields the card's conversation questions are built from. Server
+// code only: the card page receives the finished questions, never these fields.
+export async function findCardQuestionFields(cardId: unknown) {
+  if (typeof cardId !== "string" || !UUID.test(cardId)) return null;
+  const { data, error } = await serviceClient()
+    .from("attendees")
+    .select("id, role, organization, startup_id, intro, sectors, looking_for, card_id")
+    .eq("card_id", cardId)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
 export async function getEventState(): Promise<EventState> {
   const { data, error } = await serviceClient().from("event_state").select("*").eq("id", 1).single();
   if (error) throw error;
