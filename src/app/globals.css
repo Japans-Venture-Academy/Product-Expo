@@ -779,3 +779,693 @@
     animation: none;
   }
 }
+
+/* =========================================================
+   Join the Fund: the pixel sign-up page (src/app/register).
+   First person: you are the astronaut, holding a clipboard. Each step is
+   a printed paper form under the metal clip; your answers are written in
+   blue pen (the Micro 5 pixel font). "Next page" (bottom-right corner,
+   flashing) makes a hand lift the sheet from the bottom and flip it up over
+   the clip, where it stays folded. Sprites: src/components/register/sprites.tsx.
+   Same pixel fonts as the launch pad. Classes start with rg-. */
+
+.rg-page {
+  position: relative;
+  min-height: 100dvh;
+  /* the flipping sheet and the hand's sleeve may poke outside: cut them off */
+  overflow: clip;
+  background:
+    radial-gradient(ellipse 80% 45% at 50% 0%, rgba(120, 12, 12, 0.45), transparent 70%),
+    #0a0a0f;
+  color: #fff3dc;
+  font: 16px/1.5 "Pixelify Sans", system-ui, sans-serif;
+}
+/* Pixelify Sans's "fi" ligature draws a broken glyph ("find" reads "And").
+   font-feature-settings, because the CSS minifier folds font-variant-ligatures
+   into the font shorthand and loses it. */
+.rg-page,
+.rg-page input,
+.rg-page select {
+  font-feature-settings:
+    "liga" 0,
+    "clig" 0;
+}
+.rg-wrap {
+  max-width: 28rem;
+  margin: 0 auto;
+  /* room at the bottom for the hand when it grabs the page */
+  padding: max(16px, env(safe-area-inset-top)) 14px max(80px, env(safe-area-inset-bottom));
+}
+.rg-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 11px/1 "Silkscreen", monospace;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: rgba(243, 227, 195, 0.75);
+}
+.rg-top b {
+  color: #ff2a2a;
+  font-weight: 400;
+}
+.rg-title {
+  margin-top: 14px;
+  font: 400 30px/1.05 "Silkscreen", monospace;
+  letter-spacing: -0.01em;
+  color: #fff;
+  text-shadow: 3px 3px 0 #5a0a0a;
+}
+.rg-lead {
+  margin-top: 8px;
+  font-size: 18px;
+  line-height: 1.3;
+}
+.rg-lead span {
+  color: #ff4d3a;
+}
+.rg-sub {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: rgba(255, 243, 220, 0.62);
+}
+
+/* notices above the clipboard (tips, "registration isn't open") */
+.rg-notice {
+  margin-top: 14px;
+  padding: 9px 12px 9px 16px;
+  font-size: 15px;
+  line-height: 1.4;
+  border: 2px solid #3fa9ff;
+  background: rgba(63, 169, 255, 0.1);
+  box-shadow: inset 4px 0 0 #3fa9ff;
+}
+.rg-notice-error {
+  border-color: #ff6a5a;
+  background: rgba(233, 29, 29, 0.14);
+  box-shadow: inset 4px 0 0 #ff6a5a;
+}
+
+/* the inside of the helmet: dark rim and a faint glare, over everything */
+.rg-visor {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      118deg,
+      transparent 0 9%,
+      rgba(255, 255, 255, 0.06) 9% 12%,
+      transparent 12% 14%,
+      rgba(255, 255, 255, 0.04) 14% 15.5%,
+      transparent 15.5%
+    ),
+    radial-gradient(ellipse 125% 105% at 50% 50%, transparent 68%, rgba(0, 0, 0, 0.5) 100%);
+  box-shadow: inset 0 0 0 4px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- the clipboard ---------- */
+.rg-board {
+  position: relative;
+  margin-top: 34px;
+  padding: 34px 10px 14px;
+  background: #8b5a2b;
+  /* pixel wood grain */
+  background-image:
+    repeating-linear-gradient(transparent 0 7px, rgba(0, 0, 0, 0.09) 7px 9px, transparent 9px 19px, rgba(255, 255, 255, 0.06) 19px 21px),
+    repeating-linear-gradient(90deg, transparent 0 53px, rgba(0, 0, 0, 0.06) 53px 55px);
+  border: 3px solid #2b1a0e;
+  box-shadow:
+    inset 3px 3px 0 #b07a43,
+    inset -3px -3px 0 #5e3a1a,
+    6px 6px 0 rgba(0, 0, 0, 0.45);
+}
+.rg-sheets {
+  --rg-flip-time: 1.3s;
+  position: relative;
+}
+/* the metal clip: its bottom three pixel rows press on the paper */
+.rg-clip {
+  position: absolute;
+  z-index: 5;
+  top: -40px;
+  left: 50%;
+  translate: -50% 0;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.3));
+}
+/* pages already flipped up over the clip, folded and covering it */
+.rg-folded {
+  position: absolute;
+  z-index: 6;
+  top: -46px;
+  left: -2px;
+  right: -2px;
+  height: 62px;
+  border: 2px solid #2a2333;
+  /* back of the paper, with the print faintly showing through and a rolled edge */
+  background:
+    linear-gradient(transparent 0 calc(100% - 12px), #f7f3ea calc(100% - 12px) calc(100% - 8px), #cfc7b4 calc(100% - 8px)),
+    repeating-linear-gradient(transparent 0 8px, rgba(38, 34, 43, 0.07) 8px 10px),
+    #e4ddcd;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+}
+/* the first page turn: the fold appears right as the turning sheet lands on
+   it (and goes away right as it lifts off, going back) */
+.rg-fold-in,
+.rg-fold-out {
+  animation: rg-fold-show var(--rg-flip-time) linear both;
+}
+.rg-fold-out {
+  animation-direction: reverse;
+}
+@keyframes rg-fold-show {
+  0%,
+  84% {
+    opacity: 0;
+  }
+  85%,
+  100% {
+    opacity: 1;
+  }
+}
+/* two or more pages flipped: a second sheet edge peeks out under the roll */
+.rg-folded[data-n="2"] {
+  box-shadow:
+    0 3px 0 #e4ddcd,
+    0 5px 0 #2a2333,
+    0 9px 0 rgba(0, 0, 0, 0.25);
+}
+
+/* ---------- the paper form ---------- */
+.rg-paper {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 26px 14px 0;
+  background: #f3eedf;
+  color: #26222b;
+  border: 2px solid #2a2333;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.28);
+}
+/* the pages still to fill in peek out under this one */
+.rg-paper[data-left="1"] {
+  box-shadow:
+    4px 4px 0 0 #e2d9c6,
+    4px 4px 0 2px #2a2333,
+    8px 8px 0 2px rgba(0, 0, 0, 0.28);
+}
+.rg-paper[data-left="2"] {
+  box-shadow:
+    4px 4px 0 0 #e2d9c6,
+    4px 4px 0 2px #2a2333,
+    8px 8px 0 0 #d6ccb7,
+    8px 8px 0 2px #2a2333,
+    12px 12px 0 2px rgba(0, 0, 0, 0.28);
+}
+/* All three pages sit on top of each other in one grid cell, so the sheet is
+   always as tall as the longest page; only the current one is visible. */
+.rg-stack {
+  display: grid;
+  flex: 1;
+}
+.rg-leaf {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+}
+.rg-away {
+  visibility: hidden;
+}
+/* printed header band */
+.rg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  background: #26222b;
+  color: #f3eedf;
+}
+.rg-head h2 {
+  font: 400 14px/1.1 "Silkscreen", monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.rg-head h2:focus {
+  outline: none;
+}
+.rg-head p {
+  flex-shrink: 0;
+  font: 400 10px/1 "Silkscreen", monospace;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: rgba(243, 238, 223, 0.75);
+}
+.rg-hint {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #5b5563;
+}
+.rg-field {
+  margin-top: 18px;
+}
+/* printed question */
+.rg-label {
+  display: block;
+  font: 400 11px/1.3 "Silkscreen", monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #26222b;
+}
+.rg-label small {
+  font-size: 10px;
+  color: #8a8392;
+}
+/* the answer: blue ballpoint on a dashed writing line */
+.rg-input {
+  display: block;
+  width: 100%;
+  margin-top: 2px;
+  padding: 2px 2px 0;
+  border: 0;
+  border-bottom: 2px dashed #8a8392;
+  border-radius: 0;
+  background: transparent;
+  color: #1f3c9e;
+  caret-color: #1f3c9e;
+  font: 400 30px/1.05 "Micro 5", "Pixelify Sans", monospace;
+  letter-spacing: 0.02em;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.rg-input::placeholder {
+  font: 400 15px/1 "Pixelify Sans", system-ui, sans-serif;
+  letter-spacing: 0;
+  color: #b2ab9d;
+}
+.rg-input:focus {
+  border-bottom: 2px solid #1f3c9e;
+  background: rgba(31, 60, 158, 0.05);
+}
+.rg-input[aria-invalid="true"] {
+  border-bottom-color: #c4161c;
+}
+.rg-code {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+/* the startup dropdown: a pixel button and a pixel list (PixelSelect in page.tsx) */
+.rg-select {
+  position: relative;
+}
+.rg-select-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  cursor: pointer;
+  text-align: left;
+}
+.rg-select-btn svg {
+  flex-shrink: 0;
+  margin-right: 4px;
+}
+.rg-arrow-up {
+  scale: 1 -1;
+}
+.rg-list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: #fbf8ef;
+  border: 2px solid #26222b;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.3);
+}
+.rg-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  cursor: pointer;
+  font: 400 12px/1.2 "Silkscreen", monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #26222b;
+}
+.rg-list li.rg-active {
+  background: #26222b;
+  color: #f3eedf;
+}
+/* a pen dot marks the chosen one */
+.rg-pick {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+}
+.rg-list li[aria-selected="true"] .rg-pick {
+  background: #1f3c9e;
+}
+.rg-list li.rg-active[aria-selected="true"] .rg-pick {
+  background: #8fb0ff;
+}
+.rg-small {
+  margin-top: 5px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #6b6575;
+}
+/* mistakes are marked in red pen */
+.rg-error {
+  margin-top: 4px;
+  font: 400 22px/1.05 "Micro 5", "Pixelify Sans", monospace;
+  color: #c4161c;
+}
+.rg-error::before {
+  content: "! ";
+}
+.rg-paper .rg-notice-error {
+  border: 2px solid #c4161c;
+  background: rgba(196, 22, 28, 0.06);
+  box-shadow: none;
+  color: #c4161c;
+}
+
+/* printed tick boxes: student / investor, sectors, goals, Meet your match */
+.rg-roles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+  transition: opacity 0.2s;
+}
+.rg-opt,
+.rg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  color: #26222b;
+}
+.rg-opt {
+  padding: 6px 2px;
+  font: 400 13px/1 "Silkscreen", monospace;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.rg-chip {
+  padding: 3px 2px;
+  font-size: 15px;
+  line-height: 1.2;
+}
+.rg-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 8px;
+}
+.rg-box {
+  position: relative;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #26222b;
+  background: #fbf8ef;
+}
+/* the pen tick overshoots the box, like a real one */
+.rg-tick {
+  position: absolute;
+  left: -1px;
+  bottom: 1px;
+}
+.rg-opt:has(:focus-visible),
+.rg-chip:has(:focus-visible),
+.rg-toggle:has(:focus-visible) {
+  outline: 2px dashed #1f3c9e;
+  outline-offset: 2px;
+}
+
+/* "Pitching on stage today?": always open, so the page never changes length */
+.rg-pitch {
+  margin-top: 18px;
+  padding: 8px 10px 10px;
+  border: 2px dashed #a49d90;
+}
+.rg-sublabel {
+  display: block;
+  margin-top: 4px;
+}
+.rg-invisible {
+  visibility: hidden;
+}
+.rg-divider {
+  margin-top: 20px;
+  border-top: 2px dashed #cfc7b4;
+}
+
+/* "Meet your match": a tick box with its printed explanation */
+.rg-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 10px;
+  cursor: pointer;
+  border: 2px solid #26222b;
+}
+.rg-toggle .rg-box {
+  margin-top: 1px;
+}
+.rg-toggle strong {
+  display: block;
+  font: 400 13px/1.2 "Silkscreen", monospace;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.rg-toggle .rg-hint {
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.rg-foot {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 13px;
+  color: #6b6575;
+}
+
+/* ---------- the page corners: Back and the flashing Next page ---------- */
+/* pinned to the bottom of the sheet, however long the page is */
+.rg-corners {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  min-height: 44px;
+  margin: auto -14px 0;
+  padding-top: 18px;
+}
+.rg-corner {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: #000;
+  font: 400 14px/1 "Silkscreen", monospace;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.rg-corner span {
+  padding-bottom: 6px;
+}
+.rg-tri {
+  display: block;
+  flex-shrink: 0;
+}
+.rg-turn-next {
+  margin-left: auto;
+  padding-left: 12px;
+  padding-top: 12px;
+  animation: rg-flash 1.2s steps(5) infinite alternate;
+}
+.rg-turn-back {
+  color: #6b6575;
+  font-size: 12px;
+  padding-right: 12px;
+  padding-top: 12px;
+}
+.rg-turn-back .rg-tri {
+  scale: -1 1;
+}
+.rg-corner:focus-visible {
+  outline: 2px dashed #1f3c9e;
+  outline-offset: -4px;
+}
+.rg-corner:active {
+  translate: 0 1px;
+}
+.rg-corner:disabled {
+  animation: none;
+  opacity: 0.4;
+  cursor: default;
+}
+@keyframes rg-flash {
+  to {
+    opacity: 0.2;
+  }
+}
+
+/* ---------- the page flip ----------
+   The turning sheet swings up around the hinge under the clip (14px down),
+   shows its blank back, and settles into the fold over the clip, where it
+   cross-fades into .rg-folded. It passes the clip exactly when it stands
+   edge-on (50%), so that is when it moves in front of it: no jump. The hand
+   glides in from the right side, holds the bottom edge all the way, then
+   glides back out. Going back plays all of it in reverse. --rg-flip-time
+   (on .rg-sheets) matches FLIP_MS in page.tsx. */
+.rg-flip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  perspective: 2600px;
+  perspective-origin: 50% 14px;
+  pointer-events: none;
+  animation: rg-flip-z var(--rg-flip-time) linear both;
+}
+.rg-flip-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  transform-origin: 50% 14px;
+  transform-style: preserve-3d;
+  animation: rg-flip-turn var(--rg-flip-time) linear both;
+}
+.rg-flip-sheet > .rg-paper {
+  flex: 1;
+  backface-visibility: hidden;
+  box-shadow: none;
+}
+.rg-flip-back {
+  position: absolute;
+  inset: 0;
+  transform: rotateX(180deg);
+  backface-visibility: hidden;
+  border: 2px solid #2a2333;
+  background:
+    repeating-linear-gradient(transparent 0 8px, rgba(38, 34, 43, 0.07) 8px 10px),
+    #e4ddcd;
+}
+.rg-flip-hand {
+  --rg-edge: calc((100% - 100vw) / 2);
+  position: absolute;
+  width: 88px;
+  animation: rg-flip-hand var(--rg-flip-time) linear both;
+  filter: drop-shadow(3px 4px 0 rgba(0, 0, 0, 0.25));
+}
+.rg-flip-hand svg {
+  display: block;
+}
+.rg-flip-down,
+.rg-flip-down .rg-flip-sheet,
+.rg-flip-down .rg-flip-hand {
+  animation-direction: reverse;
+}
+/* under the clip while below the hinge, in front of it once past edge-on;
+   at the very end it fades into the fold drawn underneath */
+@keyframes rg-flip-z {
+  0%,
+  49.9% {
+    z-index: 2;
+    opacity: 1;
+  }
+  50%,
+  88% {
+    z-index: 8;
+    opacity: 1;
+  }
+  100% {
+    z-index: 8;
+    opacity: 0;
+  }
+}
+@keyframes rg-flip-turn {
+  0%,
+  15% {
+    transform: rotateX(0deg) scaleY(1);
+  }
+  27% {
+    transform: rotateX(30deg) scaleY(1);
+  }
+  38% {
+    transform: rotateX(60deg) scaleY(1);
+  }
+  50% {
+    transform: rotateX(90deg) scaleY(1);
+  }
+  62% {
+    transform: rotateX(120deg) scaleY(0.7);
+  }
+  73% {
+    transform: rotateX(150deg) scaleY(0.35);
+  }
+  85%,
+  100% {
+    transform: rotateX(180deg) scaleY(var(--fold-s, 0.08));
+  }
+}
+/* The hand reaches in sideways from the right edge of the screen (its cuff is
+   cut off there), level with the sheet's bottom edge, glides up with it, then
+   slides back out to the right. --rg-edge = the screen's right edge, measured
+   from the sheet's right edge. The hand's middle sits on the sheet's edge. */
+@keyframes rg-flip-hand {
+  0% {
+    top: calc(100% - 44px);
+    right: calc(var(--rg-edge) - 100px);
+  }
+  15%,
+  27% {
+    top: calc(100% - 44px);
+    right: calc(var(--rg-edge) - 12px);
+  }
+  38% {
+    top: calc(66% - 44px);
+  }
+  50% {
+    top: -30px;
+  }
+  62% {
+    top: calc(-40% - 44px);
+  }
+  73% {
+    top: calc(-30% - 44px);
+  }
+  85% {
+    top: -90px;
+    right: calc(var(--rg-edge) - 12px);
+  }
+  100% {
+    top: -90px;
+    right: calc(var(--rg-edge) - 100px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rg-turn-next {
+    animation: none;
+  }
+}

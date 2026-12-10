@@ -293,9 +293,9 @@ test("registration needs the event code and an open registration (F2)", async ({
   await page.getByLabel("Event code").fill("WRONG-CODE");
   await page.getByLabel("Your name").fill("Nobody");
   await page.getByText("student", { exact: true }).click();
-  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Next page", exact: true }).click();
   await page.getByText("AI", { exact: true }).click();
-  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Next page", exact: true }).click();
   await page.getByLabel("Email", { exact: true }).fill("nobody@example.com");
   await page.getByRole("button", { name: "Join the Fund" }).click();
   // The server refuses the code and the form jumps back to step 1, where the code is.
@@ -304,8 +304,8 @@ test("registration needs the event code and an open registration (F2)", async ({
 
   // Letter case doesn't matter.
   await page.getByLabel("Event code").fill(EVENT_CODE.toLowerCase());
-  await page.getByRole("button", { name: "Next", exact: true }).click();
-  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Next page", exact: true }).click();
+  await page.getByRole("button", { name: "Next page", exact: true }).click();
   await page.getByRole("button", { name: "Join the Fund" }).click();
   await expect(page).toHaveURL(/\/launchpad$/);
   await expect(page.getByText("Nobody ·")).toBeVisible();
