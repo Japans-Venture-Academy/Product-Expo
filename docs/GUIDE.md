@@ -11,7 +11,7 @@ At the Product Expo (Tue 15 Dec 2026), 4 startups pitch on stage. Everyone in th
 | Step | What the attendee does | Page |
 |---|---|---|
 | 1 | **Join the Fund**: registers (name, role, interests). No password, no app to install. | `/register` |
-| 2 | Lands on the **launch pad**: a pixel rocket on its tower. Each part of the rocket is a door, in event order from the bottom up: Badge, Screening, Pitch, Invest, Exit (the green Timeline hologram is one too). Tapping one walks the astronaut inside and opens that page. A red **LIVE** badge marks whatever is open right now. | `/launchpad` |
+| 2 | Lands on the **launch pad**: a pixel rocket on its tower. Each part of the rocket is a door, from the bottom up: Invest, Badge, Screening, Pitch, Exit (the green Timeline hologram and the gold Internship Board sign are doors too). Tapping one walks the astronaut inside and opens that page. A red **LIVE** badge marks whatever is open right now. | `/launchpad` |
 | 2b | **Badge** (or "My badge"): sees their profile, QR card and a recommended internship (and where its booth is). When another attendee scans their QR card, that person also sees a few questions to ask them, picked from their profile. The question wording lives in `src/content/questions.ts`. | `/dashboard` |
 | 2c | **Internship Board** (the gold "Internship Board" sign under the rocket, or the button in the Badge page's internship card): a 1-minute "what kind of intern are you?" quiz. The result is a flip card (type, strengths, a startup match) and a button to the JVA Internship Board website. Nothing is saved on the server. The questions and types live in `src/content/interntype.ts`. | `/internships` |
 | 3 | **Deal Screening**: guesses what each startup really does | `/guess` |
@@ -53,7 +53,7 @@ npx playwright install chromium     # browser used by the automatic tests
 supabase start                      # start the local database (first time takes a while)
 cp .env.example .env.local          # create your settings file
 ```
-Open `.env.local` and fill in the keys printed by `supabase status`: `ANON_KEY` goes into `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `SERVICE_ROLE_KEY` into `SUPABASE_SERVICE_ROLE_KEY`. Pick any `ADMIN_PASSWORD` and any `EVENT_CODE` (the code attendees type to register). **Never share or commit this file.**
+Open `.env.local` and fill in the keys printed by `supabase status`: `ANON_KEY` goes into `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `SERVICE_ROLE_KEY` into `SUPABASE_SERVICE_ROLE_KEY`. Pick any `ADMIN_PASSWORD` and any `EVENT_CODE` (the code attendees type to register). **Never share or commit this file.** If you change `EVENT_CODE` later, restart the app (on Vercel: redeploy). Until then it still expects the old code and everyone gets "That event code doesn't match".
 
 ### Every time you work
 ```bash
