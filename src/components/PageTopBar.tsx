@@ -17,6 +17,7 @@ const SECTIONS: Record<string, { label: string; color: string }> = {
   "/results": { label: "Exit", color: "#ff9f1c" },
   "/timeline": { label: "Timeline", color: "#3dff8a" },
   "/team": { label: "Team", color: "#f3e3c3" },
+  "/internships": { label: "Internship Board", color: "#ffd84a" },
   "/group": { label: "Group", color: "#f3e3c3" },
   "/card": { label: "Card", color: "#f3e3c3" },
 };

@@ -107,6 +107,10 @@ export default function DashboardPage() {
         ) : (
           <p className={`mt-2 text-sm ${mutedClass}`}>No close match for your sectors. Browse the full board below.</p>
         )}
+        <Link href="/internships" className="btn-ghost mt-3 flex w-full items-center justify-between gap-3 px-3 py-2.5 text-sm font-medium">
+          <span>🎯 What kind of intern are you? Take the 1-min quiz</span>
+          <span aria-hidden="true" className="text-white/50">›</span>
+        </Link>
         <details className="mt-3">
           <summary className={`cursor-pointer text-sm ${linkClass}`}>All internships ({INTERNSHIPS.length})</summary>
           <ul className="mt-3 space-y-2 text-sm text-white/75">

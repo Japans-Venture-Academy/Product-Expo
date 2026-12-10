@@ -13,7 +13,7 @@ import { formatYen } from "@/lib/constants";
 import { investedKey, readStored, useStoredValue, writeStored } from "@/lib/storage";
 import { useEventState } from "@/lib/useEventState";
 
-const PATHS = ["/results", "/invest", "/pitch", "/guess", "/dashboard", "/timeline"];
+const PATHS = ["/results", "/invest", "/pitch", "/guess", "/dashboard", "/timeline", "/internships"];
 const INTRO_SEEN_KEY = "jva:launchpad-intro";
 // The rocket lifts off once per event, the first time this phone sees the reveal.
 const launchedKey = (epoch: string) => `jva:launched:${epoch}`;
@@ -168,7 +168,7 @@ export default function LaunchpadPage() {
       <canvas
         ref={canvasRef}
         className="lp-canvas"
-        aria-label="Pixel launch pad with a rocket. A cloud says: tap the sky to make your astronaut hurry. Tap a part of the rocket, or its label, to visit that section."
+        aria-label="Pixel launch pad with a rocket. A cloud says: tap the sky to make your astronaut hurry. Tap a part of the rocket, or its label, to visit that section. A gold Internship Board sign on the pad under the rocket opens the Internship Board."
       />
       <nav ref={tagsRef} aria-label="Rocket sections" className="lp-tags lp-tags-off" />
 

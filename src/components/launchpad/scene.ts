@@ -7,7 +7,7 @@
 // sky and red rocket trim, the welcome bubble and jump in the intro, and the
 // lavender cloud message).
 
-export type TargetId = "results" | "invest" | "pitch" | "quiz" | "badge" | "timeline";
+export type TargetId = "results" | "invest" | "pitch" | "quiz" | "badge" | "timeline" | "internships";
 
 type Target = {
   id: TargetId;
@@ -58,7 +58,9 @@ const SECTIONS: Target[] = [
   { id: "badge", top: 192, bot: 228, floor: 226, label: "Badge", path: "/dashboard" },
 ];
 const SIGN: Target = { id: "timeline", ground: true, label: "Timeline", path: "/timeline", top: 0, bot: 0, floor: 0 };
-const TARGETS = [...SECTIONS, SIGN];
+// A gold marquee sign on the front of the pad, under the rocket: the Internship Board.
+const BOARD_SIGN: Target = { id: "internships", ground: true, label: "Internship Board", path: "/internships", top: 0, bot: 0, floor: 0 };
+const TARGETS = [...SECTIONS, SIGN, BOARD_SIGN];
 // Section colours for the sign arrows and underlines.
 const SIGN_COL: Record<TargetId, string> = {
   results: "#ff9f1c",
@@ -67,6 +69,7 @@ const SIGN_COL: Record<TargetId, string> = {
   invest: "#2ecc71",
   badge: "#3fa9ff",
   timeline: "#3dff8a",
+  internships: "#ffd84a",
 };
 
 const SW = 180,
@@ -116,6 +119,8 @@ const FONT: Record<string, string> = {
   T: "ccc.c..c..c..c.",
   U: "c.cc.cc.cc.cccc",
   V: "c.cc.cc.cc.c.c.",
+  B: "cc.c.ccc.c.ccc.",
+  D: "cc.c.cc.cc.ccc.",
   Y: "c.cc.c.c..c..c.",
   Z: "ccc..c.c.c..ccc",
 };
@@ -487,6 +492,7 @@ export function createScene(opts: SceneOptions): Scene {
     // vent slots, kept clear of the tower footing and mirrored around the JVA recess
     for (let x = 12; x < 176; x += 14) {
       if (x > 70 && x < 112) continue;
+      if (x + 4 > BOARD.x - 2 && x < BOARD.x + BOARD.w + 2) continue; // behind the Internship Board sign
       R(x, GROUND + 9, 4, 2, "#4a4e5a");
       R(x, GROUND + 9, 4, 1, "#30333d");
     }
@@ -558,6 +564,63 @@ export function createScene(opts: SceneOptions): Scene {
       R(Q.x - 2 + Math.round(Math.random() * 4), Q.y + Math.floor(Math.random() * Q.h), Q.w, 1, "#ffffff");
     }
     o.globalAlpha = 1;
+  }
+  /* the Internship Board: a gold marquee sign on the front of the pad, under
+     the rocket, right of the engraved JVA (the full name doesn't fit beside
+     the rocket on a phone). 2×2 bulbs every 4 px chase round the frame. */
+  const BOARD = { x: 122, y: GROUND + 1, w: 46, h: 18, cx: 144 };
+  // A small pixel hand that keeps tapping the sign, so people see it's a button.
+  // k = outline, w = glove; the fingertip is the top-left "kk" pair.
+  const HAND = ["..kk....", ".kwwk...", ".kwwk...", ".kwwkkk.", ".kwwwwwk", "kkwwwwwk", "kwwwwwwk", "kwwwwwwk", ".kwwwwk.", "..kkkk.."];
+  const HAND_TIP = { x: BOARD.x + BOARD.w - 10, y: BOARD.y + BOARD.h - 5 };
+  const TAP_EVERY = 2.2; // seconds per tap
+  function drawTapHint() {
+    const p = reduce ? 0.5 : (time % TAP_EVERY) / TAP_EVERY,
+      // press: the hand rises 2 px onto the sign, holds, then drops back
+      lift = p < 0.12 ? Math.round((p / 0.12) * 2) : p < 0.24 ? 2 : p < 0.36 ? Math.round((1 - (p - 0.24) / 0.12) * 2) : 0;
+    // ripple: a square ring growing out of the fingertip right after the press
+    if (!reduce && p >= 0.12 && p < 0.6) {
+      const f = (p - 0.12) / 0.48,
+        r = Math.round(2 + f * 7),
+        cx = HAND_TIP.x + 3,
+        cy = HAND_TIP.y - 2;
+      o.globalAlpha = 1 - f;
+      R(cx - r, cy - r, r * 2 + 1, 1, "#fff3b0");
+      R(cx - r, cy + r, r * 2 + 1, 1, "#fff3b0");
+      R(cx - r, cy - r, 1, r * 2 + 1, "#fff3b0");
+      R(cx + r, cy - r, 1, r * 2 + 1, "#fff3b0");
+      o.globalAlpha = 1;
+    }
+    HAND.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) {
+        if (row[x] === ".") continue;
+        R(HAND_TIP.x + x, HAND_TIP.y - lift + y, 1, 1, row[x] === "k" ? "#16161d" : "#ffffff");
+      }
+    });
+  }
+  function drawBoard() {
+    const Q = BOARD,
+      hot = hovered === BOARD_SIGN;
+    // a soft gold glow that breathes, stronger while hovered
+    o.globalAlpha = hot ? 0.35 : reduce ? 0.18 : 0.1 + 0.14 * (0.5 + 0.5 * Math.sin(time * 3.2));
+    R(Q.x - 3, Q.y - 1, Q.w + 6, Q.h + 2, "#ffd84a");
+    o.globalAlpha = 1;
+    R(Q.x - 1, Q.y, Q.w + 2, Q.h, "#16161d");
+    R(Q.x, Q.y, Q.w, Q.h, "#6b4a00");
+    R(Q.x + 2, Q.y + 2, Q.w - 4, Q.h - 4, "#1f1606");
+    R(Q.x + 2, Q.y + 2, Q.w - 4, 1, "#33250a");
+    // bulbs, clockwise from the top-left corner
+    const bulbs: Pt[] = [];
+    for (let x = Q.x; x < Q.x + Q.w - 2; x += 4) bulbs.push({ x, y: Q.y });
+    for (let y = Q.y; y < Q.y + Q.h - 2; y += 4) bulbs.push({ x: Q.x + Q.w - 2, y });
+    for (let x = Q.x + Q.w - 2; x > Q.x; x -= 4) bulbs.push({ x, y: Q.y + Q.h - 2 });
+    for (let y = Q.y + Q.h - 2; y > Q.y; y -= 4) bulbs.push({ x: Q.x, y });
+    const step = reduce ? 0 : Math.floor(time * (hot ? 12 : 5));
+    bulbs.forEach((p, i) => R(p.x, p.y, 2, 2, (i + step) % 3 === 0 ? "#fff3b0" : "#d99a00"));
+    const ink = hot ? "#ffffff" : "#ffd84a";
+    text("INTERNSHIP", Q.x + 3, Q.y + 3, ink);
+    text("BOARD", Q.x + 13, Q.y + 10, ink);
+    if (!hot) drawTapHint();
   }
   type Puff = { x: number; y: number; vx: number; vy: number; r: number; life: number; t: number };
   let puffs: Puff[] = [],
@@ -665,7 +728,10 @@ export function createScene(opts: SceneOptions): Scene {
       const e = ease(k);
       cam = { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, z: from.z * Math.pow(to.z / from.z, e) };
     });
-  const focusOf = (t: Target): Cam => (t.ground ? { x: HOLO.cx, y: HOLO.y + HOLO.h / 2, z: 5 } : { x: DOOR_X + 4, y: t.floor - 6, z: 6 });
+  // Ground signs: where the astronaut stands in front of it, and what the camera zooms to.
+  const groundSpot = (t: Target): { stand: number; focus: Pt } =>
+    t === BOARD_SIGN ? { stand: BOARD.cx, focus: { x: BOARD.cx, y: BOARD.y + BOARD.h / 2 } } : { stand: 43, focus: { x: HOLO.cx, y: HOLO.y + HOLO.h / 2 } };
+  const focusOf = (t: Target): Cam => (t.ground ? { ...groundSpot(t).focus, z: 5 } : { x: DOOR_X + 4, y: t.floor - 6, z: 6 });
 
   /* ---------- sky message: a flat lavender pixel cloud with a plain sentence ---------- */
   // Drifts in once the astronaut reaches the pad; tapping the sky blows it away.
@@ -951,8 +1017,9 @@ export function createScene(opts: SceneOptions): Scene {
     TARGETS.forEach((t, i) => {
       const el = tagEls[i];
       if (t.ground) {
-        el.style.left = (ox + HOLO.cx) * k + "px";
-        el.style.top = (oy + HOLO.y + 11) * k + "px";
+        const { focus } = groundSpot(t);
+        el.style.left = (ox + focus.x) * k + "px";
+        el.style.top = (oy + focus.y + 2) * k + "px";
       } else {
         el.style.left = left + "px";
         el.style.top = (oy + t.floor - 6) * k + "px";
@@ -1007,7 +1074,7 @@ export function createScene(opts: SceneOptions): Scene {
     const id = ++goId;
     fast = false;
     tagEls.forEach((el, i) => el.classList.toggle("lp-tag-on", TARGETS[i] === t));
-    const dest = t.ground ? { x: 43, y: GROUND } : { x: DOOR_X + 4, y: t.floor };
+    const dest = t.ground ? { x: groundSpot(t).stand, y: GROUND } : { x: DOOR_X + 4, y: t.floor };
     await walkTo(pathFrom(dest));
     if (id !== goId) return;
     locked = true;
@@ -1043,7 +1110,7 @@ export function createScene(opts: SceneOptions): Scene {
     fadeP = 1;
     if (t.ground) {
       P.vis = true;
-      P.x = 43;
+      P.x = groundSpot(t).stand;
       P.y = GROUND;
       P.dir = 1;
     }
@@ -1145,6 +1212,7 @@ export function createScene(opts: SceneOptions): Scene {
       }
     }
     if (sx >= HOLO.x - 1 && sx <= HOLO.x + HOLO.w && sy >= HOLO.y - 1 && sy <= GROUND) return SIGN;
+    if (sx >= BOARD.x - 2 && sx <= BOARD.x + BOARD.w + 1 && sy >= BOARD.y - 1 && sy <= HAND_TIP.y + HAND.length) return BOARD_SIGN;
     return null;
   }
   const onMove = (e: PointerEvent) => {
@@ -1298,6 +1366,7 @@ export function createScene(opts: SceneOptions): Scene {
     drawPad();
     drawTower();
     drawHolo();
+    drawBoard();
     for (const s of SECTIONS) {
       const want = lit.has(s.id) ? 1 : 0,
         cur = litK[s.id] ?? 0;

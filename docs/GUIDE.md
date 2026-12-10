@@ -13,6 +13,7 @@ At the Product Expo (Tue 15 Dec 2026), 4 startups pitch on stage. Everyone in th
 | 1 | **Join the Fund**: registers (name, role, interests). No password, no app to install. | `/register` |
 | 2 | Lands on the **launch pad**: a pixel rocket on its tower. Each part of the rocket is a door, in event order from the bottom up: Badge, Screening, Pitch, Invest, Exit (the green Timeline hologram is one too). Tapping one walks the astronaut inside and opens that page. A red **LIVE** badge marks whatever is open right now. | `/launchpad` |
 | 2b | **Badge** (or "My badge"): sees their profile, QR card and a recommended internship (and where its booth is). When another attendee scans their QR card, that person also sees a few questions to ask them, picked from their profile. The question wording lives in `src/content/questions.ts`. | `/dashboard` |
+| 2c | **Internship Board** (the gold "Internship Board" sign under the rocket, or the button in the Badge page's internship card): a 1-minute "what kind of intern are you?" quiz. The result is a flip card (type, strengths, a startup match) and a button to the JVA Internship Board website. Nothing is saved on the server. The questions and types live in `src/content/interntype.ts`. | `/internships` |
 | 3 | **Deal Screening**: guesses what each startup really does | `/guess` |
 | 4 | **Pitch Meeting**: sends questions to the startup on stage ("Ask the Founder") | `/pitch` |
 | 5 | **Recall round** after each pitch: 3 quick questions about the team that just pitched. Right answers add bonus money to their fund (up to +¥200,000 per round). | top of `/guess` |
@@ -93,7 +94,7 @@ All event content lives in `src/content/`. You can ask Claude, for example: *"Re
 | `internships.ts` | The internship board (used for recommendations); `booth` marks companies with a booth |
 | `sectors.ts` | Interest sectors people can pick |
 | `starters.ts` | Conversation starters for groups |
-| `timeline.ts`, `team.ts` | The schedule and the organizing team |
+| `timeline.ts`, `team.ts` | The schedule and the organizing team. On the Timeline page a small rocket flies down the schedule to where the evening is right now. To rehearse, open `/timeline?at=19:30` (any time on event day) and it flies to that time. |
 
 **Still needed from organizers** (by Thu 10 Dec): the real 4 teams' content (see `docs/EXPO_CHANGES.md` §5), the internship/booth list and the organizing team. The timeline is already the real one.
 

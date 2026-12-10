@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { TIMELINE } from "@/content/timeline";
 
-import { formatCountdown, upNext, venueClock } from "./upnext";
+import { flightProgress, formatCountdown, upNext, venueClock } from "./upnext";
 
 const DAY = "2026-12-15";
 const at = (hhmm: string, date = DAY) => {
@@ -40,5 +40,21 @@ describe("formatCountdown", () => {
     expect(formatCountdown(721)).toBe("12:01");
     expect(formatCountdown(3900)).toBe("1 h 05");
     expect(formatCountdown(-5)).toBe("00:00");
+  });
+});
+
+describe("flightProgress (the /timeline rocket)", () => {
+  it("waits on the pad before the event, with a countdown on the day", () => {
+    expect(flightProgress(TIMELINE, DAY, at("20:00", "2026-12-14"))).toEqual({ kind: "before", seconds: null });
+    expect(flightProgress(TIMELINE, DAY, at("18:30"))).toEqual({ kind: "before", seconds: 15 * 60 });
+  });
+  it("flies between the item that has started and the next one", () => {
+    // 19:15 → 20:00 is pitches; 19:30 is a third of the way
+    expect(flightProgress(TIMELINE, DAY, at("19:30"))).toEqual({ kind: "live", index: 2, fraction: 1 / 3 });
+    expect(flightProgress(TIMELINE, DAY, at("18:45"))).toEqual({ kind: "live", index: 0, fraction: 0 });
+  });
+  it("stays on the last item once it starts, and is done on later days", () => {
+    expect(flightProgress(TIMELINE, DAY, at("21:30"))).toEqual({ kind: "live", index: TIMELINE.length - 1, fraction: 0 });
+    expect(flightProgress(TIMELINE, DAY, at("10:00", "2026-12-16"))).toEqual({ kind: "done" });
   });
 });

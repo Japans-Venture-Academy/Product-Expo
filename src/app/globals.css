@@ -979,6 +979,10 @@ a.px-pill:active {
 }
 .px-pill-sec {
   color: var(--c);
+  /* long names ("Internship Board") wrap to two lines instead of covering the centred logo */
+  max-width: calc(50% - 26px);
+  white-space: normal;
+  line-height: 1.2;
 }
 .px-pill-sec::before {
   content: "";
@@ -1254,4 +1258,395 @@ a.px-pill:active {
   box-shadow:
     0 0 0 2px #0d0b18,
     0 0 0 4px rgba(255, 255, 255, 0.15);
+}
+
+/* =========================================================
+   Internship Board (/internships): the intern-type quiz and its flip card.
+   --c = the intern type's colour. .it-notch cuts 3px pixel corners.
+   ========================================================= */
+.it-notch {
+  clip-path: polygon(
+    0 3px, 3px 3px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px,
+    100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%,
+    3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px)
+  );
+}
+.it-types {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  list-style: none;
+}
+.it-types li {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  font-size: 19px;
+  background: color-mix(in srgb, var(--c) 20%, #0d0b18);
+  box-shadow: inset 0 0 0 3px var(--c);
+}
+
+/* quiz: 10-segment progress bar, statement, 7-point pixel scale */
+.it-progress {
+  display: flex;
+  gap: 4px;
+  list-style: none;
+}
+.it-progress li {
+  flex: 1;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.it-progress li.on {
+  background: var(--color-jva-hi);
+  box-shadow: 0 0 8px rgba(255, 40, 30, 0.55);
+}
+.it-progress li.now {
+  background: rgba(255, 90, 74, 0.5);
+  animation: it-blink 1s steps(2, start) infinite;
+}
+@keyframes it-blink {
+  to {
+    background: rgba(255, 255, 255, 0.08);
+  }
+}
+.it-scale {
+  display: flex;
+  align-items: center;
+}
+.it-dot {
+  flex: 1;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.it-dot-agree {
+  --dc: #2ecc71;
+}
+.it-dot-neutral {
+  --dc: rgba(255, 255, 255, 0.45);
+}
+.it-dot-disagree {
+  --dc: #a46bff;
+}
+.it-dot span {
+  width: var(--s);
+  height: var(--s);
+  box-shadow: inset 0 0 0 3px var(--dc);
+  transition:
+    background 0.12s,
+    transform 0.08s;
+}
+@media (hover: hover) {
+  .it-dot:hover span {
+    background: color-mix(in srgb, var(--dc) 28%, transparent);
+  }
+}
+.it-dot:active span {
+  transform: translateY(2px);
+}
+.it-dot[aria-pressed="true"] span {
+  background: var(--dc);
+  transform: scale(1.15);
+}
+.it-scale-labels {
+  display: flex;
+  justify-content: space-between;
+  font: 11px var(--font-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.it-scale-labels span:first-child {
+  color: #2ecc71;
+}
+.it-scale-labels span:last-child {
+  color: #a46bff;
+}
+
+/* result: the flip card. Both faces sit in one grid cell, so the card is as
+   tall as the taller face. */
+.it-card {
+  position: relative;
+  margin-bottom: 16px;
+  perspective: 1200px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.it-card-inner {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.it-card-flipped .it-card-inner {
+  transform: rotateY(180deg);
+}
+/* until the first tap, the card wiggles to say "flip me" */
+.it-card-peek .it-card-inner {
+  animation: it-peek 2.4s cubic-bezier(0.25, 0.8, 0.25, 1) 0.8s infinite;
+}
+@keyframes it-peek {
+  0%,
+  30%,
+  100% {
+    transform: rotateY(0deg);
+  }
+  12% {
+    transform: rotateY(14deg);
+  }
+  22% {
+    transform: rotateY(-5deg);
+  }
+}
+.it-face {
+  grid-area: 1 / 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 16px 48px;
+  border: 6px solid transparent;
+  border-image: var(--px-panel) 3 fill / 6px stretch;
+  background: #0d0b18;
+  overflow: hidden;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transform: rotateY(0deg) translateZ(1px);
+}
+.it-face-back {
+  transform: rotateY(180deg) translateZ(1px);
+}
+/* a stepped block of the type's colour in the corner, like the Wrapped cards */
+.it-face::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 30%;
+  aspect-ratio: 1;
+  background: var(--c);
+  opacity: 0.9;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 75% 100%, 75% 75%, 50% 75%, 50% 50%, 25% 50%, 25% 25%, 0 25%);
+}
+.it-face-back::before {
+  width: 18%;
+  opacity: 0.55;
+}
+.it-face > * {
+  position: relative;
+}
+.it-emoji {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  font-size: 46px;
+  line-height: 1;
+  background: color-mix(in srgb, var(--c) 18%, #0d0b18);
+  box-shadow: inset 0 0 0 3px var(--c);
+}
+.it-code {
+  font: 11px var(--font-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c);
+}
+.app-page .it-name {
+  margin-top: 4px;
+  font: 600 38px/1.05 var(--font-pixel);
+  color: #fff;
+  text-shadow: 0 0 22px color-mix(in srgb, var(--c) 45%, transparent);
+}
+.it-label {
+  font: 10px var(--font-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+}
+/* tagline keeps 16px above the stats; any spare height (the back face is
+   taller) goes there, so the stats sit at the bottom like a card's footer */
+.it-face-front .it-tagline {
+  margin-bottom: 16px;
+}
+.it-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 2px dashed rgba(255, 255, 255, 0.14);
+}
+.it-stats > div + div {
+  padding-left: 12px;
+  border-left: 2px dashed rgba(255, 255, 255, 0.14);
+}
+.it-list {
+  margin-top: 4px;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.8);
+}
+.it-list li {
+  position: relative;
+  padding-left: 14px;
+}
+.it-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 6px;
+  height: 6px;
+  background: var(--c);
+}
+.it-match {
+  padding: 12px;
+  background: color-mix(in srgb, var(--c) 12%, #0d0b18);
+  box-shadow: inset 0 0 0 3px var(--c);
+}
+.it-match-name {
+  font: 600 22px/1.1 var(--font-pixel);
+  color: var(--c);
+}
+.it-match-role {
+  padding-top: 8px;
+  border-top: 2px dashed rgba(255, 255, 255, 0.14);
+}
+.it-flip-btn {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 8px;
+  font: 10px var(--font-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+}
+.it-company {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  list-style: none;
+}
+.it-company li {
+  padding: 10px 8px 12px;
+  text-align: center;
+  border: 6px solid transparent;
+  border-image: var(--px-panel) 3 fill / 6px stretch;
+}
+.it-initials {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 8px;
+  font: 600 18px/1 var(--font-pixel);
+  color: #0d0b18;
+  background: var(--c);
+}
+@media (prefers-reduced-motion: reduce) {
+  .it-card-peek .it-card-inner,
+  .it-progress li.now {
+    animation: none;
+  }
+  .it-card-inner,
+  .it-dot span {
+    transition: none;
+  }
+}
+
+/* Timeline rocket (/timeline, TimelineFlight.tsx): a pixel rocket flies down the
+   line, nose first, to where the evening is now; a gold trail follows it and the
+   dots it passes light up. */
+.tlf-rocket {
+  position: absolute;
+  top: 0;
+  left: -14px; /* centres the 27px sprite on the 1px line */
+  z-index: 2;
+  display: block;
+  pointer-events: none;
+  transition: opacity 0.3s;
+  filter: drop-shadow(0 0 6px rgba(255, 154, 26, 0.45));
+}
+.tlf-rocket.is-flying {
+  transition:
+    transform 2.2s cubic-bezier(0.3, 0.1, 0.3, 1),
+    opacity 0.3s;
+}
+.tlf-rocket svg {
+  display: block;
+  animation: tlf-bob 1.4s steps(2) infinite;
+}
+.tlf-flame {
+  animation: px-frame 0.24s steps(1) infinite;
+}
+.tlf-flame-b {
+  animation-direction: reverse;
+}
+@keyframes tlf-bob {
+  50% {
+    translate: 0 3px;
+  }
+}
+.tlf-trail {
+  position: absolute;
+  top: 0;
+  left: -2px;
+  width: 3px;
+  background: linear-gradient(to bottom, rgba(255, 216, 74, 0), #ffd84a 40px);
+  box-shadow: 0 0 8px rgba(255, 216, 74, 0.55);
+  pointer-events: none;
+}
+.tlf-trail.is-flying {
+  transition: height 2.2s cubic-bezier(0.3, 0.1, 0.3, 1);
+}
+.tlf-dot {
+  transition:
+    background-color 0.25s,
+    box-shadow 0.25s;
+}
+.tlf-dot.is-lit {
+  background: #ffd84a;
+  box-shadow: 0 0 10px rgba(255, 216, 74, 0.8);
+}
+.tlf-dot.is-now {
+  animation: tlf-ping 1.2s steps(2) infinite;
+}
+@keyframes tlf-ping {
+  50% {
+    box-shadow:
+      0 0 0 4px rgba(255, 216, 74, 0.35),
+      0 0 12px rgba(255, 216, 74, 0.8);
+  }
+}
+.tlf-now {
+  font: 400 9px/1 var(--font-label);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #fff;
+  background: #e91d1d;
+  border: 2px solid #0d0b18;
+  padding: 2px 4px;
+  animation: lp-blink 1s steps(1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tlf-rocket.is-flying,
+  .tlf-trail.is-flying,
+  .tlf-dot {
+    transition: none;
+  }
+  .tlf-rocket svg,
+  .tlf-flame,
+  .tlf-dot.is-now,
+  .tlf-now {
+    animation: none;
+  }
+  .tlf-flame-b {
+    display: none;
+  }
 }

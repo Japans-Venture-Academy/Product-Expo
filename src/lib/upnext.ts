@@ -44,6 +44,28 @@ export function upNext(items: readonly TimelineItem[], eventDate: string, now: {
   return { kind: "soon", item: items[index], index, seconds: startOf(items[index]) - now.seconds };
 }
 
+/** Where the rocket on /timeline is. */
+export type Flight =
+  /** still on the pad; `seconds` until the first item on event day, null on earlier days */
+  | { kind: "before"; seconds: number | null }
+  /** item `index` has started; `fraction` (0–1) of the way to the next item's start */
+  | { kind: "live"; index: number; fraction: number }
+  /** a later day: the evening is over */
+  | { kind: "done" };
+
+export function flightProgress(items: readonly TimelineItem[], eventDate: string, now: { date: string; seconds: number }): Flight {
+  if (now.date < eventDate) return { kind: "before", seconds: null };
+  if (now.date > eventDate) return { kind: "done" };
+  const first = startOf(items[0]);
+  if (now.seconds < first) return { kind: "before", seconds: first - now.seconds };
+  let index = 0;
+  while (index + 1 < items.length && startOf(items[index + 1]) <= now.seconds) index++;
+  if (index === items.length - 1) return { kind: "live", index, fraction: 0 };
+  const from = startOf(items[index]),
+    to = startOf(items[index + 1]);
+  return { kind: "live", index, fraction: (now.seconds - from) / (to - from) };
+}
+
 /** "12:01" under an hour, "1 h 05" from an hour. */
 export function formatCountdown(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
