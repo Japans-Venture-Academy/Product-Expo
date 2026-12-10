@@ -68,6 +68,8 @@ test("the whole event, end to end", async ({ browser }) => {
     await host.getByRole("button", { name: "Log in" }).click();
     await expect(host.getByRole("heading", { name: "Phases" })).toBeVisible();
     await adminToggle(host, "Open guessing", "Close guessing");
+    // Host remote: reads where the evening is from the live state.
+    await expect(host.getByTestId("remote-now")).toHaveText("Doors open");
   });
 
   // The projector laptop: same browser as the admin (shares the login cookie).
@@ -147,6 +149,8 @@ test("the whole event, end to end", async ({ browser }) => {
     await host.getByRole("button", { name: "Set pitch" }).click();
     await expect(host.getByRole("heading", { name: "Current pitch: Aeruba" })).toBeVisible();
     await adminToggle(host, "Open Q&A", "Close Q&A");
+    // The remote follows switches flipped by hand.
+    await expect(host.getByTestId("remote-now")).toHaveText("Aeruba Q&A");
 
     await aiko.goto("/pitch");
     await aiko.getByLabel("Ask the Founder").fill("How do you keep first meetings safe?");
@@ -159,8 +163,13 @@ test("the whole event, end to end", async ({ browser }) => {
   await test.step("recall round: Aiko answers, the founder can't, closing adds the bonus (F3)", async () => {
     const aeruba = STARTUPS.find((s) => s.id === "aeruba")!;
     const recall = readRecallAnswers();
-    await host.getByRole("button", { name: "Open recall round: Aeruba" }).click();
+    // ▶ on the host remote: closes Q&A and opens Aeruba's round in one press.
+    await host.getByRole("button", { name: "Next step" }).click();
     await expect(host.getByRole("button", { name: "Close recall round" })).toBeVisible();
+    await expect(host.getByTestId("remote-now")).toHaveText("Aeruba recall round");
+    await expect(host.getByRole("button", { name: "Undo last step" })).toBeDisabled();
+    await expect(host.getByRole("button", { name: "Open Q&A", exact: true })).toBeVisible();
+    await shot(host, "admin-remote");
     for (const phone of [aiko, kenji]) {
       const dialog = phone.getByRole("dialog", { name: "📣 Announcement" });
       await expect(dialog).toContainText("Recall round: Aeruba, 60 seconds!", LIVE);
@@ -181,6 +190,7 @@ test("the whole event, end to end", async ({ browser }) => {
 
     await host.getByRole("button", { name: "Close recall round" }).click();
     await expect(host.getByRole("button", { name: "Open recall round: Aeruba" })).toHaveText("Closed");
+    await expect(host.getByTestId("remote-now")).toHaveText("Aeruba round results");
     await expect(aiko.getByTestId("round-result-aeruba")).toHaveText("Round Aeruba: 3/3 · +¥200,000 added to your fund", LIVE);
     await shot(aiko, "04-recall-result");
 

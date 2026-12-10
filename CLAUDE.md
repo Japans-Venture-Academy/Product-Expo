@@ -36,7 +36,7 @@ Pages are named after the investor journey; the routes stay the same.
 
 **Stage** (`/stage`, F5): a 16:9 projector page for the organizers' laptop, **admin login required**, read-only (it calls no action). It picks its screen from `event_state` (`stageMode()` in `src/lib/stage.ts`): Join (QR to `/register?code=…`, the code, counts by role) → Now pitching → Recall round (60 s countdown) → Recall results (correct answers, "% got it right") → Investing (10:00 timer on key **T**, investor count + total deployed) → Investing closed → Reveal (MC presses **Space/→** to reveal startups from lowest to highest; the last is the Audience Award). Keys: **H** hide numbers, **←** back, **F** fullscreen.
 
-The **admin** (`/admin`, password) controls everything by hand: open/close each phase (registration included), open/close each recall round, see whether the event code is set (the code itself is only on `/stage`), set the current pitch, send announcements, see questions, delete fake attendees, form/reveal groups, and run a guarded reset.
+The **admin** (`/admin`, password) controls everything by hand. The **Host remote** at the top (`src/lib/remote.ts`, `HostRemote.tsx`) walks the run of show: ▶ runs the next step through the same admin actions, ◀ undoes the last one (never a recall round); its position is read from `event_state`, nothing stored. The rest: open/close each phase (registration included), open/close each recall round, see whether the event code is set (the code itself is only on `/stage`), set the current pitch, send announcements, see questions, delete fake attendees, form/reveal groups, and run a guarded reset.
 
 ## 3. How it works (architecture)
 
@@ -111,7 +111,7 @@ src/content/          ← event content (startups, answers, internships, sectors
 src/app/              ← pages: register, launchpad (rocket home), dashboard, guess, pitch, invest, results, group, card (QR contact card), timeline, team, admin, stage (projector)
 src/actions/          ← server actions (attendee, guess, recall, invest, qa, admin): ALL rule checks
 src/lib/              ← helpers
-  scoring.ts grouping.ts matching.ts validation.ts recall.ts stage.ts upnext.ts wrap.ts ← pure logic, unit-tested
+  scoring.ts grouping.ts matching.ts validation.ts recall.ts stage.ts remote.ts upnext.ts wrap.ts ← pure logic, unit-tested
   attendee.server.ts admin-auth.ts event-code.server.ts recall.server.ts supabase/server.ts ← server-only
   identity.ts storage.ts useEventState.tsx supabase/browser.ts ← browser side (token, polling)
   supabase/database.types.ts                          ← GENERATED from the DB; don't edit by hand

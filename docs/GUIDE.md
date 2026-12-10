@@ -68,6 +68,8 @@ Tip: to act as several attendees at once, use different browsers or private wind
 
 ## 4. Running the event (admin page, in order)
 
+**Easiest way: the Host remote** at the top of the admin page. It lists the whole evening as steps (doors open → for each team: pitching, Q&A, recall round, round results → Term Sheet open → investing closed → results revealed). Press **▶** for the next step; it flips the right switches below for you, and the stage follows. **◀ Undo** goes back one step, except for recall rounds: an open round can only be closed, and a closed round is final. Steps that can't be taken back ask "are you sure?" first. Teams go in the order of `src/content/startups.ts`. The switches below still work, and the remote follows them, so the list below is the same evening done by hand.
+
 1. **Before doors open:** type `RESET` and press **Reset event** (wipes rehearsal data). A reset also closes registration.
    On the projector laptop, open `/stage`, log in with the admin password and press **F** for fullscreen. The stage changes screen by itself as you work in the admin page.
 2. **18:45, doors open:** press **Open registration**. People can only register while it's open, and only with the **event code**. The code is printed on the name cards and shown with the QR on the stage page; the QR link `/register?code=…` fills it in for them. The admin page only tells you whether the code is set. Press **Close registration** if you ever need to stop sign-ups.
