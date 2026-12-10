@@ -919,7 +919,117 @@
   background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 4' width='7' height='4' shape-rendering='crispEdges'><rect x='0' y='0' width='1' height='1' fill='%230d0b18'/><rect x='1' y='0' width='5' height='1' fill='%23fff'/><rect x='6' y='0' width='1' height='1' fill='%230d0b18'/><rect x='1' y='1' width='1' height='1' fill='%230d0b18'/><rect x='2' y='1' width='3' height='1' fill='%23fff'/><rect x='5' y='1' width='1' height='1' fill='%230d0b18'/><rect x='2' y='2' width='1' height='1' fill='%230d0b18'/><rect x='3' y='2' width='1' height='1' fill='%23fff'/><rect x='4' y='2' width='1' height='1' fill='%230d0b18'/><rect x='3' y='3' width='1' height='1' fill='%230d0b18'/></svg>") 0 0 / 100% 100%;
 }
 
+/* the General's shout (scene.ts): the same bubble, smaller, and tappable */
+.lp-say.lp-say-gen {
+  font-size: 12px;
+  line-height: 1.35;
+  padding: 1px 4px;
+  background: none;
+  cursor: pointer;
+}
+.lp-say-gen.lp-say-on {
+  pointer-events: auto;
+  animation: lp-bob 1.2s steps(2, jump-none) infinite;
+}
+
+/* the talk with the General (GeneralTalk.tsx): the launch pad darkens and an
+   RPG dialogue box sits at the bottom, his portrait standing on its top edge */
+.lp-talk {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  background: rgba(5, 3, 10, 0.66);
+  animation: lp-talk-dim 0.3s ease-out both;
+}
+@keyframes lp-talk-dim {
+  from {
+    background: rgba(5, 3, 10, 0);
+  }
+}
+.lp-talk-box {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  max-width: 520px;
+  margin: 0 auto;
+  min-height: 150px;
+  padding: 22px 16px 14px;
+  background: #23212d;
+  border: 4px solid #b87a3d;
+  box-shadow:
+    0 0 0 4px #0d0b18,
+    0 8px 0 4px rgba(0, 0, 0, 0.5);
+  outline: none;
+  animation: lp-talk-up 0.3s cubic-bezier(0.3, 1.4, 0.6, 1) both;
+}
+@keyframes lp-talk-up {
+  from {
+    translate: 0 40px;
+    opacity: 0;
+  }
+}
+/* the box takes focus only so keys work; no red focus ring on it */
+.lp-talk-box:focus-visible {
+  outline: none;
+}
+.lp-talk-face {
+  position: absolute;
+  right: 10px;
+  bottom: calc(100% - 4px);
+  width: 144px;
+  height: 156px;
+  image-rendering: pixelated;
+}
+.lp-talk-face-up {
+  translate: 0 -3px;
+}
+.lp-talk-name {
+  position: absolute;
+  left: 12px;
+  top: -14px;
+  padding: 5px 8px 4px;
+  font: 400 11px/1 "Silkscreen", monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+  background: #3f6b34;
+  border: 2px solid #0d0b18;
+}
+.lp-talk-text {
+  margin: 0;
+  font: 500 19px/1.4 "Pixelify Sans", system-ui, sans-serif;
+  color: #fff;
+}
+/* the letters still to come take their space already, so the box never jumps */
+.lp-talk-text span {
+  visibility: hidden;
+}
+/* blinking arrow: tap for the next line */
+.lp-talk-more {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  width: 12px;
+  height: 8px;
+  background: #ffd84a;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  animation: lp-bob 0.8s steps(2, jump-none) infinite;
+}
+.lp-talk-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .lp-say-gen.lp-say-on,
+  .lp-talk,
+  .lp-talk-box,
+  .lp-talk-more {
+    animation: none;
+  }
   .lp-tag,
   .lp-msg-in,
   .lp-msg-gone,

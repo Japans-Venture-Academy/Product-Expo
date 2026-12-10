@@ -32,6 +32,8 @@ export type SceneOptions = {
   onEnter: (target: { id: TargetId; path: string }) => void;
   /** The astronaut is standing on the pad and sections can be tapped. */
   onReady: (ready: boolean) => void;
+  /** The astronaut has walked up to the General: show the dialogue, then call endTalk. */
+  onTalk: () => void;
   /** The top bar holding the .lp-chip labels: the sky message keeps clear of
    *  them, or fades them out (lp-chip-off) on phones too small for that. */
   hud?: HTMLElement | null;
@@ -45,6 +47,8 @@ export type Scene = {
   /** Brings a launched rocket back down onto the pad and re-enables the doors. */
   land: () => Promise<void>;
   setLive: (ids: ReadonlySet<TargetId>) => void;
+  /** The dialogue with the General closed: open = go to the Internship Board, else back to the pad. */
+  endTalk: (open: boolean) => Promise<void>;
   destroy: () => void;
 };
 
@@ -58,9 +62,9 @@ const SECTIONS: Target[] = [
   { id: "invest", top: 192, bot: 228, floor: 226, label: "Invest", path: "/invest" },
 ];
 const SIGN: Target = { id: "timeline", ground: true, label: "Timeline", path: "/timeline", top: 0, bot: 0, floor: 0 };
-// A gold marquee sign on the front of the pad, under the rocket: the Internship Board.
-const BOARD_SIGN: Target = { id: "internships", ground: true, label: "Internship Board", path: "/internships", top: 0, bot: 0, floor: 0 };
-const TARGETS = [...SECTIONS, SIGN, BOARD_SIGN];
+// The General standing on the pad, right of the rocket: talking to him opens the Internship Board.
+const GENERAL: Target = { id: "internships", ground: true, label: "Internship Board", path: "/internships", top: 0, bot: 0, floor: 0 };
+const TARGETS = [...SECTIONS, SIGN, GENERAL];
 // Section colours for the sign arrows and underlines.
 const SIGN_COL: Record<TargetId, string> = {
   results: "#ff9f1c",
@@ -99,6 +103,65 @@ const CROUCH = ["..www..", ".wwwww.", ".wwvvv.", ".wwvvV.", "kwwwww.", "kwwrww."
 // mid-jump: fist up, one knee tucked (9 wide, 12 tall)
 const JUMP = ["........S", "...www..w", "..wwwww.w", "..wwvvv.w", "..wwvvVw.", ".kwwwwww.", ".kwwrww..", ".kwwwww..", "...www...", "..ww.www.", "..ww...gg", "..gg....."];
 const CLIMB = ["w.www..", "wwwwww.", ".wwwww.", ".kkkkk.", ".kkkkkw", ".kkkkkw", ".wwwww.", ".ww.ww.", ".ww.ww.", ".gg.ww.", "....gg."];
+// the General: a head taller than the astronaut and twice as broad, facing right like him.
+// Green tank top, bare arms with veins. c cap, C cap brim, y gold, s skin, S muscle shade,
+// v vein, x scar over his eye, b beard, u top, U belt, p trousers, k boots
+const G_COL: Record<string, string> = {
+  c: "#2f5528",
+  C: "#1a2e17",
+  y: "#ffd84a",
+  s: "#e8b48a",
+  S: "#c48a63",
+  v: "#9c4a3a",
+  x: "#ff3b3b",
+  b: "#7a4a24",
+  u: "#4a7a3d",
+  U: "#1f3f1c",
+  p: "#2a4a23",
+  k: "#3a3a3a",
+};
+const G_HEAD = [".....cccc....", "....ccyccc...", "....CCCCCCC..", "....sssxss...", "....sbbbbb...", "....bbbbbb..."];
+const G_BODY = [".ssuubbbbuss.", "sSsuuuyuuusSs", "svsuuuuuuusvs", "sSs.uuuuu.sSs", "ss..uuuuu..ss", ".ss.UUyUU.ss."];
+const G_LEGS = ["....ppppp....", "....pp.pp....", "....pp.pp....", "...kkk.kkk..."];
+const G_STAND = [...G_HEAD, ...G_BODY, ...G_LEGS];
+const G_WALK = [...G_HEAD, ...G_BODY, "....ppppp....", "...pp...pp...", "..pp.....pp..", ".kkk.....kkk."];
+// flexing at the astronaut: front arm up, fist by his cap
+const G_FLEX = [
+  ".....cccc....",
+  "....ccyccc...",
+  "....CCCCCCC..",
+  "....sssxss.ss",
+  "....sbbbbb.Ss",
+  "....bbbbbbsvs",
+  ".ssuubbbbuss.",
+  "sSsuuuyuuuu..",
+  "svsuuuuuuuu..",
+  "sSs.uuuuu....",
+  "ss..uuuuu....",
+  ".ss.UUyUU....",
+  ...G_LEGS,
+];
+const GEN_X = 164; // where he stands, right of the rocket
+const GEN_H = G_STAND.length;
+const GEN_Z = 3; // camera zoom while it watches him walk in
+// Kept per phone: he has made his entrance (after the first trip into a section),
+// and you've talked to him (then his "you forgot something" bubble stays away).
+const GEN_IN_KEY = "jva:general-in";
+const GEN_TALKED_KEY = "jva:general-talked";
+function readFlag(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === "1";
+  } catch {
+    return false;
+  }
+}
+function setFlag(key: string) {
+  try {
+    localStorage.setItem(key, "1");
+  } catch {
+    // private mode: forgotten next visit
+  }
+}
 const FONT: Record<string, string> = {
   A: ".c.c.ccccc.cc.c",
   C: ".ccc..c..c...cc",
@@ -492,7 +555,6 @@ export function createScene(opts: SceneOptions): Scene {
     // vent slots, kept clear of the tower footing and mirrored around the JVA recess
     for (let x = 12; x < 176; x += 14) {
       if (x > 70 && x < 112) continue;
-      if (x + 4 > BOARD.x - 2 && x < BOARD.x + BOARD.w + 2) continue; // behind the Internship Board sign
       R(x, GROUND + 9, 4, 2, "#4a4e5a");
       R(x, GROUND + 9, 4, 1, "#30333d");
     }
@@ -565,62 +627,43 @@ export function createScene(opts: SceneOptions): Scene {
     }
     o.globalAlpha = 1;
   }
-  /* the Internship Board: a gold marquee sign on the front of the pad, under
-     the rocket, right of the engraved JVA (the full name doesn't fit beside
-     the rocket on a phone). 2×2 bulbs every 4 px chase round the frame. */
-  const BOARD = { x: 122, y: GROUND + 1, w: 46, h: 18, cx: 144 };
-  // A small pixel hand that keeps tapping the sign, so people see it's a button.
-  // k = outline, w = glove; the fingertip is the top-left "kk" pair.
-  const HAND = ["..kk....", ".kwwk...", ".kwwk...", ".kwwkkk.", ".kwwwwwk", "kkwwwwwk", "kwwwwwwk", "kwwwwwwk", ".kwwwwk.", "..kkkk.."];
-  const HAND_TIP = { x: BOARD.x + BOARD.w - 10, y: BOARD.y + BOARD.h - 5 };
-  const TAP_EVERY = 2.2; // seconds per tap
-  function drawTapHint() {
-    const p = reduce ? 0.5 : (time % TAP_EVERY) / TAP_EVERY,
-      // press: the hand rises 2 px onto the sign, holds, then drops back
-      lift = p < 0.12 ? Math.round((p / 0.12) * 2) : p < 0.24 ? 2 : p < 0.36 ? Math.round((1 - (p - 0.24) / 0.12) * 2) : 0;
-    // ripple: a square ring growing out of the fingertip right after the press
-    if (!reduce && p >= 0.12 && p < 0.6) {
-      const f = (p - 0.12) / 0.48,
-        r = Math.round(2 + f * 7),
-        cx = HAND_TIP.x + 3,
-        cy = HAND_TIP.y - 2;
-      o.globalAlpha = 1 - f;
-      R(cx - r, cy - r, r * 2 + 1, 1, "#fff3b0");
-      R(cx - r, cy + r, r * 2 + 1, 1, "#fff3b0");
-      R(cx - r, cy - r, 1, r * 2 + 1, "#fff3b0");
-      R(cx + r, cy - r, 1, r * 2 + 1, "#fff3b0");
-      o.globalAlpha = 1;
-    }
-    HAND.forEach((row, y) => {
-      for (let x = 0; x < row.length; x++) {
-        if (row[x] === ".") continue;
-        R(HAND_TIP.x + x, HAND_TIP.y - lift + y, 1, 1, row[x] === "k" ? "#16161d" : "#ffffff");
-      }
-    });
+  /* ---------- the General: opens the Internship Board ---------- */
+  // He isn't there at first. The first time the astronaut comes back out of a
+  // section, the camera pans to the bottom right and follows him walking in;
+  // he shouts in a pixel bubble, then the camera pulls back (generalEntrance).
+  // After that he stands on the pad on every visit. Tapping him (or the
+  // bubble) walks the astronaut over and opens the dialogue (onTalk; the page draws it).
+  const G = {
+    x: GEN_X,
+    dir: -1,
+    vis: readFlag(GEN_IN_KEY) || readFlag(GEN_TALKED_KEY), // he has made his entrance on this phone
+    to: null as number | null,
+    res: null as null | (() => void),
+    dist: 0,
+    cut: false, // shouting during his entrance, while the camera is on him
+    talked: readFlag(GEN_TALKED_KEY), // the bubble stays away once they've talked
+  };
+  function drawGeneral() {
+    if (!G.vis) return;
+    const sp = G.to !== null ? (Math.floor(G.dist / 4) % 2 ? G_WALK : G_STAND) : bubbleOn && !reduce && time % 1.2 < 0.6 ? G_FLEX : G_STAND;
+    drawSprite(sp, G_COL, G.x, GROUND, G.dir);
   }
-  function drawBoard() {
-    const Q = BOARD,
-      hot = hovered === BOARD_SIGN;
-    // a soft gold glow that breathes, stronger while hovered
-    o.globalAlpha = hot ? 0.35 : reduce ? 0.18 : 0.1 + 0.14 * (0.5 + 0.5 * Math.sin(time * 3.2));
-    R(Q.x - 3, Q.y - 1, Q.w + 6, Q.h + 2, "#ffd84a");
-    o.globalAlpha = 1;
-    R(Q.x - 1, Q.y, Q.w + 2, Q.h, "#16161d");
-    R(Q.x, Q.y, Q.w, Q.h, "#6b4a00");
-    R(Q.x + 2, Q.y + 2, Q.w - 4, Q.h - 4, "#1f1606");
-    R(Q.x + 2, Q.y + 2, Q.w - 4, 1, "#33250a");
-    // bulbs, clockwise from the top-left corner
-    const bulbs: Pt[] = [];
-    for (let x = Q.x; x < Q.x + Q.w - 2; x += 4) bulbs.push({ x, y: Q.y });
-    for (let y = Q.y; y < Q.y + Q.h - 2; y += 4) bulbs.push({ x: Q.x + Q.w - 2, y });
-    for (let x = Q.x + Q.w - 2; x > Q.x; x -= 4) bulbs.push({ x, y: Q.y + Q.h - 2 });
-    for (let y = Q.y + Q.h - 2; y > Q.y; y -= 4) bulbs.push({ x: Q.x, y });
-    const step = reduce ? 0 : Math.floor(time * (hot ? 12 : 5));
-    bulbs.forEach((p, i) => R(p.x, p.y, 2, 2, (i + step) % 3 === 0 ? "#fff3b0" : "#d99a00"));
-    const ink = hot ? "#ffffff" : "#ffd84a";
-    text("INTERNSHIP", Q.x + 3, Q.y + 3, ink);
-    text("BOARD", Q.x + 13, Q.y + 10, ink);
-    if (!hot) drawTapHint();
+  function updateGeneral(dt: number) {
+    if (G.to === null) return;
+    const d = G.to - G.x,
+      sp = WALK_SPEED * 0.55 * mul() * dt; // a slow, heavy march
+    G.dir = Math.sign(d) || G.dir;
+    if (Math.abs(d) <= sp) {
+      G.x = G.to;
+      G.to = null;
+      G.dir = -1;
+      const r = G.res;
+      G.res = null;
+      if (r) r();
+    } else {
+      G.x += Math.sign(d) * sp;
+      G.dist += sp;
+    }
   }
   type Puff = { x: number; y: number; vx: number; vy: number; r: number; life: number; t: number };
   let puffs: Puff[] = [],
@@ -652,15 +695,19 @@ export function createScene(opts: SceneOptions): Scene {
     const sp =
       P.pose === "jump" ? JUMP : P.pose === "crouch" ? CROUCH : P.mode === "climb" ? CLIMB : P.mode === "walk" && Math.floor(P.dist / 4) % 2 === 0 ? WALK : STAND;
     const flip = P.mode === "climb" ? (Math.floor(P.dist / 4) % 2 ? -1 : 1) : P.dir;
+    drawSprite(sp, COL, P.x, P.y - P.hop, flip);
+  }
+  // A character sprite with a dark 1 px outline, standing on footY, centred on x.
+  function drawSprite(sp: string[], col: Record<string, string>, x: number, footY: number, flip: number) {
     const h = sp.length,
       w = sp[0].length,
-      X = Math.round(P.x) - 3 - ((w - 7) >> 1),
-      Y = Math.round(P.y - P.hop) - h;
+      X = Math.round(x) - 3 - ((w - 7) >> 1),
+      Y = Math.round(footY) - h;
     const ch = (r: number, c: number) => sp[r][flip > 0 ? c : w - 1 - c];
     const at = (r: number, c: number) => r >= 0 && r < h && c >= 0 && c < w && ch(r, c) !== ".";
     for (let r = -1; r < h; r++)
       for (let c = -1; c <= w; c++) {
-        if (at(r, c)) R(X + c, Y + r, 1, 1, COL[ch(r, c)]);
+        if (at(r, c)) R(X + c, Y + r, 1, 1, col[ch(r, c)]);
         else if (at(r - 1, c) || at(r + 1, c) || at(r, c - 1) || at(r, c + 1)) R(X + c, Y + r, 1, 1, "#0d0b18");
       }
   }
@@ -730,7 +777,7 @@ export function createScene(opts: SceneOptions): Scene {
     });
   // Ground signs: where the astronaut stands in front of it, and what the camera zooms to.
   const groundSpot = (t: Target): { stand: number; focus: Pt } =>
-    t === BOARD_SIGN ? { stand: BOARD.cx, focus: { x: BOARD.cx, y: BOARD.y + BOARD.h / 2 } } : { stand: 43, focus: { x: HOLO.cx, y: HOLO.y + HOLO.h / 2 } };
+    t === GENERAL ? { stand: GEN_X - 12, focus: { x: GEN_X - 6, y: GROUND - 9 } } : { stand: 43, focus: { x: HOLO.cx, y: HOLO.y + HOLO.h / 2 } };
   const focusOf = (t: Target): Cam => (t.ground ? { ...groundSpot(t).focus, z: 5 } : { x: DOOR_X + 4, y: t.floor - 6, z: 6 });
 
   /* ---------- sky message: a flat lavender pixel cloud with a plain sentence ---------- */
@@ -883,17 +930,50 @@ export function createScene(opts: SceneOptions): Scene {
   }
   host.append(sayEl);
   let view = { x: 0, y: 0 }; // top-left of the visible part of the scene, set by each frame
-  function placeSay() {
-    if (!sayEl.classList.contains("lp-say-on")) return;
+  // Puts a bubble above a head at scene point (sx, sy), kept on screen, its tail aimed at the head.
+  function placeBubble(el: HTMLElement, sx: number, sy: number) {
     const k = (cam.z * scale) / dpr;
-    const hx = (ox + P.x + 0.5 - view.x) * k,
-      hy = (oy + P.y - P.hop - 11 - view.y) * k;
-    const bw = sayEl.offsetWidth,
-      bh = sayEl.offsetHeight;
+    const hx = (ox + sx - view.x) * k,
+      hy = (oy + sy - view.y) * k;
+    const bw = el.offsetWidth,
+      bh = el.offsetHeight;
     const x = Math.max(12, Math.min(innerWidth - bw - 12, hx - bw / 2)),
       y = hy - bh - 22;
-    sayEl.style.transform = `translate(${x}px,${y}px)`;
-    sayEl.style.setProperty("--tx", Math.max(16, Math.min(bw - 16, hx - x)) + "px");
+    el.style.transform = `translate(${x}px,${y}px)`;
+    el.style.setProperty("--tx", Math.max(16, Math.min(bw - 16, hx - x)) + "px");
+  }
+  function placeSay() {
+    if (sayEl.classList.contains("lp-say-on")) placeBubble(sayEl, P.x + 0.5, P.y - P.hop - 11);
+  }
+
+  // The General's shout. A real button too, so tapping the bubble works like tapping him.
+  const genSayEl = document.createElement("button");
+  genSayEl.type = "button";
+  genSayEl.className = "lp-say lp-say-gen";
+  genSayEl.tabIndex = -1; // keyboard users get the Internship Board sign button instead
+  genSayEl.setAttribute("aria-hidden", "true");
+  // one <i> per letter, so his entrance can type the shout out
+  const genChars: HTMLElement[] = [];
+  ["Hey, you", "forgot", "something!"].forEach((ln, li) => {
+    if (li) genSayEl.append(document.createElement("br"));
+    for (const ch of ln) {
+      const i = document.createElement("i");
+      i.textContent = ch;
+      i.className = "lp-say-ch";
+      genSayEl.append(i);
+      genChars.push(i);
+    }
+  });
+  genSayEl.addEventListener("click", () => void go(GENERAL));
+  host.append(genSayEl);
+  let bubbleOn = false;
+  function placeGenSay() {
+    const on = G.vis && G.to === null && !G.talked && !flying && (G.cut || (ready && atHome));
+    if (on !== bubbleOn) {
+      bubbleOn = on;
+      genSayEl.classList.toggle("lp-say-on", on);
+    }
+    if (on) placeBubble(genSayEl, G.x + 0.5, GROUND - GEN_H - 1);
   }
   async function say() {
     sayChars.forEach((c) => c.classList.remove("lp-say-ch"));
@@ -1071,6 +1151,7 @@ export function createScene(opts: SceneOptions): Scene {
     goId = 0;
   async function go(t: Target) {
     if (locked || !atHome || destroyed) return;
+    if (t === GENERAL && !G.vis) return; // he hasn't made his entrance yet
     const id = ++goId;
     fast = false;
     tagEls.forEach((el, i) => el.classList.toggle("lp-tag-on", TARGETS[i] === t));
@@ -1080,6 +1161,16 @@ export function createScene(opts: SceneOptions): Scene {
     locked = true;
     showTags(false);
     hovered = null;
+    if (t === GENERAL) {
+      // face each other, then the page opens the dialogue
+      P.dir = 1;
+      G.dir = -1;
+      G.talked = true;
+      setFlag(GEN_TALKED_KEY);
+      await tween(0.3, () => {});
+      if (!destroyed && id === goId) opts.onTalk();
+      return;
+    }
     if (t.ground) {
       P.dir = 1;
       await tween(0.35, () => {});
@@ -1095,11 +1186,22 @@ export function createScene(opts: SceneOptions): Scene {
       });
     }
     atHome = false;
+    await zoomIn(t);
+  }
+  async function zoomIn(t: Target) {
+    atHome = false;
     await camTo(camHome(), focusOf(t));
     await tween(0.5, (k) => {
       fadeP = k;
     });
     if (!destroyed) opts.onEnter({ id: t.id, path: t.path });
+  }
+  async function endTalk(open: boolean) {
+    if (destroyed) return;
+    if (open) return zoomIn(GENERAL);
+    locked = false;
+    tagEls.forEach((el) => el.classList.remove("lp-tag-on"));
+    showTags(true);
   }
   // Coming back from a section's page: start zoomed in on its door, in the dark,
   // then fade in, step out and pull the camera back to the whole pad.
@@ -1129,15 +1231,49 @@ export function createScene(opts: SceneOptions): Scene {
         if (id === goId) P.dir = 1;
       });
     }
-    await camTo(focusOf(t), camHome());
+    const closeDoor = () =>
+      tween(0.2, (k) => {
+        doorK[t.id] = 1 - k;
+      });
+    if (!G.vis) {
+      // first time back out of a section: the General makes his entrance
+      if (!t.ground) void tween(0.5, () => {}).then(closeDoor);
+      await generalEntrance(focusOf(t));
+    } else {
+      await camTo(focusOf(t), camHome());
+      if (!t.ground) void closeDoor();
+    }
     atHome = true;
     locked = false;
     tagEls.forEach((el) => el.classList.remove("lp-tag-on"));
     showTags(true);
-    if (!t.ground)
-      void tween(0.2, (k) => {
-        doorK[t.id] = 1 - k;
-      });
+  }
+  // The camera pans from the door down to the bottom right, follows the
+  // General marching in, holds while he shouts (letters typing out), then
+  // pulls back out to the whole pad.
+  let follow = false;
+  async function generalEntrance(from: Cam) {
+    await camTo(from, { x: GEN_X + 4, y: GROUND - 10, z: GEN_Z });
+    G.vis = true;
+    G.x = W - ox + 14; // just past the right edge of the screen
+    G.dir = -1;
+    follow = true;
+    await new Promise<void>((res) => {
+      G.to = GEN_X;
+      G.res = res;
+    });
+    follow = false;
+    genChars.forEach((c) => c.classList.remove("lp-say-ch"));
+    G.cut = true;
+    await tween(0.15, () => {});
+    await tween(0.9, (k) => {
+      const n = Math.ceil(k * genChars.length);
+      genChars.forEach((c, i) => c.classList.toggle("lp-say-ch", i < n));
+    });
+    await tween(1.3, () => {}); // he flexes while you read it
+    setFlag(GEN_IN_KEY);
+    await camTo(cam, camHome());
+    G.cut = false;
   }
   // Intro after sign-up: the astronaut first fills about a third of the
   // screen, then walks to the rocket while the camera pulls back, so he
@@ -1212,7 +1348,7 @@ export function createScene(opts: SceneOptions): Scene {
       }
     }
     if (sx >= HOLO.x - 1 && sx <= HOLO.x + HOLO.w && sy >= HOLO.y - 1 && sy <= GROUND) return SIGN;
-    if (sx >= BOARD.x - 2 && sx <= BOARD.x + BOARD.w + 1 && sy >= BOARD.y - 1 && sy <= HAND_TIP.y + HAND.length) return BOARD_SIGN;
+    if (G.vis && Math.abs(sx - G.x) <= 8 && sy >= GROUND - GEN_H - 4 && sy <= GROUND + 3) return GENERAL;
     return null;
   }
   const onMove = (e: PointerEvent) => {
@@ -1309,6 +1445,7 @@ export function createScene(opts: SceneOptions): Scene {
       }
     }
     updatePilot(dt);
+    updateGeneral(dt);
     puffT -= dt;
     if (puffT <= 0 && !reduce) {
       puffT = 0.28;
@@ -1335,6 +1472,7 @@ export function createScene(opts: SceneOptions): Scene {
     puffs = puffs.filter((p) => p.t < p.life);
     if (introCam) introFrame();
     else if (atHome) cam = camHome();
+    else if (follow) cam = { x: cam.x + (G.x - cam.x) * Math.min(1, dt * 5), y: cam.y, z: cam.z }; // keep the marching General in shot
     // compose world
     o.clearRect(0, 0, W, H); // transparent: the red sky shows through
     o.drawImage(bg, 0, 0);
@@ -1366,7 +1504,6 @@ export function createScene(opts: SceneOptions): Scene {
     drawPad();
     drawTower();
     drawHolo();
-    drawBoard();
     for (const s of SECTIONS) {
       const want = lit.has(s.id) ? 1 : 0,
         cur = litK[s.id] ?? 0;
@@ -1387,6 +1524,7 @@ export function createScene(opts: SceneOptions): Scene {
     if (!flying) for (const s of SECTIONS) drawArm(s);
     drawPuffs();
     drawSparks(dt);
+    drawGeneral();
     drawPilot();
     drawTowerLogo();
     // blit with camera
@@ -1398,6 +1536,7 @@ export function createScene(opts: SceneOptions): Scene {
     sy = Math.max(0, Math.min(H - vh, sy));
     view = { x: sx, y: sy };
     placeSay();
+    placeGenSay();
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, cv.width, cv.height);
     ctx.drawImage(off, sx, sy, vw, vh, 0, 0, W * scale, H * scale);
@@ -1414,6 +1553,8 @@ export function createScene(opts: SceneOptions): Scene {
   showTags(false);
   if (opts.start.kind === "return") {
     const id = opts.start.id;
+    // no bubble if we just came back from his Internship Board
+    G.talked = G.talked || id === "internships";
     void stepOut(TARGETS.find((t) => t.id === id) ?? SIGN);
   } else if (opts.start.kind === "intro") void intro();
   else stand();
@@ -1429,6 +1570,7 @@ export function createScene(opts: SceneOptions): Scene {
       live = ids;
       labelTags();
     },
+    endTalk,
     destroy() {
       destroyed = true;
       cancelAnimationFrame(raf);
@@ -1439,6 +1581,7 @@ export function createScene(opts: SceneOptions): Scene {
       document.fonts?.removeEventListener("loadingdone", onFonts);
       msgEl.remove();
       sayEl.remove();
+      genSayEl.remove();
       chipsOff(false);
       tweens.length = 0;
     },

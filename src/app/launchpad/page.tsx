@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { getMe } from "@/actions/attendee";
 import { getInvestingResults } from "@/actions/invest";
+import { GeneralTalk } from "@/components/launchpad/GeneralTalk";
 import { startRedSky } from "@/components/launchpad/redSky";
 import { createScene, type Scene, type SceneStart, type TargetId } from "@/components/launchpad/scene";
 import { useAttendeeQuery } from "@/lib/identity";
@@ -56,6 +57,7 @@ export default function LaunchpadPage() {
   const hudRef = useRef<HTMLElement>(null);
   const sceneRef = useRef<Scene | null>(null);
   const [ready, setReady] = useState(false);
+  const [talking, setTalking] = useState(false);
 
   // Same "live now" cues as the tab bar's red dots.
   // Booleans first, so the set only changes when a phase does (not every poll).
@@ -140,6 +142,7 @@ export default function LaunchpadPage() {
         if (on) markIntroSeen();
         setReady(on);
       },
+      onTalk: () => setTalking(true),
       onEnter: ({ id, path }) => {
         lastRoom = id;
         router.push(path);
@@ -153,6 +156,7 @@ export default function LaunchpadPage() {
       stopSky();
       sceneRef.current = null;
       setReady(false);
+      setTalking(false);
     };
   }, [router]);
 
@@ -168,7 +172,7 @@ export default function LaunchpadPage() {
       <canvas
         ref={canvasRef}
         className="lp-canvas"
-        aria-label="Pixel launch pad with a rocket. A cloud says: tap the sky to make your astronaut hurry. Tap a part of the rocket, or its label, to visit that section. A gold Internship Board sign on the pad under the rocket opens the Internship Board."
+        aria-label="Pixel launch pad with a rocket. A cloud says: tap the sky to make your astronaut hurry. Tap a part of the rocket, or its label, to visit that section. A general in green beside the rocket calls you over: tap him to hear about the Internship Board."
       />
       <nav ref={tagsRef} aria-label="Rocket sections" className="lp-tags lp-tags-off" />
 
@@ -201,6 +205,15 @@ export default function LaunchpadPage() {
             </Link>
           </div>
         </div>
+      )}
+
+      {talking && (
+        <GeneralTalk
+          onDone={(open) => {
+            setTalking(false);
+            void sceneRef.current?.endTalk(open);
+          }}
+        />
       )}
 
       <div className={`lp-foot ${ready ? "" : "lp-foot-off"}`}>
