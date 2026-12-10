@@ -7,20 +7,20 @@ const base = { current_pitch: null, recall_round: null, recall_closed: [], inves
 describe("stageMode", () => {
   it("follows the run of show", () => {
     expect(stageMode(base, 0)).toEqual({ kind: "join" });
-    expect(stageMode({ ...base, current_pitch: "aurora" }, 0)).toEqual({ kind: "pitch", startupId: "aurora" });
-    expect(stageMode({ ...base, current_pitch: "aurora", recall_round: "aurora" }, 0)).toEqual({ kind: "recall-open", startupId: "aurora" });
+    expect(stageMode({ ...base, current_pitch: "aeruba" }, 0)).toEqual({ kind: "pitch", startupId: "aeruba" });
+    expect(stageMode({ ...base, current_pitch: "aeruba", recall_round: "aeruba" }, 0)).toEqual({ kind: "recall-open", startupId: "aeruba" });
     // Results stay up until the next pitch is set.
-    expect(stageMode({ ...base, current_pitch: "aurora", recall_closed: ["aurora"] }, 0)).toEqual({
+    expect(stageMode({ ...base, current_pitch: "aeruba", recall_closed: ["aeruba"] }, 0)).toEqual({
       kind: "recall-results",
-      startupId: "aurora",
+      startupId: "aeruba",
     });
-    expect(stageMode({ ...base, current_pitch: "kumo", recall_closed: ["aurora"] }, 0)).toEqual({ kind: "pitch", startupId: "kumo" });
-    expect(stageMode({ ...base, current_pitch: null, recall_closed: ["aurora", "kumo"] }, 0)).toEqual({
+    expect(stageMode({ ...base, current_pitch: "commumate", recall_closed: ["aeruba"] }, 0)).toEqual({ kind: "pitch", startupId: "commumate" });
+    expect(stageMode({ ...base, current_pitch: null, recall_closed: ["aeruba", "commumate"] }, 0)).toEqual({
       kind: "recall-results",
-      startupId: "kumo",
+      startupId: "commumate",
     });
-    expect(stageMode({ ...base, recall_closed: ["aurora"], investing_open: true }, 3)).toEqual({ kind: "investing" });
-    expect(stageMode({ ...base, recall_closed: ["aurora"] }, 3)).toEqual({ kind: "investing-closed" });
+    expect(stageMode({ ...base, recall_closed: ["aeruba"], investing_open: true }, 3)).toEqual({ kind: "investing" });
+    expect(stageMode({ ...base, recall_closed: ["aeruba"] }, 3)).toEqual({ kind: "investing-closed" });
     expect(stageMode({ ...base, investing_revealed: true }, 3)).toEqual({ kind: "reveal" });
   });
 });

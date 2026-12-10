@@ -30,7 +30,7 @@ export function readAnswers(): Record<string, number> {
   return Object.fromEntries([...source.matchAll(/^\s+(\w+):\s*(\d+),/gm)].map((m) => [m[1], Number(m[2])]));
 }
 
-// Same for RECALL_ANSWERS ("aurora-q1": 1, …).
+// Same for RECALL_ANSWERS ("aeruba-q1": 1, …).
 export function readRecallAnswers(): Record<string, number> {
   const source = readFileSync("src/content/answers.server.ts", "utf8");
   return Object.fromEntries([...source.matchAll(/^\s+"([\w-]+)":\s*(\d+),/gm)].map((m) => [m[1], Number(m[2])]));

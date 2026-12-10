@@ -1,4 +1,5 @@
 // The schedule for Tue 15 Dec 2026, Sakura Deeptech Shibuya (EXPO_CHANGES.md §1).
+// Times match the expo site (jvastartupbootcamp.vercel.app/expo.html, 2026-12-10).
 
 // Event day, venue time zone. Up next (dashboard) counts down to the next item on this day.
 export const EVENT_DATE = "2026-12-15";
@@ -19,12 +20,12 @@ export const TIMELINE: readonly TimelineItem[] = [
   {
     time: "19:00",
     title: "Opening",
-    description: "Deal Screening is still open. The MC explains the game and the prizes.",
+    description: "Welcome and a quick intro to JVA, the venue and tonight's startups. Deal Screening is still open: the MC explains the game and the prizes.",
   },
   {
     time: "19:15",
     title: "Startup pitches",
-    description: "4 teams, each with a 3-minute pitch and 5 minutes of Q&A. A short recall round after each team earns you extra capital.",
+    description: "Aeruba, CommuMate, Folio and WEARÉ take the stage: a 3-minute pitch and 5 minutes of Q&A each. A short recall round after each team earns you extra capital.",
   },
   {
     time: "20:00",
@@ -34,7 +35,7 @@ export const TIMELINE: readonly TimelineItem[] = [
   {
     time: "20:10",
     title: "Networking & startup booths",
-    description: "Deal Screening answers are out. Visit the booth of your internship pick.",
+    description: "Meet the founders, investors and guests. Deal Screening answers are out. Visit the booth of your internship pick, or ask any booth about internships and roles.",
   },
   {
     time: "20:50",

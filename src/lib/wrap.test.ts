@@ -3,20 +3,20 @@ import { describe, expect, it } from "vitest";
 import { computeWrap, percentBelow, topPick, topShare, type WrapInput } from "./wrap";
 
 const ranking = [
-  { id: "kumo", name: "Kumo Pay" },
-  { id: "aurora", name: "Aurora Labs" },
-  { id: "midori", name: "Midori Grid" },
-  { id: "sensei", name: "Sensei Loop" },
+  { id: "commumate", name: "CommuMate" },
+  { id: "aeruba", name: "Aeruba" },
+  { id: "folio", name: "Folio" },
+  { id: "weare", name: "WEARÉ" },
 ];
 
 function input(over: Partial<WrapInput> = {}): WrapInput {
   return {
     me: "me",
     allocations: new Map<string, Record<string, number>>([
-      ["me", { kumo: 800_000, aurora: 200_000 }],
-      ["a", { kumo: 250_000, aurora: 250_000, midori: 250_000, sensei: 250_000 }],
-      ["b", { aurora: 500_000, midori: 500_000 }],
-      ["c", { kumo: 600_000, sensei: 400_000 }],
+      ["me", { commumate: 800_000, aeruba: 200_000 }],
+      ["a", { commumate: 250_000, aeruba: 250_000, folio: 250_000, weare: 250_000 }],
+      ["b", { aeruba: 500_000, folio: 500_000 }],
+      ["c", { commumate: 600_000, weare: 400_000 }],
     ]),
     ranking,
     screenedAt: new Map([
@@ -42,10 +42,10 @@ describe("helpers", () => {
     expect(percentBelow(5, [])).toBeNull();
   });
   it("topShare and topPick", () => {
-    expect(topShare({ kumo: 750_000, aurora: 250_000 })).toBe(0.75);
+    expect(topShare({ commumate: 750_000, aeruba: 250_000 })).toBe(0.75);
     expect(topShare({})).toBe(0);
     // tie: the startup ranked higher in the room wins
-    expect(topPick({ sensei: 500_000, aurora: 500_000 }, ranking)).toBe("aurora");
+    expect(topPick({ weare: 500_000, aeruba: 500_000 }, ranking)).toBe("aeruba");
     expect(topPick({}, ranking)).toBeNull();
   });
 });
@@ -55,9 +55,9 @@ describe("computeWrap", () => {
     const facts = computeWrap(input());
     expect(facts.map((f) => f.id)).toEqual(["decisive", "winner", "crowd", "speed", "early"]);
     expect(facts[0]).toMatchObject({ big: "100%" }); // 80% beats 25%, 50%, 60%
-    expect(facts[0].line).toContain("80% of your fund into Kumo Pay");
-    expect(facts[1]).toMatchObject({ big: "Kumo Pay" });
-    expect(facts[1].line).toContain("75% of the room"); // me, a, c backed Kumo
+    expect(facts[0].line).toContain("80% of your fund into CommuMate");
+    expect(facts[1]).toMatchObject({ big: "CommuMate" });
+    expect(facts[1].line).toContain("75% of the room"); // me, a, c backed CommuMate
     expect(facts[2]).toMatchObject({ big: "75%" }); // me, c, and a (an even split goes to the higher-ranked startup)
     expect(facts[3]).toMatchObject({ big: "67%" }); // faster than a and b
     expect(facts[4]).toMatchObject({ big: "100%" });
@@ -68,14 +68,14 @@ describe("computeWrap", () => {
       input({
         me: "a",
         allocations: new Map<string, Record<string, number>>([
-          ["a", { sensei: 400_000, midori: 300_000, aurora: 300_000 }],
-          ["x", { kumo: 1_000_000 }],
-          ["y", { kumo: 900_000, aurora: 100_000 }],
+          ["a", { weare: 400_000, folio: 300_000, aeruba: 300_000 }],
+          ["x", { commumate: 1_000_000 }],
+          ["y", { commumate: 900_000, aeruba: 100_000 }],
         ]),
       }),
     );
     expect(facts.find((f) => f.id === "balanced")).toMatchObject({ big: "100%" });
-    expect(facts.find((f) => f.id === "contrarian")).toMatchObject({ big: "Sensei Loop" });
+    expect(facts.find((f) => f.id === "contrarian")).toMatchObject({ big: "WEARÉ" });
     expect(facts.some((f) => f.id === "winner")).toBe(false);
   });
 

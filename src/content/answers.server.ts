@@ -10,26 +10,26 @@ import type { RecallQuestionId, StartupId } from "./startups";
 // `Record<StartupId, number>` makes tsc fail if a startup is added or removed
 // in startups.ts without updating this map.
 export const ANSWERS: Record<StartupId, number> = {
-  aurora: 1,
-  kumo: 0,
-  midori: 2,
-  sensei: 0,
+  aeruba: 1,
+  commumate: 2,
+  folio: 0,
+  weare: 1,
 };
 
 // Recall rounds: index (0–2) of the correct option for each recall question.
 // Sent to phones only once that startup's round is closed.
 // `Record<RecallQuestionId, …>` makes tsc fail if a question has no answer.
 export const RECALL_ANSWERS: Record<RecallQuestionId, 0 | 1 | 2> = {
-  "aurora-q1": 1,
-  "aurora-q2": 0,
-  "aurora-q3": 2,
-  "kumo-q1": 1,
-  "kumo-q2": 1,
-  "kumo-q3": 0,
-  "midori-q1": 2,
-  "midori-q2": 1,
-  "midori-q3": 0,
-  "sensei-q1": 2,
-  "sensei-q2": 0,
-  "sensei-q3": 1,
+  "aeruba-q1": 1,
+  "aeruba-q2": 0,
+  "aeruba-q3": 2,
+  "commumate-q1": 0,
+  "commumate-q2": 1,
+  "commumate-q3": 0,
+  "folio-q1": 2,
+  "folio-q2": 1,
+  "folio-q3": 0,
+  "weare-q1": 0,
+  "weare-q2": 0,
+  "weare-q3": 1,
 };
