@@ -47,7 +47,7 @@ export function MyQrCard({ name }: { name: string }) {
       {url && (
         <div className="mt-4">
           {/* White box with a wide quiet zone so phone cameras pick it up fast. */}
-          <div ref={qrRef} className="mx-auto w-full max-w-[260px] rounded-2xl bg-white p-5">
+          <div ref={qrRef} className="qr-box mx-auto w-full max-w-[260px] rounded-2xl bg-white p-5">
             <QrCode text={url} label={`QR code for ${name}'s card`} />
           </div>
           {!hasLinks && (

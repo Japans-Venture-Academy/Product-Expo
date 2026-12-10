@@ -62,17 +62,18 @@ export async function register(
   // Step 1: about you
   await page.getByLabel("Your name").fill(person.name);
   if (person.startup) {
-    await page.getByText("Pitching on stage today?").click();
-    await page.getByLabel("Which startup are you pitching with?").selectOption({ label: person.startup });
+    // The startup list is a pixel dropdown (not a native <select>).
+    await page.getByRole("combobox", { name: "Which startup are you pitching with?" }).click();
+    await page.getByRole("option", { name: person.startup }).click();
   } else {
     await page.getByText(person.role, { exact: true }).click();
   }
-  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Next page", exact: true }).click();
 
   // Step 2: interests
   await expect(page.getByRole("heading", { name: "Your interests" })).toBeVisible();
   for (const sector of person.sectors) await page.getByText(sector, { exact: true }).click();
-  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Next page", exact: true }).click();
 
   // Step 3: stay connected
   await expect(page.getByRole("heading", { name: "Stay connected" })).toBeVisible();
