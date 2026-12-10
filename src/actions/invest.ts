@@ -1,12 +1,13 @@
 "use server";
 
 import { STARTUPS } from "@/content/startups";
-import { findAttendee, getEventState, guarded } from "@/lib/attendee.server";
+import { findAttendee, getEventState, guarded, selectAll } from "@/lib/attendee.server";
 import { BUDGET } from "@/lib/constants";
 import { personalBudget, type RoundResult } from "@/lib/recall";
 import { myRecallResults } from "@/lib/recall.server";
 import { rankStartups } from "@/lib/scoring";
 import { serviceClient } from "@/lib/supabase/server";
+import { computeWrap, topPick, type WrapFact } from "@/lib/wrap";
 import { fail, ok, type ActionResult, type ErrorCode } from "@/lib/types";
 
 export type MyInvestments = {
@@ -108,5 +109,70 @@ export async function getInvestingResults(): Promise<ActionResult<InvestingResul
       totals,
     ).map((t) => ({ ...t, name: STARTUPS.find((s) => s.id === t.startupId)!.name }));
     return ok({ revealed: true, ranking });
+  });
+}
+
+export type MyWrap =
+  | { revealed: false }
+  | {
+      revealed: true;
+      facts: WrapFact[];
+      /** for the share card: my biggest bet and my fund */
+      topPick: { name: string; amount: number } | null;
+      fund: number;
+    };
+
+// "Your Expo Wrapped" (Exit Day). Only after the investing reveal, like the
+// ranking it is built from. The facts compare me with the room using counts
+// and percentages only: no other attendee's name, choice or amount is sent.
+export async function getMyWrap(token: string): Promise<ActionResult<MyWrap>> {
+  return guarded<MyWrap>(async () => {
+    const me = await findAttendee(token);
+    if (!me) return fail("UNKNOWN_ATTENDEE");
+    const state = await getEventState();
+    if (!state.investing_revealed) return ok({ revealed: false });
+
+    const db = serviceClient();
+    const [people, investments, guesses, questions, totals, { results }] = await Promise.all([
+      selectAll((from, to) => db.from("attendees").select("id, created_at").order("id").range(from, to)),
+      selectAll((from, to) => db.from("investments").select("attendee_id, startup_id, amount").order("attendee_id").order("startup_id").range(from, to)),
+      selectAll((from, to) => db.from("guesses").select("attendee_id, updated_at").order("attendee_id").order("startup_id").range(from, to)),
+      selectAll((from, to) => db.from("questions").select("attendee_id").order("id").range(from, to)),
+      db.from("investment_totals").select("*"),
+      myRecallResults(me.id, state.recall_closed),
+    ]);
+    if (totals.error) throw totals.error;
+
+    const allocations = new Map<string, Record<string, number>>();
+    for (const i of investments) allocations.set(i.attendee_id, { ...allocations.get(i.attendee_id), [i.startup_id]: i.amount });
+    // finished screening = a pick for every startup; when = the last pick
+    const picks = new Map<string, { n: number; at: number }>();
+    for (const g of guesses) {
+      const p = picks.get(g.attendee_id) ?? { n: 0, at: 0 };
+      picks.set(g.attendee_id, { n: p.n + 1, at: Math.max(p.at, Date.parse(g.updated_at)) });
+    }
+    const asked = new Map<string, number>();
+    for (const q of questions) asked.set(q.attendee_id, (asked.get(q.attendee_id) ?? 0) + 1);
+    const ranking = rankStartups(
+      STARTUPS.map((s) => s.id),
+      totals.data.map((t) => ({ startupId: t.startup_id!, total: t.total ?? 0, investorCount: t.investor_count ?? 0 })),
+    ).map((t) => ({ id: t.startupId, name: STARTUPS.find((s) => s.id === t.startupId)!.name }));
+
+    const facts = computeWrap({
+      me: me.id,
+      allocations,
+      ranking,
+      screenedAt: new Map([...picks].filter(([, p]) => p.n >= STARTUPS.length).map(([id, p]) => [id, p.at])),
+      joinedAt: new Map(people.map((p) => [p.id, Date.parse(p.created_at)])),
+      asked,
+    });
+    const mine = allocations.get(me.id) ?? {};
+    const pick = topPick(mine, ranking);
+    return ok({
+      revealed: true,
+      facts,
+      topPick: pick ? { name: ranking.find((r) => r.id === pick)!.name, amount: mine[pick] } : null,
+      fund: personalBudget(results),
+    });
   });
 }

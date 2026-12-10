@@ -1,5 +1,9 @@
 // The schedule for Tue 15 Dec 2026, Sakura Deeptech Shibuya (EXPO_CHANGES.md §1).
 
+// Event day, venue time zone. Up next (dashboard) counts down to the next item on this day.
+export const EVENT_DATE = "2026-12-15";
+export const EVENT_TZ = "Asia/Tokyo";
+
 export type TimelineItem = {
   time: string; // "HH:MM", local venue time
   title: string;

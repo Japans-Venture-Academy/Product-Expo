@@ -3,9 +3,19 @@ import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as adminActions from "@/actions/admin";
-import { getCard, getCardQuestions, getMatches, getMe, getMyCard, getMyGroup, registerAttendee, setShowInMatches } from "@/actions/attendee";
+import {
+  getCard,
+  getCardQuestions,
+  getMatches,
+  getMe,
+  getMyCard,
+  getMyGroup,
+  getMyProgress,
+  registerAttendee,
+  setShowInMatches,
+} from "@/actions/attendee";
 import { getMyGuesses, getQuizResults, submitGuess } from "@/actions/guess";
-import { getInvestingResults, getMyInvestments, submitInvestments } from "@/actions/invest";
+import { getInvestingResults, getMyInvestments, getMyWrap, submitInvestments } from "@/actions/invest";
 import { askQuestion } from "@/actions/qa";
 import { getMyRecallResults, submitRecallAnswer } from "@/actions/recall";
 import { ANSWERS, RECALL_ANSWERS } from "@/content/answers.server";
@@ -367,6 +377,65 @@ describe("Q&A", () => {
     expect(await askQuestion(token, "")).toMatchObject({ code: "INVALID_INPUT" });
     const { data } = await admin.from("questions").select("startup_id, body");
     expect(data).toEqual([{ startup_id: "midori", body: "How do you make money?" }]);
+  });
+});
+
+describe("dashboard stamps", () => {
+  it("counts only my own progress, and recall only for closed rounds", async () => {
+    const aiko = await register();
+    const ken = await register({ name: "Ken" });
+    expect(await getMyProgress(aiko)).toEqual({
+      ok: true,
+      data: { screened: 0, recallRounds: 0, recallBonus: 0, perfectRounds: 0, asked: 0, invested: false },
+    });
+
+    await setState({ guessing_open: true });
+    await submitGuess(aiko, STARTUPS[0].id, 0);
+    await submitGuess(aiko, STARTUPS[1].id, 1);
+    await submitGuess(ken, STARTUPS[0].id, 0);
+    await setState({ guessing_open: false, qa_open: true, current_pitch: "midori" });
+    await askQuestion(aiko, "How do you make money?");
+    await loginAdmin();
+    await adminActions.openRecallRound("aurora");
+    await answerRound(aiko, "aurora"); // 3/3
+    expect(await getMyProgress(aiko)).toMatchObject({ data: { recallRounds: 0, recallBonus: 0 } }); // round still open
+    await adminActions.closeRecallRound();
+    await adminActions.setPhase("investing_open", true);
+    await submitInvestments(aiko, { midori: 100_000 });
+
+    expect(await getMyProgress(aiko)).toEqual({
+      ok: true,
+      data: { screened: 2, recallRounds: 1, recallBonus: 200_000, perfectRounds: 1, asked: 1, invested: true },
+    });
+    expect(await getMyProgress(ken)).toMatchObject({ data: { screened: 1, asked: 0, invested: false, perfectRounds: 0 } });
+    expect(await getMyProgress(randomUUID())).toMatchObject({ ok: false, code: "UNKNOWN_ATTENDEE" });
+  });
+});
+
+describe("Expo Wrapped", () => {
+  it("is hidden until the investing reveal, then compares me with the room without naming anyone", async () => {
+    const aiko = await register();
+    const ken = await register({ name: "Ken" });
+    const mei = await register({ name: "Mei" });
+    await setState({ investing_open: true });
+    expect(await submitInvestments(aiko, { kumo: 900_000, midori: 100_000 })).toEqual({ ok: true, data: null });
+    expect(await submitInvestments(ken, { kumo: 500_000, sensei: 500_000 })).toEqual({ ok: true, data: null });
+    expect(await submitInvestments(mei, { aurora: 400_000, midori: 300_000, sensei: 300_000 })).toEqual({ ok: true, data: null });
+    expect(await getMyWrap(aiko)).toEqual({ ok: true, data: { revealed: false } });
+
+    await setState({ investing_open: false, investing_revealed: true });
+    const r = await getMyWrap(aiko);
+    expect(r.ok && r.data.revealed && r.data).toMatchObject({ topPick: { name: "Kumo Pay", amount: 900_000 }, fund: BUDGET });
+    expect(r.ok && r.data.revealed && r.data.facts.find((f) => f.id === "decisive")).toMatchObject({ big: "100%" });
+    expect(r.ok && r.data.revealed && r.data.facts.find((f) => f.id === "winner")).toMatchObject({ big: "Kumo Pay" });
+    const text = JSON.stringify(r);
+    for (const other of ["Ken", "Mei"]) expect(text).not.toContain(other);
+    const { data: ids } = await admin.from("attendees").select("id, device_token");
+    for (const row of ids!) {
+      expect(text).not.toContain(row.id);
+      expect(text).not.toContain(row.device_token);
+    }
+    expect(await getMyWrap(randomUUID())).toMatchObject({ ok: false, code: "UNKNOWN_ATTENDEE" });
   });
 });
 

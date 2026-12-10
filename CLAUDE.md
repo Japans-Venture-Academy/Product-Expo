@@ -111,14 +111,17 @@ src/content/          ← event content (startups, answers, internships, sectors
 src/app/              ← pages: register, launchpad (rocket home), dashboard, guess, pitch, invest, results, group, card (QR contact card), timeline, team, admin, stage (projector)
 src/actions/          ← server actions (attendee, guess, recall, invest, qa, admin): ALL rule checks
 src/lib/              ← helpers
-  scoring.ts grouping.ts matching.ts validation.ts recall.ts stage.ts ← pure logic, unit-tested
+  scoring.ts grouping.ts matching.ts validation.ts recall.ts stage.ts upnext.ts wrap.ts ← pure logic, unit-tested
   attendee.server.ts admin-auth.ts event-code.server.ts recall.server.ts supabase/server.ts ← server-only
   identity.ts storage.ts useEventState.tsx supabase/browser.ts ← browser side (token, polling)
   supabase/database.types.ts                          ← GENERATED from the DB; don't edit by hand
   types.ts constants.ts                               ← result/error types, BUDGET, poll intervals
-src/components/       ← launchpad/scene.ts (the rocket canvas), AnnouncementOverlay, BottomNav, ConnectionBanner, FuelRocket (Term Sheet gauge), MyQrCard, MeetYourMatch,
+src/components/       ← launchpad/scene.ts (the rocket canvas: doors light up per phase, lifts off at the investing reveal), AnnouncementOverlay, BottomNav, ConnectionBanner, FuelRocket (Term Sheet gauge), MyQrCard, MeetYourMatch,
+                        PageTopBar (‹ Rocket · JVA logo · section chip), PixelAstronaut, UpNext + Stamps (dashboard), Wrapped (Exit Day facts + share image),
                         QrCode (the only QR drawer, uqr: attendee cards + /stage), ui.tsx (Page, Card, Notice…)
-                        Look = the JVA expo website (github.com/Japans-Venture-Academy/jvaproductexpo); colors (jva, navy…) + .panel/.btn-cta/.eyebrow/.live-dot in src/app/globals.css
+                        Look = "pixel edition" of the launch pad: pixel frames (--px-* 9-slice SVGs) on .panel/.btn-cta/.btn-ghost/.px-field/.px-choice,
+                        Pixelify Sans titles + Silkscreen labels (loaded in layout.tsx), Satoshi body; all in src/app/globals.css.
+                        Inside <Page> (.app-page) every rounded-* corner is squared by one unlayered rule.
 supabase/migrations/  ← database schema, applied in file-name order: 0001_init, 0002_profile_details, 0003_contact_cards,
                         then the timestamped F2–F5 files (2026…_f2_registration.sql …). New files: `supabase migration new` (timestamp sorts last)
 e2e/                  ← Playwright end-to-end test (the whole event flow)

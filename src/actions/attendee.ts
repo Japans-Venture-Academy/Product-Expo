@@ -8,6 +8,7 @@ import { eventCodeMatches } from "@/lib/event-code.server";
 import { groupColor } from "@/lib/grouping";
 import { pickStarters, rankMatches, recommendInternship } from "@/lib/matching";
 import { personalQuestions } from "@/lib/questions";
+import { myRecallResults } from "@/lib/recall.server";
 import { serviceClient } from "@/lib/supabase/server";
 import { fail, ok, type ActionResult } from "@/lib/types";
 import { validateRegistration } from "@/lib/validation";
@@ -85,6 +86,50 @@ export async function getMe(token: string): Promise<ActionResult<Me>> {
       lookingFor: me.looking_for,
       showInMatches: me.show_in_matches,
       internship: recommendInternship(me.sectors, INTERNSHIPS),
+    });
+  });
+}
+
+// My own progress for the dashboard stamps. Counts only, about me only: no
+// answers (a screening pick being right is not sent before the reveal) and
+// recall results only for rounds that are already closed.
+export type MyProgress = {
+  screened: number; // startups I've made a Deal Screening pick for
+  recallRounds: number; // closed rounds
+  recallBonus: number; // yen earned in closed rounds
+  perfectRounds: number; // closed rounds with 3/3
+  asked: number; // questions I sent to founders
+  invested: boolean;
+};
+
+export async function getMyProgress(token: string): Promise<ActionResult<MyProgress>> {
+  return guarded(async () => {
+    const me = await findAttendee(token);
+    if (!me) return fail("UNKNOWN_ATTENDEE");
+    const db = serviceClient();
+    const state = await getEventState();
+    const count = (table: "guesses" | "questions" | "investments") =>
+      db
+        .from(table)
+        .select("attendee_id", { count: "exact", head: true })
+        .eq("attendee_id", me.id)
+        .then(({ count: n, error }) => {
+          if (error) throw error;
+          return n ?? 0;
+        });
+    const [screened, asked, investments, { results }] = await Promise.all([
+      count("guesses"),
+      count("questions"),
+      count("investments"),
+      myRecallResults(me.id, state.recall_closed),
+    ]);
+    return ok({
+      screened,
+      recallRounds: results.length,
+      recallBonus: results.reduce((sum, r) => sum + r.bonus, 0),
+      perfectRounds: results.filter((r) => r.score === 3).length,
+      asked,
+      invested: investments > 0,
     });
   });
 }

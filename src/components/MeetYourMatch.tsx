@@ -113,7 +113,7 @@ export function MeetYourMatch() {
     <Card>
       <label className="flex cursor-pointer items-start justify-between gap-4">
         <span>
-          <span className="block text-lg font-bold">Meet your match</span>
+          <span className="px-title block text-lg">Meet your match</span>
           <span id="match-visibility" className={`mt-0.5 block text-sm ${mutedClass}`}>
             {visible ? "You're listed here for everyone. Your email stays private." : "You're hidden. Switch on so people who share your interests can find you."}
           </span>

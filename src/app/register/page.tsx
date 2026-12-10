@@ -81,8 +81,8 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 function Chip({ checked, onChange, children, type = "checkbox", name }: { checked: boolean; onChange: () => void; children: ReactNode; type?: "checkbox" | "radio"; name?: string }) {
   return (
     <label
-      className={`cursor-pointer select-none rounded-full border px-3.5 py-2 text-sm transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-jva-hi ${
-        checked ? "border-transparent bg-gradient-to-r from-orange via-jva to-ember font-medium text-white" : "border-white/15 bg-white/[0.03] text-white/75"
+      className={`px-choice cursor-pointer select-none px-2.5 py-1.5 text-sm has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-jva-hi ${
+        checked ? "px-choice-on font-medium text-white" : "text-white/75"
       }`}
     >
       <input type={type} name={name} className="sr-only" checked={checked} onChange={onChange} />
@@ -318,10 +318,8 @@ function RegisterForm() {
                 {AUDIENCE_ROLES.map((r) => (
                   <label
                     key={r}
-                    className={`cursor-pointer rounded-xl border px-2 py-3 text-center text-sm capitalize transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-jva-hi ${
-                      role === r && !pitching
-                        ? "border-jva-hi/80 bg-jva/20 font-bold text-white shadow-[0_0_18px_-6px_rgba(255,40,30,0.8)]"
-                        : "border-white/15 bg-white/[0.03] text-white/70"
+                    className={`px-choice cursor-pointer px-2 py-2.5 text-center text-sm capitalize has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-jva-hi ${
+                      role === r && !pitching ? "px-choice-on font-bold text-white" : "text-white/70"
                     }`}
                   >
                     <input

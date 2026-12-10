@@ -5,13 +5,17 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { getMyInvestments, submitInvestments } from "@/actions/invest";
 import { FuelRocket } from "@/components/FuelRocket";
-import { buttonClass, Card, linkClass, Loading, mutedClass, Notice, Page, secondaryButtonClass } from "@/components/ui";
+import { buttonClass, Card, linkClass, Loading, mutedClass, Notice, Page, secondaryButtonClass, Waiting } from "@/components/ui";
+import { TIMELINE } from "@/content/timeline";
 import { STARTUPS } from "@/content/startups";
 import { formatYen, INVEST_STEP, PROGRESS_POLL_MS } from "@/lib/constants";
 import { useAttendeeQuery, useResultHandler } from "@/lib/identity";
 import { investedKey, writeStored } from "@/lib/storage";
 import { browserClient } from "@/lib/supabase/browser";
 import { useEventState, useVisiblePolling } from "@/lib/useEventState";
+
+// When the timeline says investing starts (shown while it is still closed).
+const INVEST_TIME = TIMELINE.find((t) => t.title.startsWith("Invest"))?.time ?? "later";
 
 // "¥350k" for the bonus line under the fund total.
 function shortYen(amount: number): string {
@@ -114,6 +118,17 @@ export default function InvestPage() {
         )
       }
     >
+      {!open && !state.investing_revealed && (
+        <Waiting
+          title={
+            <>
+              Investing opens at <span className="text-[#3dff8a]">{INVEST_TIME}</span>, after the pitches.
+            </>
+          }
+        >
+          Your fund grows with every recall round you get right.
+        </Waiting>
+      )}
       <Card live={open} className="text-center">
         <p className="eyebrow">Your fund</p>
         <p className="mt-2 text-5xl font-black tabular-nums tracking-[-0.04em]" data-testid="fund-total">

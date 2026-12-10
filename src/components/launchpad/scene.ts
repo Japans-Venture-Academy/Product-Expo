@@ -38,6 +38,12 @@ export type SceneOptions = {
 };
 
 export type Scene = {
+  /** Doors whose windows glow in their section colour (phases the evening has reached). */
+  setLit: (ids: ReadonlySet<TargetId>) => void;
+  /** Lift-off: waits until the astronaut is on the pad, then flies the rocket off the top. */
+  launch: () => Promise<void>;
+  /** Brings a launched rocket back down onto the pad and re-enables the doors. */
+  land: () => Promise<void>;
   setLive: (ids: ReadonlySet<TargetId>) => void;
   destroy: () => void;
 };
@@ -385,10 +391,30 @@ export function createScene(opts: SceneOptions): Scene {
     R(cx - 3, 283, 6, 1, "#6b6463");
   }
   const doorK: Partial<Record<TargetId, number>> = {};
+  // lit doors: litK eases 0 → 1 so a door warms up instead of snapping on
+  let lit: ReadonlySet<TargetId> = new Set();
+  const litK: Partial<Record<TargetId, number>> = {};
   let hovered: Target | null = null;
   function drawDoor(s: Target) {
     const y0 = s.floor - 11,
-      k = doorK[s.id] ?? 0;
+      k = doorK[s.id] ?? 0,
+      lk = litK[s.id] ?? 0,
+      lc = SIGN_COL[s.id],
+      on = lk > 0.5;
+    if (lk > 0) {
+      // soft square halo on the hull, pulsing gently
+      const pulse = reduce ? 1 : 0.85 + 0.15 * Math.sin(time * 3 + s.top);
+      for (const [d, a] of [
+        [6, 0.1],
+        [4, 0.14],
+        [2, 0.22],
+        [1, 0.35],
+      ]) {
+        o.globalAlpha = a * lk * pulse;
+        R(DOOR_X - 1 - d, y0 - 1 - d, 10 + 2 * d, 13 + 2 * d, lc);
+      }
+      o.globalAlpha = 1;
+    }
     const span = () => [DOOR_X, DOOR_X + 7];
     for (let r = -1; r <= 11; r++) {
       const [a, bb] = span();
@@ -405,14 +431,15 @@ export function createScene(opts: SceneOptions): Scene {
         ia = a + 1,
         ib = bb - 1;
       if (ib < ia) continue;
-      if (r <= top) R(ia, y0 + r, ib - ia + 1, 1, r === top ? "#8f8886" : "#e6e2e0");
-      else if (r >= 10 - bot) R(ia, y0 + r, ib - ia + 1, 1, r === 10 - bot ? "#8f8886" : "#d3cdcb");
+      // a lit door's panels glow in the section colour, with white seams
+      if (r <= top) R(ia, y0 + r, ib - ia + 1, 1, r === top ? (on ? "#ffffff" : "#8f8886") : on ? (r === 1 ? "#ffffff" : lc) : "#e6e2e0");
+      else if (r >= 10 - bot) R(ia, y0 + r, ib - ia + 1, 1, r === 10 - bot ? (on ? "#ffffff" : "#8f8886") : on ? lc : "#d3cdcb");
       else {
-        R(ia, y0 + r, ib - ia + 1, 1, "#d6f3ff");
-        if (ib - ia > 1) R(ia + 1, y0 + r, ib - ia - 1, 1, "#ffffff");
+        R(ia, y0 + r, ib - ia + 1, 1, on ? lc : "#d6f3ff");
+        if (ib - ia > 1) R(ia + 1, y0 + r, ib - ia - 1, 1, on && r >= 6 ? lc : "#ffffff");
       }
     }
-    R(DOOR_X + 2, y0 - 3, 4, 1, k > 0 ? "#4dff9a" : "#ff1a1a");
+    R(DOOR_X + 2, y0 - 3, 4, 1, k > 0 ? "#4dff9a" : on ? lc : "#ff1a1a");
   }
   function drawRocket() {
     drawBooster(79);
@@ -1141,6 +1168,64 @@ export function createScene(opts: SceneOptions): Scene {
   /* ---------- loop ---------- */
   let last = performance.now(),
     raf = 0;
+  /* ---------- lift-off (Exit Day reveal) ---------- */
+  // lift = scene pixels the rocket has risen, burn = engine flame 0..1, shake = rumble 0..1.
+  let lift = 0,
+    shake = 0,
+    burn = 0,
+    flying = false;
+  const LIFT_TOP = 460; // far enough to leave every screen
+  async function waitHome() {
+    while (!destroyed && (locked || !atHome)) await tween(0.25, () => {});
+  }
+  async function launch() {
+    if (flying) return;
+    flying = true;
+    await waitHome();
+    if (destroyed) return;
+    locked = true;
+    fast = false;
+    showTags(false);
+    hovered = null;
+    if (reduce) {
+      lift = LIFT_TOP;
+      return;
+    }
+    await tween(0.9, (k) => {
+      burn = k;
+      shake = k;
+    });
+    await tween(2.4, (k) => {
+      lift = LIFT_TOP * k * k * k;
+      shake = 1 - k;
+    });
+  }
+  async function land() {
+    if (!flying || destroyed) return;
+    if (reduce) lift = 0;
+    else {
+      burn = 0.6;
+      await tween(1.6, (k) => {
+        lift = LIFT_TOP * Math.pow(1 - k, 3); // fast from above, gentle at the end
+        burn = 0.3 + 0.5 * (1 - k);
+      });
+      await tween(0.4, (k) => {
+        burn = 0.3 * (1 - k);
+      });
+    }
+    burn = 0;
+    shake = 0;
+    flying = false;
+    locked = false;
+    showTags(true);
+  }
+  function drawFlame(x: number, y: number, w: number, len: number) {
+    for (let i = 0; i < len; i++) {
+      const f = i / len,
+        hw = Math.max(0, Math.round(w * (1 - f * f) + (Math.random() - 0.5) * 1.5));
+      R(x - hw, y + i, hw * 2, 1, f < 0.25 ? "#fff6c2" : f < 0.55 ? "#ffd84a" : f < 0.8 ? "#ff9f1c" : "#e91d1d");
+    }
+  }
   function frame(now: number) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
@@ -1213,8 +1298,24 @@ export function createScene(opts: SceneOptions): Scene {
     drawPad();
     drawTower();
     drawHolo();
+    for (const s of SECTIONS) {
+      const want = lit.has(s.id) ? 1 : 0,
+        cur = litK[s.id] ?? 0;
+      litK[s.id] = reduce ? want : cur + Math.sign(want - cur) * Math.min(Math.abs(want - cur), dt * 3);
+    }
+    o.save();
+    o.translate(Math.round(shake * (Math.random() - 0.5) * 2), -Math.round(lift));
+    if (burn > 0) {
+      const len = Math.round(6 + burn * 14 + Math.min(30, lift * 0.25));
+      for (const x of [79, 141]) drawFlame(x, 288, 3, len);
+      for (const x of [102, 110, 118]) drawFlame(x, 288, 2, len + 4);
+    }
     drawRocket();
-    for (const s of SECTIONS) drawArm(s);
+    o.restore();
+    if (burn > 0 && !reduce && lift < 200 && Math.random() < 0.7 + burn)
+      puffs.push({ x: 70 + Math.random() * 80, y: 286, vx: (Math.random() - 0.5) * 60, vy: -3 - Math.random() * 6, r: 3, life: 2.2, t: 0 });
+    // the access arms swing away while the rocket is off the pad
+    if (!flying) for (const s of SECTIONS) drawArm(s);
     drawPuffs();
     drawSparks(dt);
     drawPilot();
@@ -1250,6 +1351,11 @@ export function createScene(opts: SceneOptions): Scene {
   raf = requestAnimationFrame(frame);
 
   return {
+    setLit(ids) {
+      lit = ids;
+    },
+    launch,
+    land,
     setLive(ids) {
       live = ids;
       labelTags();

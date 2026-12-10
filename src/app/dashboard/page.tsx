@@ -5,7 +5,9 @@ import Link from "next/link";
 import { getMe } from "@/actions/attendee";
 import { MeetYourMatch } from "@/components/MeetYourMatch";
 import { MyQrCard } from "@/components/MyQrCard";
+import { Stamps } from "@/components/Stamps";
 import { Card, linkClass, Loading, mutedClass, Notice, Page } from "@/components/ui";
+import { UpNext } from "@/components/UpNext";
 import { INTERNSHIPS } from "@/content/internships";
 import { STARTUPS } from "@/content/startups";
 import { useAttendeeQuery } from "@/lib/identity";
@@ -42,6 +44,9 @@ export default function DashboardPage() {
 
   return (
     <Page title={`Hi, ${me.name}`}>
+      <UpNext />
+      <Stamps />
+
       <Card>
         <p className="eyebrow">Your badge</p>
         <p className="mt-2 text-sm capitalize text-white/85">
