@@ -3,9 +3,19 @@ import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as adminActions from "@/actions/admin";
-import { getCard, getCardQuestions, getMatches, getMe, getMyCard, getMyGroup, registerAttendee, setShowInMatches } from "@/actions/attendee";
+import {
+  getCard,
+  getCardQuestions,
+  getMatches,
+  getMe,
+  getMyCard,
+  getMyGroup,
+  getMyProgress,
+  registerAttendee,
+  setShowInMatches,
+} from "@/actions/attendee";
 import { getMyGuesses, getQuizResults, submitGuess } from "@/actions/guess";
-import { getInvestingResults, getMyInvestments, submitInvestments } from "@/actions/invest";
+import { getInvestingResults, getMyInvestments, getMyWrap, submitInvestments } from "@/actions/invest";
 import { askQuestion } from "@/actions/qa";
 import { getMyRecallResults, submitRecallAnswer } from "@/actions/recall";
 import { ANSWERS, RECALL_ANSWERS } from "@/content/answers.server";
@@ -116,7 +126,7 @@ describe("registration", () => {
 describe("identity (R4/R5)", () => {
   it.each([randomUUID(), "not-a-uuid", "", null])("returns UNKNOWN_ATTENDEE for token %s", async (token) => {
     expect(await getMe(token as string)).toMatchObject({ ok: false, code: "UNKNOWN_ATTENDEE" });
-    expect(await submitGuess(token as string, "aurora", 0)).toMatchObject({ ok: false, code: "UNKNOWN_ATTENDEE" });
+    expect(await submitGuess(token as string, "aeruba", 0)).toMatchObject({ ok: false, code: "UNKNOWN_ATTENDEE" });
   });
 
   it("returns UNKNOWN_ATTENDEE after the admin deletes the attendee", async () => {
@@ -127,36 +137,37 @@ describe("identity (R4/R5)", () => {
   });
 
   it("recommends the internship with the most sector overlap", async () => {
-    const token = await register({ sectors: ["Climate", "Hardware"] });
+    // Aeruba and WEARÉ share 1 sector, CommuMate shares 2.
+    const token = await register({ sectors: ["Healthtech", "Consumer"] });
     const r = await getMe(token);
-    expect(r.ok && r.data.internship?.id).toBe("midori-hw");
+    expect(r.ok && r.data.internship?.id).toBe("commumate-booth");
   });
 });
 
 describe("guessing", () => {
   it("is rejected while closed and accepted while open", async () => {
     const token = await register();
-    expect(await submitGuess(token, "aurora", 1)).toMatchObject({ ok: false, code: "GUESSING_CLOSED" });
+    expect(await submitGuess(token, "aeruba", 1)).toMatchObject({ ok: false, code: "GUESSING_CLOSED" });
     await setState({ guessing_open: true });
-    expect(await submitGuess(token, "aurora", 1)).toEqual({ ok: true, data: null });
-    expect(await submitGuess(token, "aurora", 2)).toEqual({ ok: true, data: null });
-    expect(await getMyGuesses(token)).toEqual({ ok: true, data: { aurora: 2 } });
+    expect(await submitGuess(token, "aeruba", 1)).toEqual({ ok: true, data: null });
+    expect(await submitGuess(token, "aeruba", 2)).toEqual({ ok: true, data: null });
+    expect(await getMyGuesses(token)).toEqual({ ok: true, data: { aeruba: 2 } });
     await setState({ guessing_open: false });
-    expect(await submitGuess(token, "kumo", 0)).toMatchObject({ ok: false, code: "GUESSING_CLOSED" });
+    expect(await submitGuess(token, "commumate", 0)).toMatchObject({ ok: false, code: "GUESSING_CLOSED" });
   });
 
   it("rejects unknown startups and option indexes", async () => {
     const token = await register();
     await setState({ guessing_open: true });
     expect(await submitGuess(token, "nope", 0)).toMatchObject({ code: "INVALID_INPUT" });
-    expect(await submitGuess(token, "aurora", 3)).toMatchObject({ code: "INVALID_INPUT" });
+    expect(await submitGuess(token, "aeruba", 3)).toMatchObject({ code: "INVALID_INPUT" });
   });
 
   it("results before the reveal contain no correct answers; after, they score correctly", async () => {
     const token = await register();
     await setState({ guessing_open: true });
     for (const s of STARTUPS) await submitGuess(token, s.id, ANSWERS[s.id]);
-    await submitGuess(token, "aurora", (ANSWERS.aurora + 1) % 3); // one wrong
+    await submitGuess(token, "aeruba", (ANSWERS.aeruba + 1) % 3); // one wrong
 
     const before = await getQuizResults(token);
     expect(before).toEqual({ ok: true, data: { revealed: false } });
@@ -173,30 +184,30 @@ describe("investing", () => {
 
   it("is rejected while closed", async () => {
     const token = await register();
-    expect(await submitInvestments(token, amounts({ kumo: 1000 }))).toMatchObject({ ok: false, code: "INVESTING_CLOSED" });
+    expect(await submitInvestments(token, amounts({ commumate: 1000 }))).toMatchObject({ ok: false, code: "INVESTING_CLOSED" });
   });
 
   it("rejects self-investing, over-budget and bad amounts", async () => {
-    const founder = await register({ role: "founder", startupId: "aurora" });
+    const founder = await register({ role: "founder", startupId: "aeruba" });
     await setState({ investing_open: true });
-    expect(await submitInvestments(founder, amounts({ aurora: 1000 }))).toMatchObject({ code: "SELF_INVEST" });
-    expect(await submitInvestments(founder, amounts({ kumo: BUDGET, midori: 1 }))).toMatchObject({ code: "OVER_BUDGET" });
-    expect(await submitInvestments(founder, amounts({ kumo: -1 }))).toMatchObject({ code: "INVALID_INPUT" });
-    expect(await submitInvestments(founder, amounts({ kumo: 0.5 }))).toMatchObject({ code: "INVALID_INPUT" });
+    expect(await submitInvestments(founder, amounts({ aeruba: 1000 }))).toMatchObject({ code: "SELF_INVEST" });
+    expect(await submitInvestments(founder, amounts({ commumate: BUDGET, folio: 1 }))).toMatchObject({ code: "OVER_BUDGET" });
+    expect(await submitInvestments(founder, amounts({ commumate: -1 }))).toMatchObject({ code: "INVALID_INPUT" });
+    expect(await submitInvestments(founder, amounts({ commumate: 0.5 }))).toMatchObject({ code: "INVALID_INPUT" });
     expect(await submitInvestments(founder, amounts({ nope: 1 }))).toMatchObject({ code: "INVALID_INPUT" });
     // A zero for the own startup is fine (the form sends every field).
-    expect(await submitInvestments(founder, amounts({ aurora: 0, kumo: BUDGET }))).toEqual({ ok: true, data: null });
+    expect(await submitInvestments(founder, amounts({ aeruba: 0, commumate: BUDGET }))).toEqual({ ok: true, data: null });
     expect(await getMyInvestments(founder)).toEqual({
       ok: true,
-      data: { allocations: { kumo: BUDGET }, ownStartupId: "aurora", budget: BUDGET, baseBudget: BUDGET, bonuses: [] },
+      data: { allocations: { commumate: BUDGET }, ownStartupId: "aeruba", budget: BUDGET, baseBudget: BUDGET, bonuses: [] },
     });
   });
 
   it("two parallel submits from one attendee both succeed and one of them wins (R1)", async () => {
     const token = await register();
     await setState({ investing_open: true });
-    const a = { kumo: 500_000, aurora: 500_000 };
-    const b = { midori: 1_000_000 };
+    const a = { commumate: 500_000, aeruba: 500_000 };
+    const b = { folio: 1_000_000 };
     const results = await Promise.all([submitInvestments(token, a), submitInvestments(token, b)]);
     expect(results).toEqual([{ ok: true, data: null }, { ok: true, data: null }]);
 
@@ -210,22 +221,22 @@ describe("investing", () => {
     const t1 = await register();
     const t2 = await register({ name: "Ken" });
     await setState({ investing_open: true });
-    await submitInvestments(t1, { kumo: 600_000, midori: 100_000 });
-    await submitInvestments(t2, { kumo: 100_000 });
+    await submitInvestments(t1, { commumate: 600_000, folio: 100_000 });
+    await submitInvestments(t2, { commumate: 100_000 });
     expect(await getInvestingResults()).toEqual({ ok: true, data: { revealed: false } });
 
     await setState({ investing_open: false, investing_revealed: true });
     const r = await getInvestingResults();
     expect(r.ok && r.data.revealed && r.data.ranking.map((x) => [x.startupId, x.total, x.investorCount]).slice(0, 2)).toEqual([
-      ["kumo", 700_000, 2],
-      ["midori", 100_000, 1],
+      ["commumate", 700_000, 2],
+      ["folio", 100_000, 1],
     ]);
     expect(r.ok && r.data.revealed && r.data.ranking).toHaveLength(STARTUPS.length);
   });
 });
 
 // Answer every question of one round, with `wrong` of them wrong.
-async function answerRound(token: string, startupId: "aurora" | "kumo" | "midori" | "sensei", wrong = 0) {
+async function answerRound(token: string, startupId: "aeruba" | "commumate" | "folio" | "weare", wrong = 0) {
   const startup = STARTUPS.find((s) => s.id === startupId)!;
   for (const [n, q] of startup.recall.entries()) {
     const right = RECALL_ANSWERS[q.id];
@@ -236,40 +247,40 @@ async function answerRound(token: string, startupId: "aurora" | "kumo" | "midori
 describe("recall rounds (F3)", () => {
   it("answers are accepted only while that startup's round is open, can change, and founders can't answer their own", async () => {
     const aiko = await register();
-    const founder = await register({ name: "Kenji", role: "founder", startupId: "aurora" });
-    expect(await submitRecallAnswer(aiko, "aurora-q1", 1)).toMatchObject({ ok: false, code: "RECALL_CLOSED" });
+    const founder = await register({ name: "Kenji", role: "founder", startupId: "aeruba" });
+    expect(await submitRecallAnswer(aiko, "aeruba-q1", 1)).toMatchObject({ ok: false, code: "RECALL_CLOSED" });
 
     await loginAdmin();
-    expect(await adminActions.openRecallRound("aurora")).toEqual({ ok: true, data: null });
+    expect(await adminActions.openRecallRound("aeruba")).toEqual({ ok: true, data: null });
     const { data: state } = await admin.from("event_state").select("recall_round, announcement, announcement_seq").single();
-    expect(state).toEqual({ recall_round: "aurora", announcement: "Recall round: Aurora Labs, 60 seconds!", announcement_seq: 1 });
+    expect(state).toEqual({ recall_round: "aeruba", announcement: "Recall round: Aeruba, 60 seconds!", announcement_seq: 1 });
 
-    expect(await submitRecallAnswer(aiko, "aurora-q1", 0)).toEqual({ ok: true, data: null });
-    expect(await submitRecallAnswer(aiko, "aurora-q1", 2)).toEqual({ ok: true, data: null });
-    expect(await submitRecallAnswer(aiko, "kumo-q1", 0)).toMatchObject({ code: "RECALL_CLOSED" });
+    expect(await submitRecallAnswer(aiko, "aeruba-q1", 0)).toEqual({ ok: true, data: null });
+    expect(await submitRecallAnswer(aiko, "aeruba-q1", 2)).toEqual({ ok: true, data: null });
+    expect(await submitRecallAnswer(aiko, "commumate-q1", 0)).toMatchObject({ code: "RECALL_CLOSED" });
     expect(await submitRecallAnswer(aiko, "nope", 0)).toMatchObject({ code: "INVALID_INPUT" });
-    expect(await submitRecallAnswer(aiko, "aurora-q2", 3)).toMatchObject({ code: "INVALID_INPUT" });
-    expect(await submitRecallAnswer(founder, "aurora-q1", 0)).toMatchObject({ code: "OWN_ROUND" });
+    expect(await submitRecallAnswer(aiko, "aeruba-q2", 3)).toMatchObject({ code: "INVALID_INPUT" });
+    expect(await submitRecallAnswer(founder, "aeruba-q1", 0)).toMatchObject({ code: "OWN_ROUND" });
 
     // While the round is open: my own picks only, never the correct answers.
     const open = await getMyRecallResults(aiko);
     expect(open).toEqual({
       ok: true,
-      data: { ownStartupId: null, openRound: { startupId: "aurora", myAnswers: { "aurora-q1": 2 } }, rounds: [], totalBonus: 0 },
+      data: { ownStartupId: null, openRound: { startupId: "aeruba", myAnswers: { "aeruba-q1": 2 } }, rounds: [], totalBonus: 0 },
     });
     expect(JSON.stringify(open)).not.toContain("correct");
 
     expect(await adminActions.closeRecallRound()).toEqual({ ok: true, data: null });
-    expect(await submitRecallAnswer(aiko, "aurora-q1", 1)).toMatchObject({ code: "RECALL_CLOSED" });
+    expect(await submitRecallAnswer(aiko, "aeruba-q1", 1)).toMatchObject({ code: "RECALL_CLOSED" });
     const closed = await getMyRecallResults(aiko);
     expect(closed.ok && closed.data.openRound).toBeNull();
     expect(closed.ok && closed.data.rounds).toEqual([
       {
-        startupId: "aurora",
-        score: RECALL_ANSWERS["aurora-q1"] === 2 ? 1 : 0,
-        bonus: RECALL_ANSWERS["aurora-q1"] === 2 ? 50_000 : 0,
-        myAnswers: { "aurora-q1": 2 },
-        correct: { "aurora-q1": RECALL_ANSWERS["aurora-q1"], "aurora-q2": RECALL_ANSWERS["aurora-q2"], "aurora-q3": RECALL_ANSWERS["aurora-q3"] },
+        startupId: "aeruba",
+        score: RECALL_ANSWERS["aeruba-q1"] === 2 ? 1 : 0,
+        bonus: RECALL_ANSWERS["aeruba-q1"] === 2 ? 50_000 : 0,
+        myAnswers: { "aeruba-q1": 2 },
+        correct: { "aeruba-q1": RECALL_ANSWERS["aeruba-q1"], "aeruba-q2": RECALL_ANSWERS["aeruba-q2"], "aeruba-q3": RECALL_ANSWERS["aeruba-q3"] },
       },
     ]);
   });
@@ -278,18 +289,18 @@ describe("recall rounds (F3)", () => {
     await loginAdmin();
     expect(await adminActions.openRecallRound("nope")).toMatchObject({ code: "INVALID_INPUT" });
     expect(await adminActions.closeRecallRound()).toMatchObject({ code: "NO_RECALL_ROUND" });
-    expect(await adminActions.openRecallRound("aurora")).toEqual({ ok: true, data: null });
-    expect(await adminActions.openRecallRound("kumo")).toMatchObject({ code: "RECALL_ROUND_OPEN" });
+    expect(await adminActions.openRecallRound("aeruba")).toEqual({ ok: true, data: null });
+    expect(await adminActions.openRecallRound("commumate")).toMatchObject({ code: "RECALL_ROUND_OPEN" });
     expect(await adminActions.setPhase("investing_open", true)).toMatchObject({ code: "RECALL_ROUND_OPEN" });
 
     expect(await adminActions.closeRecallRound()).toEqual({ ok: true, data: null });
     const { data } = await admin.from("event_state").select("recall_round, recall_closed, investing_open").single();
-    expect(data).toEqual({ recall_round: null, recall_closed: ["aurora"], investing_open: false });
+    expect(data).toEqual({ recall_round: null, recall_closed: ["aeruba"], investing_open: false });
     expect(await adminActions.closeRecallRound()).toMatchObject({ code: "NO_RECALL_ROUND" });
-    expect(await adminActions.openRecallRound("aurora")).toMatchObject({ code: "RECALL_ALREADY_CLOSED" });
+    expect(await adminActions.openRecallRound("aeruba")).toMatchObject({ code: "RECALL_ALREADY_CLOSED" });
 
     expect(await adminActions.setPhase("investing_open", true)).toEqual({ ok: true, data: null });
-    expect(await adminActions.openRecallRound("kumo")).toMatchObject({ code: "INVESTING_OPEN" });
+    expect(await adminActions.openRecallRound("commumate")).toMatchObject({ code: "INVESTING_OPEN" });
   });
 
   it("personal budget = ¥1M + bonus of closed rounds only; investing over it is rejected", async () => {
@@ -297,11 +308,11 @@ describe("recall rounds (F3)", () => {
     const ken = await register({ name: "Ken" });
     await loginAdmin();
 
-    await adminActions.openRecallRound("aurora");
-    await answerRound(aiko, "aurora"); // 3/3 → +200k
+    await adminActions.openRecallRound("aeruba");
+    await answerRound(aiko, "aeruba"); // 3/3 → +200k
     await adminActions.closeRecallRound();
-    await adminActions.openRecallRound("kumo");
-    await answerRound(aiko, "kumo", 1); // 2/3 → +100k, but not closed yet
+    await adminActions.openRecallRound("commumate");
+    await answerRound(aiko, "commumate", 1); // 2/3 → +100k, but not closed yet
 
     const whileOpen = await getMyInvestments(aiko);
     expect(whileOpen.ok && whileOpen.data.budget).toBe(BUDGET + 200_000);
@@ -312,18 +323,18 @@ describe("recall rounds (F3)", () => {
       budget: BUDGET + 300_000,
       baseBudget: BUDGET,
       bonuses: [
-        { startupId: "aurora", score: 3, bonus: 200_000 },
-        { startupId: "kumo", score: 2, bonus: 100_000 },
+        { startupId: "aeruba", score: 3, bonus: 200_000 },
+        { startupId: "commumate", score: 2, bonus: 100_000 },
       ],
     });
     const recall = await getMyRecallResults(aiko);
     expect(recall.ok && recall.data.totalBonus).toBe(300_000);
 
     await adminActions.setPhase("investing_open", true);
-    expect(await submitInvestments(aiko, { midori: BUDGET + 300_001 })).toMatchObject({ code: "OVER_BUDGET" });
-    expect(await submitInvestments(aiko, { midori: BUDGET + 300_000 })).toEqual({ ok: true, data: null });
-    expect(await submitInvestments(ken, { midori: BUDGET + 1 })).toMatchObject({ code: "OVER_BUDGET" });
-    expect(await submitInvestments(ken, { midori: BUDGET })).toEqual({ ok: true, data: null });
+    expect(await submitInvestments(aiko, { folio: BUDGET + 300_001 })).toMatchObject({ code: "OVER_BUDGET" });
+    expect(await submitInvestments(aiko, { folio: BUDGET + 300_000 })).toEqual({ ok: true, data: null });
+    expect(await submitInvestments(ken, { folio: BUDGET + 1 })).toMatchObject({ code: "OVER_BUDGET" });
+    expect(await submitInvestments(ken, { folio: BUDGET })).toEqual({ ok: true, data: null });
   });
 
   it("the leaderboard adds recall answers of closed rounds to the screening score", async () => {
@@ -336,11 +347,11 @@ describe("recall rounds (F3)", () => {
       await submitGuess(ken, s.id, ANSWERS[s.id]);
     }
     await setState({ guessing_open: false });
-    await adminActions.openRecallRound("aurora");
-    await answerRound(aiko, "aurora");
+    await adminActions.openRecallRound("aeruba");
+    await answerRound(aiko, "aeruba");
     await adminActions.closeRecallRound();
-    await adminActions.openRecallRound("kumo");
-    await answerRound(ken, "kumo"); // still open: must not count
+    await adminActions.openRecallRound("commumate");
+    await answerRound(ken, "commumate"); // still open: must not count
 
     await setState({ quiz_revealed: true });
     const r = await getQuizResults(aiko);
@@ -362,11 +373,70 @@ describe("Q&A", () => {
   it("only accepts questions while Q&A is open, tagged with the current pitch", async () => {
     const token = await register();
     expect(await askQuestion(token, "How do you make money?")).toMatchObject({ code: "QA_CLOSED" });
-    await setState({ qa_open: true, current_pitch: "midori" });
+    await setState({ qa_open: true, current_pitch: "folio" });
     expect(await askQuestion(token, "  How do you make money?  ")).toEqual({ ok: true, data: null });
     expect(await askQuestion(token, "")).toMatchObject({ code: "INVALID_INPUT" });
     const { data } = await admin.from("questions").select("startup_id, body");
-    expect(data).toEqual([{ startup_id: "midori", body: "How do you make money?" }]);
+    expect(data).toEqual([{ startup_id: "folio", body: "How do you make money?" }]);
+  });
+});
+
+describe("dashboard stamps", () => {
+  it("counts only my own progress, and recall only for closed rounds", async () => {
+    const aiko = await register();
+    const ken = await register({ name: "Ken" });
+    expect(await getMyProgress(aiko)).toEqual({
+      ok: true,
+      data: { screened: 0, recallRounds: 0, recallBonus: 0, perfectRounds: 0, asked: 0, invested: false },
+    });
+
+    await setState({ guessing_open: true });
+    await submitGuess(aiko, STARTUPS[0].id, 0);
+    await submitGuess(aiko, STARTUPS[1].id, 1);
+    await submitGuess(ken, STARTUPS[0].id, 0);
+    await setState({ guessing_open: false, qa_open: true, current_pitch: "folio" });
+    await askQuestion(aiko, "How do you make money?");
+    await loginAdmin();
+    await adminActions.openRecallRound("aeruba");
+    await answerRound(aiko, "aeruba"); // 3/3
+    expect(await getMyProgress(aiko)).toMatchObject({ data: { recallRounds: 0, recallBonus: 0 } }); // round still open
+    await adminActions.closeRecallRound();
+    await adminActions.setPhase("investing_open", true);
+    await submitInvestments(aiko, { folio: 100_000 });
+
+    expect(await getMyProgress(aiko)).toEqual({
+      ok: true,
+      data: { screened: 2, recallRounds: 1, recallBonus: 200_000, perfectRounds: 1, asked: 1, invested: true },
+    });
+    expect(await getMyProgress(ken)).toMatchObject({ data: { screened: 1, asked: 0, invested: false, perfectRounds: 0 } });
+    expect(await getMyProgress(randomUUID())).toMatchObject({ ok: false, code: "UNKNOWN_ATTENDEE" });
+  });
+});
+
+describe("Expo Wrapped", () => {
+  it("is hidden until the investing reveal, then compares me with the room without naming anyone", async () => {
+    const aiko = await register();
+    const ken = await register({ name: "Ken" });
+    const mei = await register({ name: "Mei" });
+    await setState({ investing_open: true });
+    expect(await submitInvestments(aiko, { commumate: 900_000, folio: 100_000 })).toEqual({ ok: true, data: null });
+    expect(await submitInvestments(ken, { commumate: 500_000, weare: 500_000 })).toEqual({ ok: true, data: null });
+    expect(await submitInvestments(mei, { aeruba: 400_000, folio: 300_000, weare: 300_000 })).toEqual({ ok: true, data: null });
+    expect(await getMyWrap(aiko)).toEqual({ ok: true, data: { revealed: false } });
+
+    await setState({ investing_open: false, investing_revealed: true });
+    const r = await getMyWrap(aiko);
+    expect(r.ok && r.data.revealed && r.data).toMatchObject({ topPick: { name: "CommuMate", amount: 900_000 }, fund: BUDGET });
+    expect(r.ok && r.data.revealed && r.data.facts.find((f) => f.id === "decisive")).toMatchObject({ big: "100%" });
+    expect(r.ok && r.data.revealed && r.data.facts.find((f) => f.id === "winner")).toMatchObject({ big: "CommuMate" });
+    const text = JSON.stringify(r);
+    for (const other of ["Ken", "Mei"]) expect(text).not.toContain(other);
+    const { data: ids } = await admin.from("attendees").select("id, device_token");
+    for (const row of ids!) {
+      expect(text).not.toContain(row.id);
+      expect(text).not.toContain(row.device_token);
+    }
+    expect(await getMyWrap(randomUUID())).toMatchObject({ ok: false, code: "UNKNOWN_ATTENDEE" });
   });
 });
 
@@ -375,13 +445,13 @@ describe("admin actions", () => {
     const calls = [
       adminActions.getAdminOverview(),
       adminActions.setPhase("investing_open", true),
-      adminActions.setCurrentPitch("aurora"),
+      adminActions.setCurrentPitch("aeruba"),
       adminActions.postAnnouncement("hi"),
       adminActions.deleteAttendee(randomUUID()),
       adminActions.setQuestionStarred(1, true),
       adminActions.formGroupsAction(),
       adminActions.resetEvent("RESET"),
-      adminActions.openRecallRound("aurora"),
+      adminActions.openRecallRound("aeruba"),
       adminActions.closeRecallRound(),
     ];
     for (const r of await Promise.all(calls)) expect(r).toMatchObject({ ok: false, code: "UNAUTHORIZED" });
@@ -408,11 +478,11 @@ describe("admin actions", () => {
   it("works with a valid session: phases, pitch, announcements", async () => {
     await loginAdmin();
     expect(await adminActions.setPhase("guessing_open", true)).toEqual({ ok: true, data: null });
-    expect(await adminActions.setCurrentPitch("kumo")).toEqual({ ok: true, data: null });
+    expect(await adminActions.setCurrentPitch("commumate")).toEqual({ ok: true, data: null });
     expect(await adminActions.setCurrentPitch("nope")).toMatchObject({ code: "INVALID_INPUT" });
     expect(await adminActions.postAnnouncement("Break time")).toEqual({ ok: true, data: null });
     const { data } = await admin.from("event_state").select("guessing_open, current_pitch, announcement, announcement_seq").single();
-    expect(data).toEqual({ guessing_open: true, current_pitch: "kumo", announcement: "Break time", announcement_seq: 1 });
+    expect(data).toEqual({ guessing_open: true, current_pitch: "commumate", announcement: "Break time", announcement_seq: 1 });
   });
 
   it("resetEvent requires typing RESET", async () => {
@@ -455,7 +525,7 @@ describe("groups (R7) and token privacy (R5)", () => {
     await loginAdmin();
     const tokens = [await register(), await register({ name: "Ken" }), await register({ name: "Mei" })];
     await setState({ guessing_open: true });
-    for (const t of tokens) await submitGuess(t, "kumo", 0);
+    for (const t of tokens) await submitGuess(t, "commumate", 0);
     await adminActions.formGroupsAction();
     await setState({ guessing_open: false, quiz_revealed: true, groups_revealed: true });
 

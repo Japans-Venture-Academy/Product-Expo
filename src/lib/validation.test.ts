@@ -134,8 +134,8 @@ describe("validateRegistration", () => {
   });
 
   it("only lets founders name a startup, and only a real one", () => {
-    expect(validateRegistration({ ...valid, role: "founder", startupId: "aurora" }).ok).toBe(true);
-    expect(validateRegistration({ ...valid, role: "student", startupId: "aurora" }).ok).toBe(false);
+    expect(validateRegistration({ ...valid, role: "founder", startupId: "aeruba" }).ok).toBe(true);
+    expect(validateRegistration({ ...valid, role: "student", startupId: "aeruba" }).ok).toBe(false);
     expect(validateRegistration({ ...valid, role: "founder", startupId: "nope" }).ok).toBe(false);
   });
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
 import { askQuestion } from "@/actions/qa";
-import { buttonClass, Card, faintClass, inputClass, linkClass, Loading, mutedClass, Notice, Page } from "@/components/ui";
+import { buttonClass, Card, faintClass, inputClass, linkClass, Loading, mutedClass, Notice, Page, Waiting } from "@/components/ui";
 import { STARTUPS } from "@/content/startups";
 import { useDeviceToken, useResultHandler } from "@/lib/identity";
 import { useEventState } from "@/lib/useEventState";
@@ -91,7 +91,7 @@ export default function PitchPage() {
           </form>
         </Card>
       ) : (
-        <Notice>Questions open during each pitch&apos;s Q&amp;A.</Notice>
+        <Waiting title="Q&A is closed">Questions open during each pitch&apos;s Q&amp;A.</Waiting>
       )}
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
     </Page>

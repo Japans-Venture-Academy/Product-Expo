@@ -29,7 +29,7 @@ if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(URL_)) {
 
 const CLIENTS = 200;
 const BUDGET = 1_000_000;
-const STARTUPS = ["aurora", "kumo", "midori", "sensei"];
+const STARTUPS = ["aeruba", "commumate", "folio", "weare"];
 const STATE_POLL_MS = 3_000;
 const PROGRESS_POLL_MS = 5_000;
 const KEEP = process.argv.includes("--keep");

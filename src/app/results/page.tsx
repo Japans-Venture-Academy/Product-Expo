@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 
 import { getQuizResults } from "@/actions/guess";
 import { getInvestingResults, type InvestingResults } from "@/actions/invest";
-import { Bar, Card, Loading, mutedClass, Notice, Page } from "@/components/ui";
+import { Bar, Card, Loading, mutedClass, Notice, Page, Waiting } from "@/components/ui";
+import { Wrapped } from "@/components/Wrapped";
 import { RECALL_QUESTIONS, STARTUPS } from "@/content/startups";
 import { formatYen } from "@/lib/constants";
 import { useAttendeeQuery } from "@/lib/identity";
@@ -25,7 +26,7 @@ function QuizSection({ revealed }: { revealed: boolean }) {
   if (!result) return <Loading />;
   if (!result.ok) return <Notice tone="error">{result.message}</Notice>;
   const quiz = result.data;
-  if (!quiz.revealed) return <Notice>Deal Screening answers are revealed after screening closes.</Notice>;
+  if (!quiz.revealed) return <Waiting title="Your score is coming">Deal Screening answers are revealed after screening closes.</Waiting>;
 
   return (
     <>
@@ -104,7 +105,7 @@ function InvestingSection({ revealed }: { revealed: boolean }) {
 
   if (failed) return <Notice tone="error">Couldn&apos;t load the ranking. Please refresh.</Notice>;
   if (!results) return <Loading />;
-  if (!results.revealed) return <Notice>The investment ranking is revealed after investing closes.</Notice>;
+  if (!results.revealed) return <Waiting title="The ranking is coming">The investment ranking is revealed after investing closes.</Waiting>;
 
   const [winner] = results.ranking;
   const max = Math.max(1, winner.total);
@@ -148,7 +149,8 @@ export default function ResultsPage() {
   if (!state) return <Page title="Exit Day"><Loading /></Page>;
   return (
     <Page title="Exit Day">
-      <SectionTitle first>Deal Screening</SectionTitle>
+      {state.investing_revealed && <Wrapped quizRevealed={state.quiz_revealed} />}
+      <SectionTitle first={!state.investing_revealed}>Deal Screening</SectionTitle>
       <QuizSection revealed={state.quiz_revealed} />
       <SectionTitle>Investing</SectionTitle>
       <InvestingSection revealed={state.investing_revealed} />

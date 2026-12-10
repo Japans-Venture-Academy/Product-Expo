@@ -11,8 +11,9 @@ At the Product Expo (Tue 15 Dec 2026), 4 startups pitch on stage. Everyone in th
 | Step | What the attendee does | Page |
 |---|---|---|
 | 1 | **Join the Fund**: registers (name, role, interests). No password, no app to install. | `/register` |
-| 2 | Lands on the **launch pad**: a pixel rocket on its tower. Each part of the rocket is a door, in event order from the bottom up: Badge, Screening, Pitch, Invest, Exit (the green Timeline hologram is one too). Tapping one walks the astronaut inside and opens that page. A red **LIVE** badge marks whatever is open right now. | `/launchpad` |
+| 2 | Lands on the **launch pad**: a pixel rocket on its tower. Each part of the rocket is a door, from the bottom up: Invest, Badge, Screening, Pitch, Exit (the green Timeline hologram and the gold Internship Board sign are doors too). Tapping one walks the astronaut inside and opens that page. A red **LIVE** badge marks whatever is open right now. | `/launchpad` |
 | 2b | **Badge** (or "My badge"): sees their profile, QR card and a recommended internship (and where its booth is). When another attendee scans their QR card, that person also sees a few questions to ask them, picked from their profile. The question wording lives in `src/content/questions.ts`. | `/dashboard` |
+| 2c | **Internship Board** (the gold "Internship Board" sign under the rocket, or the button in the Badge page's internship card): a 1-minute "what kind of intern are you?" quiz. The result is a flip card (type, strengths, a startup match) and a button to the JVA Internship Board website. Nothing is saved on the server. The questions and types live in `src/content/interntype.ts`. | `/internships` |
 | 3 | **Deal Screening**: guesses what each startup really does | `/guess` |
 | 4 | **Pitch Meeting**: sends questions to the startup on stage ("Ask the Founder") | `/pitch` |
 | 5 | **Recall round** after each pitch: 3 quick questions about the team that just pitched. Right answers add bonus money to their fund (up to +¥200,000 per round). | top of `/guess` |
@@ -52,7 +53,7 @@ npx playwright install chromium     # browser used by the automatic tests
 supabase start                      # start the local database (first time takes a while)
 cp .env.example .env.local          # create your settings file
 ```
-Open `.env.local` and fill in the keys printed by `supabase status`: `ANON_KEY` goes into `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `SERVICE_ROLE_KEY` into `SUPABASE_SERVICE_ROLE_KEY`. Pick any `ADMIN_PASSWORD` and any `EVENT_CODE` (the code attendees type to register). **Never share or commit this file.**
+Open `.env.local` and fill in the keys printed by `supabase status`: `ANON_KEY` goes into `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `SERVICE_ROLE_KEY` into `SUPABASE_SERVICE_ROLE_KEY`. Pick any `ADMIN_PASSWORD` and any `EVENT_CODE` (the code attendees type to register). **Never share or commit this file.** If you change `EVENT_CODE` later, restart the app (on Vercel: redeploy). Until then it still expects the old code and everyone gets "That event code doesn't match".
 
 ### Every time you work
 ```bash
@@ -67,6 +68,8 @@ Then open:
 Tip: to act as several attendees at once, use different browsers or private windows. Each one is a separate "phone".
 
 ## 4. Running the event (admin page, in order)
+
+**Easiest way: the Host remote** at the top of the admin page. It lists the whole evening as steps (doors open → for each team: pitching, Q&A, recall round, round results → Term Sheet open → investing closed → results revealed). Press **▶** for the next step; it flips the right switches below for you, and the stage follows. **◀ Undo** goes back one step, except for recall rounds: an open round can only be closed, and a closed round is final. Steps that can't be taken back ask "are you sure?" first. Teams go in the order of `src/content/startups.ts`. The switches below still work, and the remote follows them, so the list below is the same evening done by hand.
 
 1. **Before doors open:** type `RESET` and press **Reset event** (wipes rehearsal data). A reset also closes registration.
    On the projector laptop, open `/stage`, log in with the admin password and press **F** for fullscreen. The stage changes screen by itself as you work in the admin page.
@@ -91,7 +94,7 @@ All event content lives in `src/content/`. You can ask Claude, for example: *"Re
 | `internships.ts` | The internship board (used for recommendations); `booth` marks companies with a booth |
 | `sectors.ts` | Interest sectors people can pick |
 | `starters.ts` | Conversation starters for groups |
-| `timeline.ts`, `team.ts` | The schedule and the organizing team |
+| `timeline.ts`, `team.ts` | The schedule and the organizing team. On the Timeline page a small rocket flies down the schedule to where the evening is right now. To rehearse, open `/timeline?at=19:30` (any time on event day) and it flies to that time. |
 
 **Still needed from organizers** (by Thu 10 Dec): the real 4 teams' content (see `docs/EXPO_CHANGES.md` §5), the internship/booth list and the organizing team. The timeline is already the real one.
 

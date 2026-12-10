@@ -40,12 +40,13 @@ const ICONS: Record<string, ReactNode> = {
 // Labels follow the investor journey (Deal Screening → Pitch Meeting → Term
 // Sheet → Exit Day); routes stay the same. /group still works but is not in
 // the menu: groups are not used on the night.
-const LINKS: { href: string; label: string; icon: string; live?: (s: EventState, done: { invested: boolean }) => boolean }[] = [
-  { href: "/launchpad", label: "Home", icon: "home" },
-  { href: "/guess", label: "Screening", icon: "quiz", live: (s) => s.guessing_open || s.recall_round !== null },
-  { href: "/pitch", label: "Pitch", icon: "pitch", live: (s) => s.qa_open },
-  { href: "/invest", label: "Invest", icon: "invest", live: (s, done) => s.investing_open && !done.invested },
-  { href: "/results", label: "Exit", icon: "results" },
+// `color` = the section's colour on the rocket's signs (Home = JVA red).
+const LINKS: { href: string; label: string; icon: string; color: string; live?: (s: EventState, done: { invested: boolean }) => boolean }[] = [
+  { href: "/launchpad", label: "Home", icon: "home", color: "#ff1a1a" },
+  { href: "/guess", label: "Screening", icon: "quiz", color: "#a46bff", live: (s) => s.guessing_open || s.recall_round !== null },
+  { href: "/pitch", label: "Pitch", icon: "pitch", color: "#ff4d6d", live: (s) => s.qa_open },
+  { href: "/invest", label: "Invest", icon: "invest", color: "#2ecc71", live: (s, done) => s.investing_open && !done.invested },
+  { href: "/results", label: "Exit", icon: "results", color: "#ff9f1c" },
 ];
 
 // The launch pad is its own full-screen navigation (the rocket); /stage is the projector.
@@ -62,9 +63,7 @@ export function BottomNav() {
   // would only send them to /register, so hide them there.
   if (pathname === "/card" && !token) return null;
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.08] bg-[#08070c]/95">
-      {/* thin red line along the top edge, like the site's scrolled nav */}
-      <span aria-hidden="true" className="absolute inset-x-0 -top-px h-px bg-gradient-to-r from-transparent via-jva/70 to-transparent" />
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-white/[0.09] bg-[#08060b]">
       <ul className="mx-auto flex max-w-md justify-between px-1 pb-[env(safe-area-inset-bottom)]">
         {LINKS.map((link) => {
           const active = pathname === link.href;
@@ -74,16 +73,15 @@ export function BottomNav() {
               <Link
                 href={link.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex flex-col items-center gap-1 pb-2.5 pt-2.5 text-[10.5px] font-medium tracking-wide transition-colors ${active ? "text-white" : "text-white/45"}`}
+                style={active ? { color: link.color } : undefined}
+                className={`relative flex flex-col items-center gap-1 pb-2.5 pt-2.5 font-[family-name:var(--font-label)] text-[9.5px] uppercase tracking-[0.04em] transition-colors ${active ? "" : "text-white/45"}`}
               >
-                {active && (
-                  <span aria-hidden="true" className="absolute -top-px left-1/2 h-[2px] w-8 -translate-x-1/2 rounded-full bg-jva-hi shadow-[0_0_12px_2px_rgba(255,40,30,0.7)]" />
-                )}
+                {active && <span aria-hidden="true" className="absolute -top-0.5 left-1/2 h-1 w-8 -translate-x-1/2 bg-current" />}
                 <span className="relative">
                   <svg
                     aria-hidden="true"
                     viewBox="0 0 24 24"
-                    className={`h-[22px] w-[22px] fill-none stroke-current stroke-[1.8] [stroke-linecap:round] [stroke-linejoin:round] ${active ? "text-jva-text drop-shadow-[0_0_6px_rgba(255,60,40,0.6)]" : ""}`}
+                    className={`h-[22px] w-[22px] fill-none stroke-current stroke-[2] [stroke-linecap:square] [stroke-linejoin:miter] ${active ? "drop-shadow-[0_0_6px_currentColor]" : ""}`}
                   >
                     {ICONS[link.icon]}
                   </svg>

@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { getMyGuesses, submitGuess } from "@/actions/guess";
 import { getMyRecallResults, submitRecallAnswer, type RecallRoundResult } from "@/actions/recall";
-import { Card, faintClass, linkClass, Loading, Notice, Page } from "@/components/ui";
+import { Card, faintClass, linkClass, Loading, Notice, Page, Waiting } from "@/components/ui";
 import { STARTUPS } from "@/content/startups";
 import { formatYen } from "@/lib/constants";
 import { useAttendeeQuery, useResultHandler } from "@/lib/identity";
@@ -21,7 +21,7 @@ const optionClass = (selected: boolean, enabled: boolean) =>
 
 const radioClass = "mt-1 h-4 w-4 shrink-0 accent-jva";
 
-// One closed round: "Round Kumo Pay: 2/3 · +¥100,000 added to your fund",
+// One closed round: "Round CommuMate: 2/3 · +¥100,000 added to your fund",
 // then each question with the correct option and whether I got it.
 function RoundResultCard({ round, own }: { round: RecallRoundResult; own: boolean }) {
   const startup = STARTUPS.find((s) => s.id === round.startupId);
@@ -213,7 +213,7 @@ export default function GuessPage() {
           The answers are out! <Link href="/results" className={linkClass}>See your score</Link>
         </Notice>
       ) : (
-        <Notice>Deal Screening is closed right now. Wait for the host to open it.</Notice>
+        <Waiting title="Not open yet">Deal Screening is closed right now. Wait for the host to open it.</Waiting>
       )}
       {error && <Notice tone="error">{error}</Notice>}
 

@@ -10,6 +10,9 @@
 
 @theme {
   --font-sans: "Satoshi", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* pixel type (loaded in the root layout): titles and labels */
+  --font-pixel: "Pixelify Sans", "Satoshi", system-ui, sans-serif;
+  --font-label: "Silkscreen", ui-monospace, monospace;
 
   --color-canvas: #0a0a0f;
   --color-panel: rgba(8, 6, 12, 0.78);
@@ -24,10 +27,20 @@
   --ease-jva: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@property --ga {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
+
+/* Pixel frames (8×8 SVGs drawn as 9-slices with border-image), the same
+   rounded-pixel corners as the launch pad. Each SVG pixel = 2 CSS px. */
+:root {
+  --px-panel: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' width='8' height='8' shape-rendering='crispEdges'><rect x='2' y='0' width='4' height='1' fill='rgba(255,255,255,0.13)'/><rect x='1' y='1' width='1' height='1' fill='rgba(255,255,255,0.13)'/><rect x='2' y='1' width='4' height='1' fill='rgba(12,8,16,0.86)'/><rect x='6' y='1' width='1' height='1' fill='rgba(255,255,255,0.13)'/><rect x='0' y='2' width='1' height='1' fill='rgba(255,255,255,0.13)'/><rect x='1' y='2' width='6' height='1' fill='rgba(12,8,16,0.86)'/><rect x='7' y='2' width='1' height='1' fill='rgba(255,255,255,0.13)'/><rect x='0' y='3' width='1' height='1' fill='rgba(255,255,255,0.13)'/><rect x='1' y='3' width='6' height='1' fill='rgba(12,8,16,0.86)'/><rect x='7' y='3' width='1' height='1' fill='rgba(255,255,255,0.13)'/><rect x='0' y='4' width='1' height='1' fill='rgba(255,255,255,0.13)'/><rect x='1' y='4' width='6' height='1' fill='rgba(12,8,16,0.86)'/><rect x='7' y='4' width='1' height='1' fill='rgba(255,255,255,0.13)'/><rect x='0' y='5' width='1' height='1' fill='rgba(255,255,255,0.13)'/><rect x='1' y='5' width='6' height='1' fill='rgba(12,8,16,0.86)'/><rect x='7' y='5' width='1' height='1' fill='rgba(255,255,255,0.13)'/><rect x='1' y='6' width='1' height='1' fill='rgba(255,255,255,0.13)'/><rect x='2' y='6' width='4' height='1' fill='rgba(12,8,16,0.86)'/><rect x='6' y='6' width='1' height='1' fill='rgba(255,255,255,0.13)'/><rect x='2' y='7' width='4' height='1' fill='rgba(255,255,255,0.13)'/></svg>");
+  --px-panel-hi: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' width='8' height='8' shape-rendering='crispEdges'><rect x='2' y='0' width='4' height='1' fill='rgba(255,90,74,0.55)'/><rect x='1' y='1' width='1' height='1' fill='rgba(255,90,74,0.55)'/><rect x='2' y='1' width='4' height='1' fill='rgba(60,8,8,0.55)'/><rect x='6' y='1' width='1' height='1' fill='rgba(255,90,74,0.55)'/><rect x='0' y='2' width='1' height='1' fill='rgba(255,90,74,0.55)'/><rect x='1' y='2' width='6' height='1' fill='rgba(60,8,8,0.55)'/><rect x='7' y='2' width='1' height='1' fill='rgba(255,90,74,0.55)'/><rect x='0' y='3' width='1' height='1' fill='rgba(255,90,74,0.55)'/><rect x='1' y='3' width='6' height='1' fill='rgba(60,8,8,0.55)'/><rect x='7' y='3' width='1' height='1' fill='rgba(255,90,74,0.55)'/><rect x='0' y='4' width='1' height='1' fill='rgba(255,90,74,0.55)'/><rect x='1' y='4' width='6' height='1' fill='rgba(60,8,8,0.55)'/><rect x='7' y='4' width='1' height='1' fill='rgba(255,90,74,0.55)'/><rect x='0' y='5' width='1' height='1' fill='rgba(255,90,74,0.55)'/><rect x='1' y='5' width='6' height='1' fill='rgba(60,8,8,0.55)'/><rect x='7' y='5' width='1' height='1' fill='rgba(255,90,74,0.55)'/><rect x='1' y='6' width='1' height='1' fill='rgba(255,90,74,0.55)'/><rect x='2' y='6' width='4' height='1' fill='rgba(60,8,8,0.55)'/><rect x='6' y='6' width='1' height='1' fill='rgba(255,90,74,0.55)'/><rect x='2' y='7' width='4' height='1' fill='rgba(255,90,74,0.55)'/></svg>");
+  --px-btn-red: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' width='8' height='8' shape-rendering='crispEdges'><rect x='2' y='0' width='4' height='1' fill='%232a0505'/><rect x='1' y='1' width='1' height='1' fill='%232a0505'/><rect x='2' y='1' width='4' height='1' fill='%23ff6a5a'/><rect x='6' y='1' width='1' height='1' fill='%232a0505'/><rect x='0' y='2' width='1' height='1' fill='%232a0505'/><rect x='1' y='2' width='6' height='1' fill='%23e91d1d'/><rect x='7' y='2' width='1' height='1' fill='%232a0505'/><rect x='0' y='3' width='1' height='1' fill='%232a0505'/><rect x='1' y='3' width='6' height='1' fill='%23e91d1d'/><rect x='7' y='3' width='1' height='1' fill='%232a0505'/><rect x='0' y='4' width='1' height='1' fill='%232a0505'/><rect x='1' y='4' width='6' height='1' fill='%23e91d1d'/><rect x='7' y='4' width='1' height='1' fill='%232a0505'/><rect x='0' y='5' width='1' height='1' fill='%232a0505'/><rect x='1' y='5' width='6' height='1' fill='%23a8100f'/><rect x='7' y='5' width='1' height='1' fill='%232a0505'/><rect x='1' y='6' width='1' height='1' fill='%232a0505'/><rect x='2' y='6' width='4' height='1' fill='%23a8100f'/><rect x='6' y='6' width='1' height='1' fill='%232a0505'/><rect x='2' y='7' width='4' height='1' fill='%232a0505'/></svg>");
+  --px-btn-ghost: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' width='8' height='8' shape-rendering='crispEdges'><rect x='2' y='0' width='4' height='1' fill='rgba(255,255,255,0.22)'/><rect x='1' y='1' width='1' height='1' fill='rgba(255,255,255,0.22)'/><rect x='2' y='1' width='4' height='1' fill='rgba(255,255,255,0.14)'/><rect x='6' y='1' width='1' height='1' fill='rgba(255,255,255,0.22)'/><rect x='0' y='2' width='1' height='1' fill='rgba(255,255,255,0.22)'/><rect x='1' y='2' width='6' height='1' fill='rgba(255,255,255,0.06)'/><rect x='7' y='2' width='1' height='1' fill='rgba(255,255,255,0.22)'/><rect x='0' y='3' width='1' height='1' fill='rgba(255,255,255,0.22)'/><rect x='1' y='3' width='6' height='1' fill='rgba(255,255,255,0.06)'/><rect x='7' y='3' width='1' height='1' fill='rgba(255,255,255,0.22)'/><rect x='0' y='4' width='1' height='1' fill='rgba(255,255,255,0.22)'/><rect x='1' y='4' width='6' height='1' fill='rgba(255,255,255,0.06)'/><rect x='7' y='4' width='1' height='1' fill='rgba(255,255,255,0.22)'/><rect x='0' y='5' width='1' height='1' fill='rgba(255,255,255,0.22)'/><rect x='1' y='5' width='6' height='1' fill='rgba(0,0,0,0.45)'/><rect x='7' y='5' width='1' height='1' fill='rgba(255,255,255,0.22)'/><rect x='1' y='6' width='1' height='1' fill='rgba(255,255,255,0.22)'/><rect x='2' y='6' width='4' height='1' fill='rgba(0,0,0,0.45)'/><rect x='6' y='6' width='1' height='1' fill='rgba(255,255,255,0.22)'/><rect x='2' y='7' width='4' height='1' fill='rgba(255,255,255,0.22)'/></svg>");
+  --px-field: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' width='8' height='8' shape-rendering='crispEdges'><rect x='2' y='0' width='4' height='1' fill='rgba(255,255,255,0.18)'/><rect x='1' y='1' width='1' height='1' fill='rgba(255,255,255,0.18)'/><rect x='2' y='1' width='4' height='1' fill='rgba(0,0,0,0.55)'/><rect x='6' y='1' width='1' height='1' fill='rgba(255,255,255,0.18)'/><rect x='0' y='2' width='1' height='1' fill='rgba(255,255,255,0.18)'/><rect x='1' y='2' width='6' height='1' fill='rgba(255,255,255,0.045)'/><rect x='7' y='2' width='1' height='1' fill='rgba(255,255,255,0.18)'/><rect x='0' y='3' width='1' height='1' fill='rgba(255,255,255,0.18)'/><rect x='1' y='3' width='6' height='1' fill='rgba(255,255,255,0.045)'/><rect x='7' y='3' width='1' height='1' fill='rgba(255,255,255,0.18)'/><rect x='0' y='4' width='1' height='1' fill='rgba(255,255,255,0.18)'/><rect x='1' y='4' width='6' height='1' fill='rgba(255,255,255,0.045)'/><rect x='7' y='4' width='1' height='1' fill='rgba(255,255,255,0.18)'/><rect x='0' y='5' width='1' height='1' fill='rgba(255,255,255,0.18)'/><rect x='1' y='5' width='6' height='1' fill='rgba(255,255,255,0.045)'/><rect x='7' y='5' width='1' height='1' fill='rgba(255,255,255,0.18)'/><rect x='1' y='6' width='1' height='1' fill='rgba(255,255,255,0.18)'/><rect x='2' y='6' width='4' height='1' fill='rgba(255,255,255,0.045)'/><rect x='6' y='6' width='1' height='1' fill='rgba(255,255,255,0.18)'/><rect x='2' y='7' width='4' height='1' fill='rgba(255,255,255,0.18)'/></svg>");
+  --px-field-focus: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' width='8' height='8' shape-rendering='crispEdges'><rect x='2' y='0' width='4' height='1' fill='%23ff1a1a'/><rect x='1' y='1' width='1' height='1' fill='%23ff1a1a'/><rect x='2' y='1' width='4' height='1' fill='rgba(0,0,0,0.55)'/><rect x='6' y='1' width='1' height='1' fill='%23ff1a1a'/><rect x='0' y='2' width='1' height='1' fill='%23ff1a1a'/><rect x='1' y='2' width='6' height='1' fill='rgba(255,255,255,0.07)'/><rect x='7' y='2' width='1' height='1' fill='%23ff1a1a'/><rect x='0' y='3' width='1' height='1' fill='%23ff1a1a'/><rect x='1' y='3' width='6' height='1' fill='rgba(255,255,255,0.07)'/><rect x='7' y='3' width='1' height='1' fill='%23ff1a1a'/><rect x='0' y='4' width='1' height='1' fill='%23ff1a1a'/><rect x='1' y='4' width='6' height='1' fill='rgba(255,255,255,0.07)'/><rect x='7' y='4' width='1' height='1' fill='%23ff1a1a'/><rect x='0' y='5' width='1' height='1' fill='%23ff1a1a'/><rect x='1' y='5' width='6' height='1' fill='rgba(255,255,255,0.07)'/><rect x='7' y='5' width='1' height='1' fill='%23ff1a1a'/><rect x='1' y='6' width='1' height='1' fill='%23ff1a1a'/><rect x='2' y='6' width='4' height='1' fill='rgba(255,255,255,0.07)'/><rect x='6' y='6' width='1' height='1' fill='%23ff1a1a'/><rect x='2' y='7' width='4' height='1' fill='%23ff1a1a'/></svg>");
+  --px-chip: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' width='8' height='8' shape-rendering='crispEdges'><rect x='2' y='0' width='4' height='1' fill='rgba(255,255,255,0.2)'/><rect x='1' y='1' width='1' height='1' fill='rgba(255,255,255,0.2)'/><rect x='2' y='1' width='4' height='1' fill='rgba(255,255,255,0.05)'/><rect x='6' y='1' width='1' height='1' fill='rgba(255,255,255,0.2)'/><rect x='0' y='2' width='1' height='1' fill='rgba(255,255,255,0.2)'/><rect x='1' y='2' width='6' height='1' fill='rgba(255,255,255,0.05)'/><rect x='7' y='2' width='1' height='1' fill='rgba(255,255,255,0.2)'/><rect x='0' y='3' width='1' height='1' fill='rgba(255,255,255,0.2)'/><rect x='1' y='3' width='6' height='1' fill='rgba(255,255,255,0.05)'/><rect x='7' y='3' width='1' height='1' fill='rgba(255,255,255,0.2)'/><rect x='0' y='4' width='1' height='1' fill='rgba(255,255,255,0.2)'/><rect x='1' y='4' width='6' height='1' fill='rgba(255,255,255,0.05)'/><rect x='7' y='4' width='1' height='1' fill='rgba(255,255,255,0.2)'/><rect x='0' y='5' width='1' height='1' fill='rgba(255,255,255,0.2)'/><rect x='1' y='5' width='6' height='1' fill='rgba(255,255,255,0.05)'/><rect x='7' y='5' width='1' height='1' fill='rgba(255,255,255,0.2)'/><rect x='1' y='6' width='1' height='1' fill='rgba(255,255,255,0.2)'/><rect x='2' y='6' width='4' height='1' fill='rgba(255,255,255,0.05)'/><rect x='6' y='6' width='1' height='1' fill='rgba(255,255,255,0.2)'/><rect x='2' y='7' width='4' height='1' fill='rgba(255,255,255,0.2)'/></svg>");
+  --px-chip-on: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' width='8' height='8' shape-rendering='crispEdges'><rect x='2' y='0' width='4' height='1' fill='%232a0505'/><rect x='1' y='1' width='1' height='1' fill='%232a0505'/><rect x='2' y='1' width='4' height='1' fill='%23ff6a5a'/><rect x='6' y='1' width='1' height='1' fill='%232a0505'/><rect x='0' y='2' width='1' height='1' fill='%232a0505'/><rect x='1' y='2' width='6' height='1' fill='%23e91d1d'/><rect x='7' y='2' width='1' height='1' fill='%232a0505'/><rect x='0' y='3' width='1' height='1' fill='%232a0505'/><rect x='1' y='3' width='6' height='1' fill='%23e91d1d'/><rect x='7' y='3' width='1' height='1' fill='%232a0505'/><rect x='0' y='4' width='1' height='1' fill='%232a0505'/><rect x='1' y='4' width='6' height='1' fill='%23e91d1d'/><rect x='7' y='4' width='1' height='1' fill='%232a0505'/><rect x='0' y='5' width='1' height='1' fill='%232a0505'/><rect x='1' y='5' width='6' height='1' fill='%23a8100f'/><rect x='7' y='5' width='1' height='1' fill='%232a0505'/><rect x='1' y='6' width='1' height='1' fill='%232a0505'/><rect x='2' y='6' width='4' height='1' fill='%23a8100f'/><rect x='6' y='6' width='1' height='1' fill='%232a0505'/><rect x='2' y='7' width='4' height='1' fill='%232a0505'/></svg>");
+  --px-lav: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' width='8' height='8' shape-rendering='crispEdges'><rect x='2' y='0' width='4' height='1' fill='%239b91c4'/><rect x='1' y='1' width='1' height='1' fill='%239b91c4'/><rect x='2' y='1' width='4' height='1' fill='%23fbf9ff'/><rect x='6' y='1' width='1' height='1' fill='%239b91c4'/><rect x='0' y='2' width='1' height='1' fill='%239b91c4'/><rect x='1' y='2' width='6' height='1' fill='%23e6e0f8'/><rect x='7' y='2' width='1' height='1' fill='%239b91c4'/><rect x='0' y='3' width='1' height='1' fill='%239b91c4'/><rect x='1' y='3' width='6' height='1' fill='%23e6e0f8'/><rect x='7' y='3' width='1' height='1' fill='%239b91c4'/><rect x='0' y='4' width='1' height='1' fill='%239b91c4'/><rect x='1' y='4' width='6' height='1' fill='%23e6e0f8'/><rect x='7' y='4' width='1' height='1' fill='%239b91c4'/><rect x='0' y='5' width='1' height='1' fill='%239b91c4'/><rect x='1' y='5' width='6' height='1' fill='%23bdb4e0'/><rect x='7' y='5' width='1' height='1' fill='%239b91c4'/><rect x='1' y='6' width='1' height='1' fill='%239b91c4'/><rect x='2' y='6' width='4' height='1' fill='%23bdb4e0'/><rect x='6' y='6' width='1' height='1' fill='%239b91c4'/><rect x='2' y='7' width='4' height='1' fill='%239b91c4'/></svg>");
+  --px-pill: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' width='8' height='8' shape-rendering='crispEdges'><rect x='2' y='0' width='4' height='1' fill='rgba(255,255,255,0.22)'/><rect x='1' y='1' width='1' height='1' fill='rgba(255,255,255,0.22)'/><rect x='2' y='1' width='4' height='1' fill='rgba(8,6,12,0.92)'/><rect x='6' y='1' width='1' height='1' fill='rgba(255,255,255,0.22)'/><rect x='0' y='2' width='1' height='1' fill='rgba(255,255,255,0.22)'/><rect x='1' y='2' width='6' height='1' fill='rgba(8,6,12,0.92)'/><rect x='7' y='2' width='1' height='1' fill='rgba(255,255,255,0.22)'/><rect x='0' y='3' width='1' height='1' fill='rgba(255,255,255,0.22)'/><rect x='1' y='3' width='6' height='1' fill='rgba(8,6,12,0.92)'/><rect x='7' y='3' width='1' height='1' fill='rgba(255,255,255,0.22)'/><rect x='0' y='4' width='1' height='1' fill='rgba(255,255,255,0.22)'/><rect x='1' y='4' width='6' height='1' fill='rgba(8,6,12,0.92)'/><rect x='7' y='4' width='1' height='1' fill='rgba(255,255,255,0.22)'/><rect x='0' y='5' width='1' height='1' fill='rgba(255,255,255,0.22)'/><rect x='1' y='5' width='6' height='1' fill='rgba(8,6,12,0.92)'/><rect x='7' y='5' width='1' height='1' fill='rgba(255,255,255,0.22)'/><rect x='1' y='6' width='1' height='1' fill='rgba(255,255,255,0.22)'/><rect x='2' y='6' width='4' height='1' fill='rgba(8,6,12,0.92)'/><rect x='6' y='6' width='1' height='1' fill='rgba(255,255,255,0.22)'/><rect x='2' y='7' width='4' height='1' fill='rgba(255,255,255,0.22)'/></svg>");
 }
 
 @layer base {
@@ -161,11 +174,12 @@
   filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.55)) drop-shadow(0 0 24px rgba(255, 255, 255, 0.25));
 }
 .eyebrow {
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.32em;
+  font-family: var(--font-label);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.55);
 }
 /* Page titles end in a red full stop, like "Product Expo." on the site.
    It's drawn by CSS so it never changes the heading's accessible name. */
@@ -180,99 +194,63 @@
   color: transparent;
 }
 
-/* ---------- panels ---------- */
+/* ---------- panels: dark pixel frames ---------- */
 .panel {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
-  border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: var(--color-panel);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 18px 40px -24px rgba(0, 0, 0, 0.9);
+  border: 6px solid transparent;
+  border-image: var(--px-panel) 3 fill / 6px stretch;
 }
-/* soft red glow in the top-right corner of every panel */
-.panel::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: -120px;
-  right: -120px;
-  width: 260px;
-  height: 260px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 26, 26, 0.13), transparent);
-  pointer-events: none;
-}
-/* "live" panel: the animated navy edge from the JVA site */
+/* "live" panel: red frame with a slow glow, like a lit sign */
 .panel--live {
-  border-color: transparent;
+  border-image: var(--px-panel-hi) 3 fill / 6px stretch;
+  animation: px-live 2.4s ease-in-out infinite;
 }
-.panel--live::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  padding: 1.5px;
-  border-radius: inherit;
-  pointer-events: none;
-  background: conic-gradient(
-    from var(--ga),
-    #0b1e4d 0deg,
-    var(--color-navy) 60deg,
-    var(--color-navy-hi) 100deg,
-    #93c5fd 112deg,
-    var(--color-navy-hi) 124deg,
-    var(--color-navy) 165deg,
-    #0b1e4d 230deg,
-    #0b1e4d 360deg
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-  animation: ga 9s linear infinite;
-}
-@keyframes ga {
-  to {
-    --ga: 360deg;
+@keyframes px-live {
+  50% {
+    filter: drop-shadow(0 0 10px rgba(255, 40, 30, 0.45));
   }
 }
 
 /* ---------- buttons ---------- */
 .btn-cta {
   position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background: linear-gradient(90deg, var(--color-orange), var(--color-jva) 60%, var(--color-ember));
-  box-shadow: 0 10px 28px -10px rgba(255, 60, 40, 0.6);
+  border: 6px solid transparent;
+  border-image: var(--px-btn-red) 3 fill / 6px stretch;
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 0 #7a0a0a;
   transition:
-    transform 0.25s var(--ease-jva),
-    box-shadow 0.25s var(--ease-jva),
+    transform 0.08s,
     opacity 0.2s;
 }
-.btn-cta::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.32) 50%, transparent 70%);
-  transform: translateX(-120%);
-  transition: transform 0.7s var(--ease-jva);
-}
-.btn-cta:not(:disabled):hover::after {
-  transform: translateX(120%);
-}
 .btn-cta:not(:disabled):active {
-  transform: scale(0.98);
+  transform: translateY(2px);
 }
-.btn-cta:disabled {
-  box-shadow: none;
+.btn-ghost {
+  border: 6px solid transparent;
+  border-image: var(--px-btn-ghost) 3 fill / 6px stretch;
+  transition: transform 0.08s;
+}
+.btn-ghost:not(:disabled):active {
+  transform: translateY(2px);
+}
+/* text fields: inset pixel well, red frame on focus */
+.px-field {
+  border: 6px solid transparent;
+  border-image: var(--px-field) 3 fill / 6px stretch;
+  background: none;
+}
+.px-field:focus {
+  border-image: var(--px-field-focus) 3 fill / 6px stretch;
+}
+/* small chips/tags: square-cornered pixel outline */
+.px-chip {
+  border: 4px solid transparent;
+  border-image: var(--px-chip) 3 fill / 4px stretch;
 }
 
 /* ---------- live dot (bottom nav, status rows) ---------- */
@@ -318,13 +296,13 @@
 @media (prefers-reduced-motion: reduce) {
   .backdrop__swirl,
   .backdrop__stars::after,
-  .panel--live::before,
+  .panel--live,
   .live-dot::after,
   .rise {
     animation: none;
   }
   .btn-cta,
-  .btn-cta::after {
+  .btn-ghost {
     transition: none;
   }
 }
@@ -614,6 +592,79 @@
 .lp-chip-off {
   opacity: 0;
 }
+/* the JVA logo chip, top left: the real logo, never redrawn as pixels */
+.lp-chip-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 8px;
+}
+.lp-chip-logo img {
+  display: block;
+  height: 20px;
+  width: auto;
+  filter: drop-shadow(0 0 6px rgba(255, 40, 40, 0.35));
+}
+
+/* Audience Award card that drops in after the rocket lifts off */
+.lp-award {
+  position: fixed;
+  left: 50%;
+  top: 38%;
+  z-index: 6;
+  width: min(86vw, 340px);
+  translate: -50% -50%;
+  text-align: center;
+  background: #0d0b18;
+  border: 4px solid #ff1a1a;
+  box-shadow:
+    0 0 0 4px #0d0b18,
+    0 8px 0 4px rgba(0, 0, 0, 0.5),
+    0 0 40px rgba(255, 26, 26, 0.35);
+  padding: 16px 14px 14px;
+  animation: lp-award-in 0.45s cubic-bezier(0.3, 1.6, 0.6, 1) both;
+}
+@keyframes lp-award-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+.lp-award img {
+  display: block;
+  height: 32px;
+  width: auto;
+  margin: 0 auto 10px;
+}
+.lp-award p {
+  margin: 0;
+  font: 12px "Silkscreen", monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffd84a;
+}
+.lp-award b {
+  display: block;
+  margin: 6px 0 2px;
+  font: 600 38px/1.1 "Pixelify Sans", system-ui, sans-serif;
+  color: #fff;
+  text-shadow: 0 0 18px rgba(255, 170, 60, 0.45);
+  overflow-wrap: anywhere;
+}
+.lp-award span {
+  font-size: 15px;
+  color: #f3e3c3;
+}
+.lp-award-btns {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 14px;
+}
+.lp-btn.lp-btn-ghost {
+  background: #14121c;
+  box-shadow: none;
+}
 .lp-chip b {
   color: #ff1a1a;
   font-weight: 400;
@@ -769,16 +820,837 @@
   }
 }
 
+/* sky message (scene.ts): a flat lavender pixel cloud that drifts in, bobs,
+   and blows away to the right when the sky is tapped */
+.lp-msg {
+  position: fixed;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  color: #2b2547;
+  font: 500 15px/1.35 "Pixelify Sans", system-ui, sans-serif;
+  text-align: center;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.35));
+  transform: translateX(110vw);
+  visibility: hidden;
+}
+.lp-msg canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.lp-msg p {
+  position: relative;
+  margin: 0;
+  white-space: nowrap;
+}
+.lp-msg-in {
+  visibility: visible;
+  transform: none;
+  transition: transform 1.4s cubic-bezier(0.15, 0.75, 0.25, 1);
+}
+.lp-msg-in p {
+  animation: lp-bob 2.4s steps(2, jump-none) 1.4s infinite;
+}
+.lp-msg-gone {
+  visibility: hidden;
+  transform: translate(115vw, -14px) rotate(4deg);
+  opacity: 0;
+  transition:
+    transform 0.9s cubic-bezier(0.5, 0, 0.9, 0.6),
+    opacity 0.9s ease-in,
+    visibility 0s 0.9s;
+}
+@keyframes lp-bob {
+  50% {
+    translate: 0 -2px;
+  }
+}
+
+/* the astronaut's speech bubble in the intro (scene.ts): a white pixel panel
+   with stepped round corners and a pixel tail pointing at his helmet */
+.lp-say {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 2px 6px;
+  border: 12px solid transparent;
+  border-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' shape-rendering='crispEdges'><rect x='3' y='0' width='6' height='1' fill='%230d0b18'/><rect x='1' y='1' width='2' height='1' fill='%230d0b18'/><rect x='3' y='1' width='6' height='1' fill='%23fff'/><rect x='9' y='1' width='2' height='1' fill='%230d0b18'/><rect x='1' y='2' width='1' height='1' fill='%230d0b18'/><rect x='2' y='2' width='8' height='1' fill='%23fff'/><rect x='10' y='2' width='1' height='1' fill='%230d0b18'/><rect x='0' y='3' width='1' height='1' fill='%230d0b18'/><rect x='1' y='3' width='10' height='1' fill='%23fff'/><rect x='11' y='3' width='1' height='1' fill='%230d0b18'/><rect x='0' y='4' width='1' height='1' fill='%230d0b18'/><rect x='1' y='4' width='10' height='1' fill='%23fff'/><rect x='11' y='4' width='1' height='1' fill='%230d0b18'/><rect x='0' y='5' width='1' height='1' fill='%230d0b18'/><rect x='1' y='5' width='10' height='1' fill='%23fff'/><rect x='11' y='5' width='1' height='1' fill='%230d0b18'/><rect x='0' y='6' width='1' height='1' fill='%230d0b18'/><rect x='1' y='6' width='10' height='1' fill='%23fff'/><rect x='11' y='6' width='1' height='1' fill='%230d0b18'/><rect x='0' y='7' width='1' height='1' fill='%230d0b18'/><rect x='1' y='7' width='10' height='1' fill='%23fff'/><rect x='11' y='7' width='1' height='1' fill='%230d0b18'/><rect x='0' y='8' width='1' height='1' fill='%230d0b18'/><rect x='1' y='8' width='10' height='1' fill='%23fff'/><rect x='11' y='8' width='1' height='1' fill='%230d0b18'/><rect x='1' y='9' width='1' height='1' fill='%230d0b18'/><rect x='2' y='9' width='8' height='1' fill='%23fff'/><rect x='10' y='9' width='1' height='1' fill='%230d0b18'/><rect x='1' y='10' width='2' height='1' fill='%230d0b18'/><rect x='3' y='10' width='6' height='1' fill='%23fff'/><rect x='9' y='10' width='2' height='1' fill='%230d0b18'/><rect x='3' y='11' width='6' height='1' fill='%230d0b18'/></svg>") 4 fill / 12px stretch;
+  color: #0d0b18;
+  font: 700 20px/1.3 "Silkscreen", monospace;
+  text-align: center;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.55));
+  opacity: 0;
+  scale: 0.5;
+  transform-origin: var(--tx, 50%) calc(100% + 24px);
+  transition:
+    opacity 0.18s,
+    scale 0.25s cubic-bezier(0.3, 1.7, 0.6, 1);
+}
+.lp-say-on {
+  opacity: 1;
+  scale: 1;
+}
+.lp-say b {
+  color: #e91d1d;
+}
+.lp-say i {
+  font-style: normal;
+  visibility: hidden;
+}
+.lp-say i.lp-say-ch {
+  visibility: visible;
+}
+/* the tail overlaps the bottom edge so the white runs into it */
+.lp-say::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 9px);
+  left: var(--tx, 50%);
+  width: 21px;
+  height: 12px;
+  margin-left: -10px;
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 4' width='7' height='4' shape-rendering='crispEdges'><rect x='0' y='0' width='1' height='1' fill='%230d0b18'/><rect x='1' y='0' width='5' height='1' fill='%23fff'/><rect x='6' y='0' width='1' height='1' fill='%230d0b18'/><rect x='1' y='1' width='1' height='1' fill='%230d0b18'/><rect x='2' y='1' width='3' height='1' fill='%23fff'/><rect x='5' y='1' width='1' height='1' fill='%230d0b18'/><rect x='2' y='2' width='1' height='1' fill='%230d0b18'/><rect x='3' y='2' width='1' height='1' fill='%23fff'/><rect x='4' y='2' width='1' height='1' fill='%230d0b18'/><rect x='3' y='3' width='1' height='1' fill='%230d0b18'/></svg>") 0 0 / 100% 100%;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .lp-tag {
+  .lp-tag,
+  .lp-msg-in,
+  .lp-msg-gone,
+  .lp-say {
     transition: none;
+  }
+  .lp-msg-in p {
+    animation: none;
   }
   .lp-tag i,
   .lp-tag-live,
-  .lp-hint::before {
+  .lp-hint::before,
+  .lp-award {
     animation: none;
   }
 }
+
+/* =========================================================
+   Pixel edition for the attendee pages (everything inside <Page>).
+   Unlayered on purpose: it must beat Tailwind's utility layer, so the
+   pages' rounded-* corners turn square without editing every page.
+   ========================================================= */
+.app-page [class*="rounded-"] {
+  border-radius: 0;
+}
+.app-page h2,
+.app-page h3 {
+  font-family: var(--font-pixel);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* top bar: back to the rocket · JVA logo · this section */
+.px-topbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+}
+.px-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 6px solid transparent;
+  border-image: var(--px-pill) 3 fill / 6px stretch;
+  font: 11px/1 var(--font-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #f3e3c3;
+  white-space: nowrap;
+}
+a.px-pill:active {
+  transform: translateY(2px);
+}
+.px-pill-sec {
+  color: var(--c);
+  /* long names ("Internship Board") wrap to two lines instead of covering the centred logo */
+  max-width: calc(50% - 26px);
+  white-space: normal;
+  line-height: 1.2;
+}
+.px-pill-sec::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: var(--c);
+}
+.px-logo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  height: 28px;
+  width: auto;
+}
+.px-title {
+  font-family: var(--font-pixel);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* loading + waiting states */
+.px-skel {
+  display: block;
+  height: 10px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0 40%, rgba(255, 255, 255, 0.16) 40% 60%, rgba(255, 255, 255, 0.06) 60%) 0 0 / 300% 100%;
+  animation: px-shimmer 1.2s steps(10) infinite;
+}
+@keyframes px-shimmer {
+  to {
+    background-position: -150% 0;
+  }
+}
+.px-astro-walk svg:last-child {
+  animation: px-frame 0.36s steps(1) infinite;
+}
+.px-astro-walk svg:first-child {
+  animation: px-frame 0.36s steps(1) infinite reverse;
+}
+@keyframes px-frame {
+  50% {
+    opacity: 0;
+  }
+}
+.px-float {
+  display: block;
+  animation: px-bob 2.2s steps(4, jump-none) infinite alternate;
+}
+.px-float-shadow {
+  display: block;
+  width: 40px;
+  height: 6px;
+  margin-top: 8px;
+  background: rgba(0, 0, 0, 0.5);
+  animation: px-shadow 2.2s steps(4, jump-none) infinite alternate;
+}
+@keyframes px-bob {
+  to {
+    transform: translateY(-10px);
+  }
+}
+@keyframes px-shadow {
+  to {
+    transform: scaleX(0.7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .px-skel,
+  .px-astro-walk svg,
+  .px-float,
+  .px-float-shadow {
+    animation: none;
+  }
+  .px-astro-walk svg:last-child {
+    opacity: 0;
+  }
+}
+
+/* dashboard: Up next */
+.px-upnext::before {
+  content: "";
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: -4px;
+  height: 4px;
+  background: #ffd84a;
+}
+.px-tl {
+  display: flex;
+  align-items: center;
+  margin: 0 2px;
+  padding: 0;
+  list-style: none;
+}
+.px-tl li {
+  position: relative;
+  flex: 1;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.12);
+}
+.px-tl li:last-child {
+  flex: 0 0 12px;
+  background: none;
+}
+.px-tl li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -4px;
+  width: 12px;
+  height: 12px;
+  background: #2a2630;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+.px-tl li.done {
+  background: #ffd84a;
+}
+.px-tl li.done::before {
+  background: #ffd84a;
+  box-shadow: none;
+}
+.px-tl li.now::before {
+  background: #ffd84a;
+  box-shadow: 0 0 0 3px rgba(255, 216, 74, 0.3);
+  animation: px-blink 1s steps(1) infinite;
+}
+@keyframes px-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* dashboard: stamps */
+.px-stamp {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 0;
+  text-align: center;
+}
+.px-stamp-disc {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.12);
+  clip-path: polygon(25% 0, 75% 0, 75% 8%, 92% 8%, 92% 25%, 100% 25%, 100% 75%, 92% 75%, 92% 92%, 75% 92%, 75% 100%, 25% 100%, 25% 92%, 8% 92%, 8% 75%, 0 75%, 0 25%, 8% 25%, 8% 8%, 25% 8%);
+  transition: transform 0.08s;
+}
+.px-stamp.got .px-stamp-disc {
+  color: rgba(0, 0, 0, 0.55);
+  background: var(--c);
+  box-shadow:
+    inset 0 -6px 0 rgba(0, 0, 0, 0.25),
+    inset 0 4px 0 rgba(255, 255, 255, 0.35);
+}
+.px-stamp:active .px-stamp-disc {
+  transform: translateY(2px);
+}
+.px-stamp b {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.1;
+  color: rgba(255, 255, 255, 0.5);
+}
+.px-stamp.got b {
+  color: #fff;
+}
+.px-stamp small {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.42);
+}
+.px-stamp-in .px-stamp-disc {
+  animation: px-stamp-in 0.38s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes px-stamp-in {
+  from {
+    transform: scale(1.3) rotate(-12deg);
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .px-tl li.now::before,
+  .px-stamp-in .px-stamp-disc {
+    animation: none;
+  }
+}
+
+/* choice chips (register: role, sectors, goals) */
+.px-choice {
+  border: 6px solid transparent;
+  border-image: var(--px-chip) 3 fill / 6px stretch;
+  transition: transform 0.08s;
+}
+.px-choice-on {
+  border-image: var(--px-chip-on) 3 fill / 6px stretch;
+  text-shadow: 0 1px 0 #7a0a0a;
+}
+.px-choice:active {
+  transform: translateY(2px);
+}
+
+/* Exit Day: Your Expo Wrapped (swipe cards) */
+.px-wrap {
+  scrollbar-width: none;
+  list-style: none;
+}
+.px-wrap::-webkit-scrollbar {
+  display: none;
+}
+.px-wrap-card {
+  position: relative;
+  display: flex;
+  flex: 0 0 84%;
+  height: 340px;
+  flex-direction: column;
+  justify-content: flex-end;
+  scroll-snap-align: center;
+  padding: 18px 16px;
+  border: 6px solid transparent;
+  border-image: var(--px-panel) 3 fill / 6px stretch;
+  overflow: hidden;
+}
+/* a big block of the card's colour in the corner, like a poster */
+.px-wrap-card::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 34%;
+  aspect-ratio: 1;
+  background: var(--c);
+  opacity: 0.9;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 75% 100%, 75% 75%, 50% 75%, 50% 50%, 25% 50%, 25% 25%, 0 25%);
+}
+.px-wrap-card .eyebrow {
+  color: var(--c);
+}
+.px-wrap-big {
+  margin-top: 6px;
+  font: 600 64px/1 var(--font-pixel);
+  color: #fff;
+  overflow-wrap: break-word;
+}
+.px-wrap-big-sm {
+  font-size: 40px;
+  line-height: 1.05;
+}
+.px-wrap-line {
+  margin-top: 10px;
+  font-size: 16px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.8);
+}
+.px-wrap-hint {
+  margin-top: 14px;
+  font: 11px var(--font-label);
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+}
+.px-wrap-canvas {
+  display: block;
+  width: 100%;
+  max-width: 260px;
+  aspect-ratio: 9 / 16;
+  height: auto;
+  margin: 10px auto 0;
+  box-shadow:
+    0 0 0 2px #0d0b18,
+    0 0 0 4px rgba(255, 255, 255, 0.15);
+}
+
+/* =========================================================
+   Internship Board (/internships): the intern-type quiz and its flip card.
+   --c = the intern type's colour. .it-notch cuts 3px pixel corners.
+   ========================================================= */
+.it-notch {
+  clip-path: polygon(
+    0 3px, 3px 3px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px,
+    100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%,
+    3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px)
+  );
+}
+.it-types {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  list-style: none;
+}
+.it-types li {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  font-size: 19px;
+  background: color-mix(in srgb, var(--c) 20%, #0d0b18);
+  box-shadow: inset 0 0 0 3px var(--c);
+}
+
+/* quiz: 10-segment progress bar, statement, 7-point pixel scale */
+.it-progress {
+  display: flex;
+  gap: 4px;
+  list-style: none;
+}
+.it-progress li {
+  flex: 1;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.it-progress li.on {
+  background: var(--color-jva-hi);
+  box-shadow: 0 0 8px rgba(255, 40, 30, 0.55);
+}
+.it-progress li.now {
+  background: rgba(255, 90, 74, 0.5);
+  animation: it-blink 1s steps(2, start) infinite;
+}
+@keyframes it-blink {
+  to {
+    background: rgba(255, 255, 255, 0.08);
+  }
+}
+.it-scale {
+  display: flex;
+  align-items: center;
+}
+.it-dot {
+  flex: 1;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.it-dot-agree {
+  --dc: #2ecc71;
+}
+.it-dot-neutral {
+  --dc: rgba(255, 255, 255, 0.45);
+}
+.it-dot-disagree {
+  --dc: #a46bff;
+}
+.it-dot span {
+  width: var(--s);
+  height: var(--s);
+  box-shadow: inset 0 0 0 3px var(--dc);
+  transition:
+    background 0.12s,
+    transform 0.08s;
+}
+@media (hover: hover) {
+  .it-dot:hover span {
+    background: color-mix(in srgb, var(--dc) 28%, transparent);
+  }
+}
+.it-dot:active span {
+  transform: translateY(2px);
+}
+.it-dot[aria-pressed="true"] span {
+  background: var(--dc);
+  transform: scale(1.15);
+}
+.it-scale-labels {
+  display: flex;
+  justify-content: space-between;
+  font: 11px var(--font-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.it-scale-labels span:first-child {
+  color: #2ecc71;
+}
+.it-scale-labels span:last-child {
+  color: #a46bff;
+}
+
+/* result: the flip card. Both faces sit in one grid cell, so the card is as
+   tall as the taller face. */
+.it-card {
+  position: relative;
+  margin-bottom: 16px;
+  perspective: 1200px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.it-card-inner {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.it-card-flipped .it-card-inner {
+  transform: rotateY(180deg);
+}
+/* until the first tap, the card wiggles to say "flip me" */
+.it-card-peek .it-card-inner {
+  animation: it-peek 2.4s cubic-bezier(0.25, 0.8, 0.25, 1) 0.8s infinite;
+}
+@keyframes it-peek {
+  0%,
+  30%,
+  100% {
+    transform: rotateY(0deg);
+  }
+  12% {
+    transform: rotateY(14deg);
+  }
+  22% {
+    transform: rotateY(-5deg);
+  }
+}
+.it-face {
+  grid-area: 1 / 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 16px 48px;
+  border: 6px solid transparent;
+  border-image: var(--px-panel) 3 fill / 6px stretch;
+  background: #0d0b18;
+  overflow: hidden;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transform: rotateY(0deg) translateZ(1px);
+}
+.it-face-back {
+  transform: rotateY(180deg) translateZ(1px);
+}
+/* a stepped block of the type's colour in the corner, like the Wrapped cards */
+.it-face::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 30%;
+  aspect-ratio: 1;
+  background: var(--c);
+  opacity: 0.9;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 75% 100%, 75% 75%, 50% 75%, 50% 50%, 25% 50%, 25% 25%, 0 25%);
+}
+.it-face-back::before {
+  width: 18%;
+  opacity: 0.55;
+}
+.it-face > * {
+  position: relative;
+}
+.it-emoji {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  font-size: 46px;
+  line-height: 1;
+  background: color-mix(in srgb, var(--c) 18%, #0d0b18);
+  box-shadow: inset 0 0 0 3px var(--c);
+}
+.it-code {
+  font: 11px var(--font-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c);
+}
+.app-page .it-name {
+  margin-top: 4px;
+  font: 600 38px/1.05 var(--font-pixel);
+  color: #fff;
+  text-shadow: 0 0 22px color-mix(in srgb, var(--c) 45%, transparent);
+}
+.it-label {
+  font: 10px var(--font-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+}
+/* tagline keeps 16px above the stats; any spare height (the back face is
+   taller) goes there, so the stats sit at the bottom like a card's footer */
+.it-face-front .it-tagline {
+  margin-bottom: 16px;
+}
+.it-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 2px dashed rgba(255, 255, 255, 0.14);
+}
+.it-stats > div + div {
+  padding-left: 12px;
+  border-left: 2px dashed rgba(255, 255, 255, 0.14);
+}
+.it-list {
+  margin-top: 4px;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.8);
+}
+.it-list li {
+  position: relative;
+  padding-left: 14px;
+}
+.it-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 6px;
+  height: 6px;
+  background: var(--c);
+}
+.it-match {
+  padding: 12px;
+  background: color-mix(in srgb, var(--c) 12%, #0d0b18);
+  box-shadow: inset 0 0 0 3px var(--c);
+}
+.it-match-name {
+  font: 600 22px/1.1 var(--font-pixel);
+  color: var(--c);
+}
+.it-match-role {
+  padding-top: 8px;
+  border-top: 2px dashed rgba(255, 255, 255, 0.14);
+}
+.it-flip-btn {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 8px;
+  font: 10px var(--font-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+}
+.it-company {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  list-style: none;
+}
+.it-company li {
+  padding: 10px 8px 12px;
+  text-align: center;
+  border: 6px solid transparent;
+  border-image: var(--px-panel) 3 fill / 6px stretch;
+}
+.it-initials {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 8px;
+  font: 600 18px/1 var(--font-pixel);
+  color: #0d0b18;
+  background: var(--c);
+}
+@media (prefers-reduced-motion: reduce) {
+  .it-card-peek .it-card-inner,
+  .it-progress li.now {
+    animation: none;
+  }
+  .it-card-inner,
+  .it-dot span {
+    transition: none;
+  }
+}
+
+/* Timeline rocket (/timeline, TimelineFlight.tsx): a pixel rocket flies down the
+   line, nose first, to where the evening is now; a gold trail follows it and the
+   dots it passes light up. */
+.tlf-rocket {
+  position: absolute;
+  top: 0;
+  left: -14px; /* centres the 27px sprite on the 1px line */
+  z-index: 2;
+  display: block;
+  pointer-events: none;
+  transition: opacity 0.3s;
+  filter: drop-shadow(0 0 6px rgba(255, 154, 26, 0.45));
+}
+.tlf-rocket.is-flying {
+  transition:
+    transform 2.2s cubic-bezier(0.3, 0.1, 0.3, 1),
+    opacity 0.3s;
+}
+.tlf-rocket svg {
+  display: block;
+  animation: tlf-bob 1.4s steps(2) infinite;
+}
+.tlf-flame {
+  animation: px-frame 0.24s steps(1) infinite;
+}
+.tlf-flame-b {
+  animation-direction: reverse;
+}
+@keyframes tlf-bob {
+  50% {
+    translate: 0 3px;
+  }
+}
+.tlf-trail {
+  position: absolute;
+  top: 0;
+  left: -2px;
+  width: 3px;
+  background: linear-gradient(to bottom, rgba(255, 216, 74, 0), #ffd84a 40px);
+  box-shadow: 0 0 8px rgba(255, 216, 74, 0.55);
+  pointer-events: none;
+}
+.tlf-trail.is-flying {
+  transition: height 2.2s cubic-bezier(0.3, 0.1, 0.3, 1);
+}
+.tlf-dot {
+  transition:
+    background-color 0.25s,
+    box-shadow 0.25s;
+}
+.tlf-dot.is-lit {
+  background: #ffd84a;
+  box-shadow: 0 0 10px rgba(255, 216, 74, 0.8);
+}
+.tlf-dot.is-now {
+  animation: tlf-ping 1.2s steps(2) infinite;
+}
+@keyframes tlf-ping {
+  50% {
+    box-shadow:
+      0 0 0 4px rgba(255, 216, 74, 0.35),
+      0 0 12px rgba(255, 216, 74, 0.8);
+  }
+}
+.tlf-now {
+  font: 400 9px/1 var(--font-label);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #fff;
+  background: #e91d1d;
+  border: 2px solid #0d0b18;
+  padding: 2px 4px;
+  animation: lp-blink 1s steps(1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tlf-rocket.is-flying,
+  .tlf-trail.is-flying,
+  .tlf-dot {
+    transition: none;
+  }
+  .tlf-rocket svg,
+  .tlf-flame,
+  .tlf-dot.is-now,
+  .tlf-now {
+    animation: none;
+  }
+  .tlf-flame-b {
+    display: none;
+  }
+}
+
 
 /* =========================================================
    Join the Fund: the pixel sign-up page (src/app/register).

@@ -3,10 +3,11 @@
 // When the dissolve is complete, onEnter(path) opens the real page.
 // Plain canvas drawing (no libraries); ported from the demo in
 // demo/rocket-launchpad.html, with the visual rework from the static
-// public/rocket.html (cloud message, section signs, equal sections, lit JVA
-// logos, JVA red sky and red rocket trim).
+// public/rocket.html (section signs, equal sections, lit JVA logos, JVA red
+// sky and red rocket trim, the welcome bubble and jump in the intro, and the
+// lavender cloud message).
 
-export type TargetId = "results" | "invest" | "pitch" | "quiz" | "badge" | "timeline";
+export type TargetId = "results" | "invest" | "pitch" | "quiz" | "badge" | "timeline" | "internships";
 
 type Target = {
   id: TargetId;
@@ -37,6 +38,12 @@ export type SceneOptions = {
 };
 
 export type Scene = {
+  /** Doors whose windows glow in their section colour (phases the evening has reached). */
+  setLit: (ids: ReadonlySet<TargetId>) => void;
+  /** Lift-off: waits until the astronaut is on the pad, then flies the rocket off the top. */
+  launch: () => Promise<void>;
+  /** Brings a launched rocket back down onto the pad and re-enables the doors. */
+  land: () => Promise<void>;
   setLive: (ids: ReadonlySet<TargetId>) => void;
   destroy: () => void;
 };
@@ -51,7 +58,9 @@ const SECTIONS: Target[] = [
   { id: "invest", top: 192, bot: 228, floor: 226, label: "Invest", path: "/invest" },
 ];
 const SIGN: Target = { id: "timeline", ground: true, label: "Timeline", path: "/timeline", top: 0, bot: 0, floor: 0 };
-const TARGETS = [...SECTIONS, SIGN];
+// A gold marquee sign on the front of the pad, under the rocket: the Internship Board.
+const BOARD_SIGN: Target = { id: "internships", ground: true, label: "Internship Board", path: "/internships", top: 0, bot: 0, floor: 0 };
+const TARGETS = [...SECTIONS, SIGN, BOARD_SIGN];
 // Section colours for the sign arrows and underlines.
 const SIGN_COL: Record<TargetId, string> = {
   results: "#ff9f1c",
@@ -60,6 +69,7 @@ const SIGN_COL: Record<TargetId, string> = {
   invest: "#2ecc71",
   badge: "#3fa9ff",
   timeline: "#3dff8a",
+  internships: "#ffd84a",
 };
 
 const SW = 180,
@@ -84,6 +94,10 @@ const PAL = {
 const COL: Record<string, string> = { w: "#f4f6ff", S: "#b6bad6", k: "#8a8fae", v: "#1d2a5e", V: "#7ff6ff", r: "#e91d1d", g: "#5a5f7a" };
 const STAND = ["..www..", ".wwwww.", ".wwvvv.", ".wwvvV.", "kwwwww.", "kwwrww.", "kwwwSw.", "..ww...", "..ww...", "..wS...", "..gg..."];
 const WALK = ["..www..", ".wwwww.", ".wwvvv.", ".wwvvV.", "kwwwww.", "kwwrww.", "kSwwww.", "..www..", ".ww.ww.", ".w...S.", "gg...gg"];
+// knees bent before and after the jump: 2 px shorter
+const CROUCH = ["..www..", ".wwwww.", ".wwvvv.", ".wwvvV.", "kwwwww.", "kwwrww.", "kwwwSw.", ".ww.ww.", ".gg.gg."];
+// mid-jump: fist up, one knee tucked (9 wide, 12 tall)
+const JUMP = ["........S", "...www..w", "..wwwww.w", "..wwvvv.w", "..wwvvVw.", ".kwwwwww.", ".kwwrww..", ".kwwwww..", "...www...", "..ww.www.", "..ww...gg", "..gg....."];
 const CLIMB = ["w.www..", "wwwwww.", ".wwwww.", ".kkkkk.", ".kkkkkw", ".kkkkkw", ".wwwww.", ".ww.ww.", ".ww.ww.", ".gg.ww.", "....gg."];
 const FONT: Record<string, string> = {
   A: ".c.c.ccccc.cc.c",
@@ -105,6 +119,8 @@ const FONT: Record<string, string> = {
   T: "ccc.c..c..c..c.",
   U: "c.cc.cc.cc.cccc",
   V: "c.cc.cc.cc.c.c.",
+  B: "cc.c.ccc.c.ccc.",
+  D: "cc.c.cc.cc.ccc.",
   Y: "c.cc.c.c..c..c.",
   Z: "ccc..c.c.c..ccc",
 };
@@ -380,10 +396,30 @@ export function createScene(opts: SceneOptions): Scene {
     R(cx - 3, 283, 6, 1, "#6b6463");
   }
   const doorK: Partial<Record<TargetId, number>> = {};
+  // lit doors: litK eases 0 → 1 so a door warms up instead of snapping on
+  let lit: ReadonlySet<TargetId> = new Set();
+  const litK: Partial<Record<TargetId, number>> = {};
   let hovered: Target | null = null;
   function drawDoor(s: Target) {
     const y0 = s.floor - 11,
-      k = doorK[s.id] ?? 0;
+      k = doorK[s.id] ?? 0,
+      lk = litK[s.id] ?? 0,
+      lc = SIGN_COL[s.id],
+      on = lk > 0.5;
+    if (lk > 0) {
+      // soft square halo on the hull, pulsing gently
+      const pulse = reduce ? 1 : 0.85 + 0.15 * Math.sin(time * 3 + s.top);
+      for (const [d, a] of [
+        [6, 0.1],
+        [4, 0.14],
+        [2, 0.22],
+        [1, 0.35],
+      ]) {
+        o.globalAlpha = a * lk * pulse;
+        R(DOOR_X - 1 - d, y0 - 1 - d, 10 + 2 * d, 13 + 2 * d, lc);
+      }
+      o.globalAlpha = 1;
+    }
     const span = () => [DOOR_X, DOOR_X + 7];
     for (let r = -1; r <= 11; r++) {
       const [a, bb] = span();
@@ -400,14 +436,15 @@ export function createScene(opts: SceneOptions): Scene {
         ia = a + 1,
         ib = bb - 1;
       if (ib < ia) continue;
-      if (r <= top) R(ia, y0 + r, ib - ia + 1, 1, r === top ? "#8f8886" : "#e6e2e0");
-      else if (r >= 10 - bot) R(ia, y0 + r, ib - ia + 1, 1, r === 10 - bot ? "#8f8886" : "#d3cdcb");
+      // a lit door's panels glow in the section colour, with white seams
+      if (r <= top) R(ia, y0 + r, ib - ia + 1, 1, r === top ? (on ? "#ffffff" : "#8f8886") : on ? (r === 1 ? "#ffffff" : lc) : "#e6e2e0");
+      else if (r >= 10 - bot) R(ia, y0 + r, ib - ia + 1, 1, r === 10 - bot ? (on ? "#ffffff" : "#8f8886") : on ? lc : "#d3cdcb");
       else {
-        R(ia, y0 + r, ib - ia + 1, 1, "#d6f3ff");
-        if (ib - ia > 1) R(ia + 1, y0 + r, ib - ia - 1, 1, "#ffffff");
+        R(ia, y0 + r, ib - ia + 1, 1, on ? lc : "#d6f3ff");
+        if (ib - ia > 1) R(ia + 1, y0 + r, ib - ia - 1, 1, on && r >= 6 ? lc : "#ffffff");
       }
     }
-    R(DOOR_X + 2, y0 - 3, 4, 1, k > 0 ? "#4dff9a" : "#ff1a1a");
+    R(DOOR_X + 2, y0 - 3, 4, 1, k > 0 ? "#4dff9a" : on ? lc : "#ff1a1a");
   }
   function drawRocket() {
     drawBooster(79);
@@ -455,6 +492,7 @@ export function createScene(opts: SceneOptions): Scene {
     // vent slots, kept clear of the tower footing and mirrored around the JVA recess
     for (let x = 12; x < 176; x += 14) {
       if (x > 70 && x < 112) continue;
+      if (x + 4 > BOARD.x - 2 && x < BOARD.x + BOARD.w + 2) continue; // behind the Internship Board sign
       R(x, GROUND + 9, 4, 2, "#4a4e5a");
       R(x, GROUND + 9, 4, 1, "#30333d");
     }
@@ -527,6 +565,63 @@ export function createScene(opts: SceneOptions): Scene {
     }
     o.globalAlpha = 1;
   }
+  /* the Internship Board: a gold marquee sign on the front of the pad, under
+     the rocket, right of the engraved JVA (the full name doesn't fit beside
+     the rocket on a phone). 2×2 bulbs every 4 px chase round the frame. */
+  const BOARD = { x: 122, y: GROUND + 1, w: 46, h: 18, cx: 144 };
+  // A small pixel hand that keeps tapping the sign, so people see it's a button.
+  // k = outline, w = glove; the fingertip is the top-left "kk" pair.
+  const HAND = ["..kk....", ".kwwk...", ".kwwk...", ".kwwkkk.", ".kwwwwwk", "kkwwwwwk", "kwwwwwwk", "kwwwwwwk", ".kwwwwk.", "..kkkk.."];
+  const HAND_TIP = { x: BOARD.x + BOARD.w - 10, y: BOARD.y + BOARD.h - 5 };
+  const TAP_EVERY = 2.2; // seconds per tap
+  function drawTapHint() {
+    const p = reduce ? 0.5 : (time % TAP_EVERY) / TAP_EVERY,
+      // press: the hand rises 2 px onto the sign, holds, then drops back
+      lift = p < 0.12 ? Math.round((p / 0.12) * 2) : p < 0.24 ? 2 : p < 0.36 ? Math.round((1 - (p - 0.24) / 0.12) * 2) : 0;
+    // ripple: a square ring growing out of the fingertip right after the press
+    if (!reduce && p >= 0.12 && p < 0.6) {
+      const f = (p - 0.12) / 0.48,
+        r = Math.round(2 + f * 7),
+        cx = HAND_TIP.x + 3,
+        cy = HAND_TIP.y - 2;
+      o.globalAlpha = 1 - f;
+      R(cx - r, cy - r, r * 2 + 1, 1, "#fff3b0");
+      R(cx - r, cy + r, r * 2 + 1, 1, "#fff3b0");
+      R(cx - r, cy - r, 1, r * 2 + 1, "#fff3b0");
+      R(cx + r, cy - r, 1, r * 2 + 1, "#fff3b0");
+      o.globalAlpha = 1;
+    }
+    HAND.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) {
+        if (row[x] === ".") continue;
+        R(HAND_TIP.x + x, HAND_TIP.y - lift + y, 1, 1, row[x] === "k" ? "#16161d" : "#ffffff");
+      }
+    });
+  }
+  function drawBoard() {
+    const Q = BOARD,
+      hot = hovered === BOARD_SIGN;
+    // a soft gold glow that breathes, stronger while hovered
+    o.globalAlpha = hot ? 0.35 : reduce ? 0.18 : 0.1 + 0.14 * (0.5 + 0.5 * Math.sin(time * 3.2));
+    R(Q.x - 3, Q.y - 1, Q.w + 6, Q.h + 2, "#ffd84a");
+    o.globalAlpha = 1;
+    R(Q.x - 1, Q.y, Q.w + 2, Q.h, "#16161d");
+    R(Q.x, Q.y, Q.w, Q.h, "#6b4a00");
+    R(Q.x + 2, Q.y + 2, Q.w - 4, Q.h - 4, "#1f1606");
+    R(Q.x + 2, Q.y + 2, Q.w - 4, 1, "#33250a");
+    // bulbs, clockwise from the top-left corner
+    const bulbs: Pt[] = [];
+    for (let x = Q.x; x < Q.x + Q.w - 2; x += 4) bulbs.push({ x, y: Q.y });
+    for (let y = Q.y; y < Q.y + Q.h - 2; y += 4) bulbs.push({ x: Q.x + Q.w - 2, y });
+    for (let x = Q.x + Q.w - 2; x > Q.x; x -= 4) bulbs.push({ x, y: Q.y + Q.h - 2 });
+    for (let y = Q.y + Q.h - 2; y > Q.y; y -= 4) bulbs.push({ x: Q.x, y });
+    const step = reduce ? 0 : Math.floor(time * (hot ? 12 : 5));
+    bulbs.forEach((p, i) => R(p.x, p.y, 2, 2, (i + step) % 3 === 0 ? "#fff3b0" : "#d99a00"));
+    const ink = hot ? "#ffffff" : "#ffd84a";
+    text("INTERNSHIP", Q.x + 3, Q.y + 3, ink);
+    text("BOARD", Q.x + 13, Q.y + 10, ink);
+    if (!hot) drawTapHint();
+  }
   type Puff = { x: number; y: number; vx: number; vy: number; r: number; life: number; t: number };
   let puffs: Puff[] = [],
     puffT = 0;
@@ -549,15 +644,18 @@ export function createScene(opts: SceneOptions): Scene {
     dist: 0,
     mode: "stand" as "stand" | "walk" | "climb",
     boost: 1,
+    hop: 0, // height off the ground while jumping
+    pose: null as null | "crouch" | "jump",
   };
   function drawPilot() {
     if (!P.vis) return;
-    const sp = P.mode === "climb" ? CLIMB : P.mode === "walk" && Math.floor(P.dist / 4) % 2 === 0 ? WALK : STAND;
+    const sp =
+      P.pose === "jump" ? JUMP : P.pose === "crouch" ? CROUCH : P.mode === "climb" ? CLIMB : P.mode === "walk" && Math.floor(P.dist / 4) % 2 === 0 ? WALK : STAND;
     const flip = P.mode === "climb" ? (Math.floor(P.dist / 4) % 2 ? -1 : 1) : P.dir;
     const h = sp.length,
-      w = 7,
-      X = Math.round(P.x) - 3,
-      Y = Math.round(P.y) - h;
+      w = sp[0].length,
+      X = Math.round(P.x) - 3 - ((w - 7) >> 1),
+      Y = Math.round(P.y - P.hop) - h;
     const ch = (r: number, c: number) => sp[r][flip > 0 ? c : w - 1 - c];
     const at = (r: number, c: number) => r >= 0 && r < h && c >= 0 && c < w && ch(r, c) !== ".";
     for (let r = -1; r < h; r++)
@@ -630,252 +728,247 @@ export function createScene(opts: SceneOptions): Scene {
       const e = ease(k);
       cam = { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, z: from.z * Math.pow(to.z / from.z, e) };
     });
-  const focusOf = (t: Target): Cam => (t.ground ? { x: HOLO.cx, y: HOLO.y + HOLO.h / 2, z: 5 } : { x: DOOR_X + 4, y: t.floor - 6, z: 6 });
+  // Ground signs: where the astronaut stands in front of it, and what the camera zooms to.
+  const groundSpot = (t: Target): { stand: number; focus: Pt } =>
+    t === BOARD_SIGN ? { stand: BOARD.cx, focus: { x: BOARD.cx, y: BOARD.y + BOARD.h / 2 } } : { stand: 43, focus: { x: HOLO.cx, y: HOLO.y + HOLO.h / 2 } };
+  const focusOf = (t: Target): Cam => (t.ground ? { ...groundSpot(t).focus, z: 5 } : { x: DOOR_X + 4, y: t.floor - 6, z: 6 });
 
-  /* ---------- sky message: one puffy cloud spelling a hint ---------- */
-  // Drifts in during the walk-in; tapping the sky blows it apart from the left.
-  const MSG_LAYOUTS = [["TAP THE SKY TO HURRY HIM UP"], ["TAP THE SKY", "TO HURRY HIM UP"], ["TAP THE SKY", "TO HURRY", "HIM UP"]];
-  const CL = { cx: 3, cy: 3, adv: 10, space: 5, lineH: 16, speed: 30, strip: 12 };
-  const LW = 2 * CL.cx + 5;
-  const lineW = (ln: string) => [...ln].reduce((a, c) => a + (c === " " ? CL.space : CL.adv), 0) - CL.adv + LW;
-  type Puffy = [number, number, number];
-  // puffs for one letter of the 3x5 font; (x0,y0) = centre of its top-left cell
-  function letterPuffs(ch: string, x0: number, y0: number): Puffy[] {
-    const f = FONT[ch],
-      on = (c: number, r: number) => c >= 0 && c < 3 && r >= 0 && r < 5 && f[r * 3 + c] === "c",
-      out: Puffy[] = [];
-    for (let r = 0; r < 5; r++)
-      for (let c = 0; c < 3; c++) {
-        if (!on(c, r)) continue;
-        const x = x0 + c * CL.cx,
-          y = y0 + r * CL.cy;
-        out.push([x, y, 1.9]);
-        if (on(c + 1, r)) out.push([x + CL.cx / 2, y, 1.5]);
-        if (on(c, r + 1)) out.push([x, y + CL.cy / 2, 1.5]);
-        // diagonal strokes get a joining puff so they don't break apart
-        for (const dc of [-1, 1]) if (on(c + dc, r + 1) && !on(c + dc, r) && !on(c, r + 1)) out.push([x + (dc * CL.cx) / 2, y + CL.cy / 2, 1.5]);
-      }
-    return out;
-  }
-  const CLOUD_EDGE = "#3a0707"; // outline round the whole cloud
-  type SkyPx = [number, number, string];
-  type Strip = {
-    x: number;
-    y: number;
-    w: number;
-    cv: HTMLCanvasElement;
-    px: SkyPx[];
-    delay: number;
-    off: number;
-    vx: number;
-    n: number;
-    rel: number[];
-    order: number[];
-    ptr: number;
-    dead: Uint8Array;
-  };
-  const sky = { state: "off" as "off" | "in" | "rest" | "gone", t: 0, dur: 1, dx0: 0, dx: 0, g: 0, letters: [] as Strip[], hideChip: false };
-  type Wisp = { x: number; y: number; vx: number; vy: number; life: number; t: number; ph: number };
-  let wisps: Wisp[] = [];
+  /* ---------- sky message: a flat lavender pixel cloud with a plain sentence ---------- */
+  // Drifts in once the astronaut reaches the pad; tapping the sky blows it away.
+  // Its edge is drawn on a small canvas in the scene's own pixel size, so it
+  // matches the rocket, while the text stays sharp. Styled by .lp-msg in globals.css.
+  const host = cv.parentElement ?? document.body;
+  const msgEl = document.createElement("div");
+  msgEl.className = "lp-msg";
+  msgEl.setAttribute("aria-hidden", "true"); // the canvas label already says it
+  const msgCv = document.createElement("canvas");
+  const msgP = document.createElement("p");
+  msgP.append("Tap the sky to make your", document.createElement("br"), "astronaut hurry");
+  msgEl.append(msgCv, msgP);
+  host.append(msgEl);
+  let msgOn = false,
+    msgChipsOff = false;
   const chipEls = () => [...(opts.hud?.querySelectorAll<HTMLElement>(".lp-chip") ?? [])];
-  // Lays the message out as one cloud bank with letters set into it, cut into
-  // vertical strips so the wind can tear it apart strip by strip.
-  function layoutSky() {
-    // Lines level with the chips at the top fit between them (the JVA Expo chip
-    // on the left, your name on the right), and a layout must keep its top on
-    // screen. Sizes are in CSS px; k turns them into scene pixels.
-    const k = scale / dpr,
-      mid = window.innerWidth / 2;
-    let chipR = -1e9,
-      chipL = 1e9,
-      chipB = -1e9;
+  function layoutMsg() {
+    // one cloud pixel = one scene pixel, rounded to whole screen pixels so the edge stays crisp
+    const u = Math.max(2, Math.round(scale / dpr));
+    let leftR = 4,
+      rightL = innerWidth - 4,
+      top = 10,
+      bottom = 10;
     for (const el of chipEls()) {
       const r = el.getBoundingClientRect();
       if (!r.width) continue;
-      if (r.left + r.width / 2 < mid) chipR = Math.max(chipR, r.right / k - ox + 4);
-      else chipL = Math.min(chipL, r.left / k - ox - 4);
-      chipB = Math.max(chipB, r.bottom / k - oy + 2);
+      if (r.left + r.width / 2 < innerWidth / 2) leftR = Math.max(leftR, r.right);
+      else rightL = Math.min(rightL, r.left);
+      top = r.top;
+      bottom = Math.max(bottom, r.bottom);
     }
-    const ytopOf = (L: string[], i: number) => 22 - (L.length - 1 - i) * CL.lineH;
-    const level = (L: string[], i: number) => ytopOf(L, i) - 3 < chipB;
-    const minXOf = (L: string[], i: number) => (level(L, i) ? Math.max(-ox + 8, chipR) : -ox + 8);
-    const maxXOf = (L: string[], i: number) => (level(L, i) ? Math.min(W - ox - 8, chipL) : W - ox - 8);
-    const clear = (L: string[]) => ytopOf(L, 0) - 9 >= -oy && L.every((ln, i) => lineW(ln) <= maxXOf(L, i) - minXOf(L, i));
-    // Prefer a layout that fits right of the tower; narrow phones fall back to
-    // three lines above the nose. When none clears the chips (small phones),
-    // the chips fade out while the message is up.
-    const right = (L: string[]) => Math.max(...L.map(lineW)) <= W - ox - 52;
-    const lines =
-      MSG_LAYOUTS.find((L) => right(L) && clear(L)) ?? MSG_LAYOUTS.find(clear) ?? MSG_LAYOUTS.find(right) ?? MSG_LAYOUTS[MSG_LAYOUTS.length - 1];
-    sky.hideChip = !clear(lines);
-    let seed = 97;
-    const rr = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const lp: Puffy[] = [],
-      bank: Puffy[] = [],
-      rects: [number, number, number, number][] = [];
-    lines.forEach((ln, i) => {
-      const w = lineW(ln),
-        ytop = 22 - (lines.length - 1 - i) * CL.lineH;
-      let x = Math.max(-ox + 8, Math.min(W - ox - 8 - w, CX - Math.floor(w / 2)));
-      x = Math.max(x, Math.min(48, W - ox - 8 - w)); // keep clear of the tower top when there is room
-      if (!sky.hideChip) x = Math.min(Math.max(x, minXOf(lines, i)), maxXOf(lines, i) - w); // and of the chips
-      let cx = x + 3;
-      for (const ch of ln) {
-        if (ch === " ") {
-          cx += CL.space;
-          continue;
-        }
-        lp.push(...letterPuffs(ch, cx, ytop));
-        cx += CL.adv;
-      }
-      const x0 = x - 2,
-        x1 = x + w + 1,
-        y0 = ytop - 3,
-        y1 = ytop + 4 * CL.cy + 3;
-      rects.push([x0, y0, x1, y1]);
-      for (let bx = x0 + 2; bx <= x1 - 2; bx += 5 + Math.floor(rr() * 3)) bank.push([bx, y0 + 1, 3 + rr() * 3]); // bumpy top
-      for (let bx = x0; bx <= x1; bx += 4) bank.push([bx, y1 - 1, 2.6]); // flatter bottom
-      bank.push([x0, (y0 + y1) / 2, (y1 - y0) / 2 + 1], [x1, (y0 + y1) / 2, (y1 - y0) / 2 + 1]); // rounded ends
-    });
-    const all = [...lp, ...bank];
-    const bx0 = Math.floor(Math.min(...all.map((c) => c[0] - c[2]), ...rects.map((r) => r[0]))) - 2,
-      by0 = Math.floor(Math.min(...all.map((c) => c[1] - c[2]), ...rects.map((r) => r[1]))) - 2;
-    const bx1 = Math.ceil(Math.max(...all.map((c) => c[0] + c[2]), ...rects.map((r) => r[2]))) + 2,
-      by1 = Math.ceil(Math.max(...all.map((c) => c[1] + c[2]), ...rects.map((r) => r[3]))) + 2;
-    const gw = bx1 - bx0 + 1,
-      gh = by1 - by0 + 1,
-      Lm = new Uint8Array(gw * gh),
-      Bm = new Uint8Array(gw * gh);
-    const stamp = (m: Uint8Array, [cx, cy, r]: Puffy) => {
-      for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++)
-        for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) m[(y - by0) * gw + (x - bx0)] = 1;
+    let gw = 0,
+      gh = 0;
+    const measure = (fs: number, pad: number) => {
+      msgEl.style.fontSize = fs + "px";
+      msgP.style.padding = `${4 * u}px ${pad * u}px`;
+      msgEl.style.width = msgEl.style.height = "";
+      gw = Math.ceil(msgEl.offsetWidth / u);
+      gh = Math.ceil(msgEl.offsetHeight / u);
     };
-    lp.forEach((c) => {
-      stamp(Lm, c);
-      stamp(Bm, c);
-    });
-    bank.forEach((c) => stamp(Bm, c));
-    for (const [x0, y0, x1, y1] of rects) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) Bm[(y - by0) * gw + (x - bx0)] = 1;
-    const inL = (x: number, y: number) => x >= 0 && y >= 0 && x < gw && y < gh && !!Lm[y * gw + x],
-      inB = (x: number, y: number) => x >= 0 && y >= 0 && x < gw && y < gh && !!Bm[y * gw + x];
-    const n4 = (f: (x: number, y: number) => boolean, x: number, y: number) => f(x - 1, y) || f(x + 1, y) || f(x, y - 1) || f(x, y + 1);
-    const strips: SkyPx[][] = [];
-    for (let sx = 0; sx < gw; sx += CL.strip) strips.push([]);
+    // 1. between the chips at the top (narrow phones try a smaller font first)
+    const room = rightL - 8 - (leftR + 8);
+    let x = 0,
+      y = 0,
+      placed = false;
+    for (const [fs, pad] of [
+      [15, 5],
+      [14, 4],
+      [13, 4],
+    ]) {
+      measure(fs, pad);
+      if (gw * u <= room) {
+        x = leftR + 8 + (room - gw * u) / 2;
+        y = top;
+        placed = true;
+        break;
+      }
+    }
+    msgChipsOff = false;
+    if (!placed) {
+      // 2. under the chips, if the sky there has room; 3. otherwise over the chips, which fade out
+      measure(15, 5);
+      x = Math.max(12, (innerWidth - gw * u) / 2);
+      // the highest thing below it: the tower top (x < 40 in the scene) when it reaches over the tower, else the rocket's nose
+      const overTower = (x * dpr) / scale - ox < 40;
+      const sceneTop = ((oy + (overTower ? 28 : 40)) * scale) / dpr;
+      if (bottom + 8 + gh * u <= sceneTop) y = bottom + 8;
+      else {
+        y = top;
+        msgChipsOff = true;
+      }
+    }
+    msgEl.style.left = x + "px";
+    msgEl.style.top = y + "px";
+    msgEl.style.width = gw * u + "px";
+    msgEl.style.height = gh * u + "px";
+    // the shape: the left third sits one step lower, like a cloud's shoulder; corners stepped round
+    msgCv.width = gw;
+    msgCv.height = gh;
+    const c = msgCv.getContext("2d")!,
+      sx = Math.round(gw * 0.36);
+    const topOf = (x: number) => (x < sx ? 2 : 0);
+    const cut = (dx: number, dy: number) => dx + dy < 2; // trims a 3-pixel corner
+    const inside = (x: number, y: number) => {
+      if (x < 0 || x >= gw || y < topOf(x) || y >= gh) return false;
+      if (x < 2 && y - topOf(x) < 2 && cut(x, y - topOf(x))) return false; // top left
+      if (x >= sx && x < sx + 2 && y < 2 && cut(x - sx, y)) return false; // top of the shoulder step
+      if (x >= gw - 2 && y < 2 && cut(gw - 1 - x, y)) return false; // top right
+      if (x < 2 && y >= gh - 2 && cut(x, gh - 1 - y)) return false; // bottom left
+      if (x >= gw - 2 && y >= gh - 2 && cut(gw - 1 - x, gh - 1 - y)) return false; // bottom right
+      return true;
+    };
+    c.clearRect(0, 0, gw, gh);
     for (let y = 0; y < gh; y++)
       for (let x = 0; x < gw; x++) {
-        let c: string | null = null;
-        if (inL(x, y)) c = inL(x, y + 1) ? "#ffffff" : "#ffd2c4";
-        else if (inB(x, y)) c = n4(inL, x, y) ? "#b23a2e" : !inB(x, y + 1) || !inB(x, y + 2) ? "#f0b8ab" : !inB(x, y - 1) ? "#ffffff" : "#fff0ea";
-        else if (n4(inB, x, y)) c = CLOUD_EDGE;
-        if (c) strips[Math.floor(x / CL.strip)].push([x % CL.strip, y, c]);
+        if (!inside(x, y)) continue;
+        c.fillStyle = !inside(x, y + 1) ? "#9b91c4" : !inside(x, y + 2) ? "#bdb4e0" : !inside(x, y - 1) ? "#fbf9ff" : "#e6e0f8";
+        c.fillRect(x, y, 1, 1);
       }
-    sky.letters = strips.map((px, i) => {
-      const c2 = document.createElement("canvas");
-      c2.width = CL.strip;
-      c2.height = gh;
-      const g2 = c2.getContext("2d")!;
-      for (const [x, y, c] of px) {
-        g2.fillStyle = c;
-        g2.fillRect(x, y, 1, 1);
-      }
-      return { x: bx0 + i * CL.strip, y: by0, w: CL.strip, cv: c2, px, delay: 0, off: 0, vx: 0, n: 0, rel: [], order: [], ptr: 0, dead: new Uint8Array(0) };
-    });
-    sky.dx0 = W - ox + 2 - bx0; // the cloud starts just past the right edge
   }
+  const chipsOff = (on: boolean) => chipEls().forEach((el) => el.classList.toggle("lp-chip-off", on));
   function skyIn() {
-    layoutSky();
-    sky.state = "in";
-    sky.t = 0;
-    sky.dx = sky.dx0;
-    sky.dur = reduce ? 0.01 : Math.min(9, Math.max(5, sky.dx0 / CL.speed));
+    layoutMsg();
+    msgEl.classList.remove("lp-msg-gone");
+    void msgEl.offsetWidth; // restart the drift-in
+    msgEl.classList.add("lp-msg-in");
+    msgOn = true;
+    chipsOff(msgChipsOff);
   }
-  // A gust from the left: each strip drifts right, speeding up, while the wind
-  // frays it; torn-off bits become soft puffs that rise a little and fade.
   function skyAway() {
-    if (sky.state !== "in" && sky.state !== "rest") return;
-    sky.state = "gone";
-    sky.g = 0;
-    const xs = sky.letters.map((L) => L.x),
-      x0 = Math.min(...xs),
-      span = Math.max(1, Math.max(...xs) - x0);
-    for (const L of sky.letters) {
-      L.delay = reduce ? 0 : ((L.x - x0) / span) * 0.9;
-      L.off = 0;
-      L.vx = 0;
-      L.n = 0;
-      L.rel = L.px.map(([px, , c]) =>
-        reduce ? Math.random() * 0.35 : 0.15 + (px / L.w) * 0.6 + Math.random() * 0.6 + (c === CLOUD_EDGE ? -0.08 : 0),
-      );
-      L.order = L.rel.map((_, i) => i).sort((a, b) => L.rel[a] - L.rel[b]);
-      L.ptr = 0;
-      L.dead = new Uint8Array(L.px.length);
+    if (!msgOn) return;
+    msgOn = false;
+    msgEl.classList.remove("lp-msg-in");
+    msgEl.classList.add("lp-msg-gone");
+    chipsOff(false);
+  }
+  // the pixel font may arrive after the first layout: measure again with it
+  const onFonts = () => {
+    if (!msgOn) return;
+    layoutMsg();
+    chipsOff(msgChipsOff);
+  };
+  document.fonts?.addEventListener("loadingdone", onFonts);
+
+  /* ---------- the astronaut's speech bubble in the intro ---------- */
+  // Letters appear one by one; it stays above his helmet and jumps with him. Styled by .lp-say.
+  const sayEl = document.createElement("div");
+  sayEl.className = "lp-say";
+  sayEl.setAttribute("role", "status");
+  const sayChars: HTMLElement[] = [];
+  for (const [t, red] of [
+    ["WELCOME TO ", false],
+    ["JVA", true],
+    ["\n", false],
+    ["PRODUCT EXPO!", false],
+  ] as const) {
+    if (t === "\n") {
+      sayEl.append(document.createElement("br"));
+      continue;
+    }
+    const into = red ? sayEl.appendChild(document.createElement("b")) : sayEl;
+    for (const ch of t) {
+      const i = document.createElement("i");
+      i.textContent = ch;
+      into.append(i);
+      sayChars.push(i);
     }
   }
-  function updateSky(dt: number) {
-    if (sky.state === "in") {
-      sky.t += dt;
-      const k = Math.min(1, sky.t / sky.dur);
-      sky.dx = Math.round(sky.dx0 * (1 - Math.sin((k * Math.PI) / 2)));
-      if (k >= 1) sky.state = "rest";
-    } else if (sky.state === "gone") {
-      sky.g += dt;
-      let left = 0;
-      for (const L of sky.letters) {
-        const t = sky.g - L.delay;
-        if (t < 0) {
-          left++;
-          continue;
-        }
-        if (!reduce) {
-          L.vx = Math.min(45, L.vx + 30 * dt);
-          L.off += L.vx * dt;
-        }
-        while (L.ptr < L.order.length && L.rel[L.order[L.ptr]] <= t) {
-          const i = L.order[L.ptr++],
-            [px, py, c] = L.px[i];
-          L.dead[i] = 1;
-          if (!reduce && c !== CLOUD_EDGE && ++L.n % 5 === 0)
-            wisps.push({
-              x: L.x + sky.dx + L.off + px,
-              y: L.y + py,
-              vx: L.vx + 8 + Math.random() * 22,
-              vy: -2 - Math.random() * 5,
-              life: 1.1 + Math.random() * 0.9,
-              t: 0,
-              ph: Math.random() * 6.3,
-            });
-        }
-        if (L.ptr < L.order.length) left++;
-      }
-      for (const w of wisps) {
-        w.t += dt;
-        w.vx += 12 * dt;
-        w.x += w.vx * dt;
-        w.y += (w.vy + Math.sin(w.t * 3 + w.ph) * 3) * dt;
-      }
-      wisps = wisps.filter((w) => w.t < w.life);
-      if (!left && !wisps.length) sky.state = "off";
-    }
+  host.append(sayEl);
+  let view = { x: 0, y: 0 }; // top-left of the visible part of the scene, set by each frame
+  function placeSay() {
+    if (!sayEl.classList.contains("lp-say-on")) return;
+    const k = (cam.z * scale) / dpr;
+    const hx = (ox + P.x + 0.5 - view.x) * k,
+      hy = (oy + P.y - P.hop - 11 - view.y) * k;
+    const bw = sayEl.offsetWidth,
+      bh = sayEl.offsetHeight;
+    const x = Math.max(12, Math.min(innerWidth - bw - 12, hx - bw / 2)),
+      y = hy - bh - 22;
+    sayEl.style.transform = `translate(${x}px,${y}px)`;
+    sayEl.style.setProperty("--tx", Math.max(16, Math.min(bw - 16, hx - x)) + "px");
   }
-  function drawSky() {
-    if (sky.state === "off") return;
-    for (const L of sky.letters) {
-      const x = L.x + sky.dx + (sky.state === "gone" ? Math.round(L.off) : 0);
-      if (x > W - ox || x + L.w < -ox) continue;
-      if (sky.state !== "gone" || !L.ptr) {
-        o.drawImage(L.cv, ox + x, oy + L.y);
-        continue;
-      }
-      L.px.forEach(([px, py, c], i) => {
-        if (!L.dead[i]) R(x + px, L.y + py, 1, 1, c);
-      });
+  async function say() {
+    sayChars.forEach((c) => c.classList.remove("lp-say-ch"));
+    sayEl.classList.add("lp-say-on");
+    placeSay();
+    await tween(0.2, () => {});
+    await tween(1.1, (k) => {
+      const n = Math.ceil(k * sayChars.length);
+      sayChars.forEach((c, i) => c.classList.toggle("lp-say-ch", i < n));
+    });
+  }
+
+  /* ---------- one big jump for joy, game-style ---------- */
+  // Crouch, spring up fast, hang at the top with a sparkle, drop faster, land on bent knees.
+  type Spark = { x: number; y: number; vx: number; vy: number; t: number; life: number; c: string };
+  let sparks: Spark[] = [];
+  const dust = () => {
+    if (reduce) return;
+    for (const d of [-1, 1]) puffs.push({ x: P.x + d * 3, y: GROUND - 1, vx: d * 12, vy: -2, r: 1, life: 0.45, t: 0 });
+  };
+  function drawSparks(dt: number) {
+    for (const p of sparks) {
+      p.t += dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.9;
+      p.vy *= 0.9;
     }
-    for (const w of wisps) {
-      const k = w.t / w.life;
-      o.globalAlpha = Math.max(0, (1 - k) * (1 - k)) * 0.75;
-      disc(Math.round(w.x), Math.round(w.y), Math.round(0.6 + k * 2.6), k < 0.35 ? "#f3f1ff" : "#d9d3f4");
+    sparks = sparks.filter((p) => p.t < p.life);
+    for (const p of sparks) {
+      const x = Math.round(p.x),
+        y = Math.round(p.y),
+        a = 1 - p.t / p.life;
+      o.globalAlpha = a;
+      R(x, y, 1, 1, p.c);
+      if (a > 0.45) {
+        R(x - 1, y, 1, 1, p.c);
+        R(x + 1, y, 1, 1, p.c);
+        R(x, y - 1, 1, 1, p.c);
+        R(x, y + 1, 1, 1, p.c);
+      }
     }
     o.globalAlpha = 1;
+  }
+  async function jump() {
+    const HJ = reduce ? 0 : 8; // about three quarters of his height
+    P.pose = "crouch";
+    await tween(0.13, () => {});
+    P.pose = "jump";
+    dust();
+    await tween(0.3, (k) => {
+      P.hop = HJ * (1 - (1 - k) * (1 - k)); // fast take-off, slowing near the top
+    });
+    if (!reduce)
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        sparks.push({
+          x: P.x + 0.5 + Math.cos(a) * 8,
+          y: P.y - P.hop - 6 + Math.sin(a) * 8,
+          vx: Math.cos(a) * 22,
+          vy: Math.sin(a) * 22,
+          t: 0,
+          life: 0.5,
+          c: i % 2 ? "#fff" : "#ffd84a",
+        });
+      }
+    await tween(0.08, () => {}); // hang time
+    await tween(0.24, (k) => {
+      P.hop = HJ * (1 - k * k); // falls faster than it rose
+    });
+    P.hop = 0;
+    P.pose = "crouch";
+    dust();
+    await tween(0.12, () => {});
+    P.pose = null;
   }
 
   /* ---------- section signs beside the rocket (real buttons) ---------- */
@@ -924,8 +1017,9 @@ export function createScene(opts: SceneOptions): Scene {
     TARGETS.forEach((t, i) => {
       const el = tagEls[i];
       if (t.ground) {
-        el.style.left = (ox + HOLO.cx) * k + "px";
-        el.style.top = (oy + HOLO.y + 11) * k + "px";
+        const { focus } = groundSpot(t);
+        el.style.left = (ox + focus.x) * k + "px";
+        el.style.top = (oy + focus.y + 2) * k + "px";
       } else {
         el.style.left = left + "px";
         el.style.top = (oy + t.floor - 6) * k + "px";
@@ -966,11 +1060,9 @@ export function createScene(opts: SceneOptions): Scene {
     oy = Math.max(0, Math.min(Math.floor((H - SH) * 0.75), H - 310 - Math.ceil((62 * dpr) / scale)));
     buildBg();
     placeTags();
-    if (sky.state === "in" || sky.state === "rest") {
-      const t = sky.t;
-      layoutSky();
-      sky.t = t;
-      sky.dx = sky.state === "rest" ? 0 : sky.dx0;
+    if (msgOn) {
+      layoutMsg();
+      chipsOff(msgChipsOff);
     }
   }
 
@@ -982,7 +1074,7 @@ export function createScene(opts: SceneOptions): Scene {
     const id = ++goId;
     fast = false;
     tagEls.forEach((el, i) => el.classList.toggle("lp-tag-on", TARGETS[i] === t));
-    const dest = t.ground ? { x: 43, y: GROUND } : { x: DOOR_X + 4, y: t.floor };
+    const dest = t.ground ? { x: groundSpot(t).stand, y: GROUND } : { x: DOOR_X + 4, y: t.floor };
     await walkTo(pathFrom(dest));
     if (id !== goId) return;
     locked = true;
@@ -1018,7 +1110,7 @@ export function createScene(opts: SceneOptions): Scene {
     fadeP = 1;
     if (t.ground) {
       P.vis = true;
-      P.x = 43;
+      P.x = groundSpot(t).stand;
       P.y = GROUND;
       P.dir = 1;
     }
@@ -1058,8 +1150,9 @@ export function createScene(opts: SceneOptions): Scene {
       e = ease(p),
       h = camHome();
     const z = Math.pow(introZ, 1 - e); // geometric zoom, so the shrink feels even
+    // while he is big, aim at his helmet so he stands in the lower half and his speech bubble fits above
     const px = P.x,
-      py = P.y - 6;
+      py = P.y - 6 - 5 * (1 - e);
     cam = { x: px - ((px - h.x) * e) / z, y: py - ((py - h.y) * e) / z, z };
   }
   async function intro() {
@@ -1072,14 +1165,22 @@ export function createScene(opts: SceneOptions): Scene {
     P.path = [];
     P.dir = -1;
     P.mode = "stand";
+    P.hop = 0;
+    P.pose = null;
     introZ = reduce ? 1 : Math.max(1, Math.min(16, (H * 0.36) / 11)); // he is 11 px tall
     introCam = true;
     introFrame();
+    const id = ++goId;
     await tween(0.7, (k) => {
       fadeP = 1 - k;
     });
-    await tween(0.9, () => {}); // a beat to take him in
-    const id = ++goId;
+    if (id !== goId) return;
+    await say(); // "Welcome to JVA Product Expo!"
+    await tween(0.45, () => {});
+    await jump(); // jumps for joy
+    await tween(0.35, () => {});
+    if (id !== goId) return;
+    sayEl.classList.remove("lp-say-on");
     await walkTo([{ x: IDLE, y: GROUND }], 0.42);
     if (id !== goId) return;
     introCam = false;
@@ -1111,6 +1212,7 @@ export function createScene(opts: SceneOptions): Scene {
       }
     }
     if (sx >= HOLO.x - 1 && sx <= HOLO.x + HOLO.w && sy >= HOLO.y - 1 && sy <= GROUND) return SIGN;
+    if (sx >= BOARD.x - 2 && sx <= BOARD.x + BOARD.w + 1 && sy >= BOARD.y - 1 && sy <= HAND_TIP.y + HAND.length) return BOARD_SIGN;
     return null;
   }
   const onMove = (e: PointerEvent) => {
@@ -1134,6 +1236,64 @@ export function createScene(opts: SceneOptions): Scene {
   /* ---------- loop ---------- */
   let last = performance.now(),
     raf = 0;
+  /* ---------- lift-off (Exit Day reveal) ---------- */
+  // lift = scene pixels the rocket has risen, burn = engine flame 0..1, shake = rumble 0..1.
+  let lift = 0,
+    shake = 0,
+    burn = 0,
+    flying = false;
+  const LIFT_TOP = 460; // far enough to leave every screen
+  async function waitHome() {
+    while (!destroyed && (locked || !atHome)) await tween(0.25, () => {});
+  }
+  async function launch() {
+    if (flying) return;
+    flying = true;
+    await waitHome();
+    if (destroyed) return;
+    locked = true;
+    fast = false;
+    showTags(false);
+    hovered = null;
+    if (reduce) {
+      lift = LIFT_TOP;
+      return;
+    }
+    await tween(0.9, (k) => {
+      burn = k;
+      shake = k;
+    });
+    await tween(2.4, (k) => {
+      lift = LIFT_TOP * k * k * k;
+      shake = 1 - k;
+    });
+  }
+  async function land() {
+    if (!flying || destroyed) return;
+    if (reduce) lift = 0;
+    else {
+      burn = 0.6;
+      await tween(1.6, (k) => {
+        lift = LIFT_TOP * Math.pow(1 - k, 3); // fast from above, gentle at the end
+        burn = 0.3 + 0.5 * (1 - k);
+      });
+      await tween(0.4, (k) => {
+        burn = 0.3 * (1 - k);
+      });
+    }
+    burn = 0;
+    shake = 0;
+    flying = false;
+    locked = false;
+    showTags(true);
+  }
+  function drawFlame(x: number, y: number, w: number, len: number) {
+    for (let i = 0; i < len; i++) {
+      const f = i / len,
+        hw = Math.max(0, Math.round(w * (1 - f * f) + (Math.random() - 0.5) * 1.5));
+      R(x - hw, y + i, hw * 2, 1, f < 0.25 ? "#fff6c2" : f < 0.55 ? "#ffd84a" : f < 0.8 ? "#ff9f1c" : "#e91d1d");
+    }
+  }
   function frame(now: number) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
@@ -1149,7 +1309,6 @@ export function createScene(opts: SceneOptions): Scene {
       }
     }
     updatePilot(dt);
-    updateSky(dt);
     puffT -= dt;
     if (puffT <= 0 && !reduce) {
       puffT = 0.28;
@@ -1176,8 +1335,6 @@ export function createScene(opts: SceneOptions): Scene {
     puffs = puffs.filter((p) => p.t < p.life);
     if (introCam) introFrame();
     else if (atHome) cam = camHome();
-    const chipsOff = sky.hideChip && (sky.state === "in" || sky.state === "rest");
-    for (const el of chipEls()) el.classList.toggle("lp-chip-off", chipsOff);
     // compose world
     o.clearRect(0, 0, W, H); // transparent: the red sky shows through
     o.drawImage(bg, 0, 0);
@@ -1209,10 +1366,27 @@ export function createScene(opts: SceneOptions): Scene {
     drawPad();
     drawTower();
     drawHolo();
+    drawBoard();
+    for (const s of SECTIONS) {
+      const want = lit.has(s.id) ? 1 : 0,
+        cur = litK[s.id] ?? 0;
+      litK[s.id] = reduce ? want : cur + Math.sign(want - cur) * Math.min(Math.abs(want - cur), dt * 3);
+    }
+    o.save();
+    o.translate(Math.round(shake * (Math.random() - 0.5) * 2), -Math.round(lift));
+    if (burn > 0) {
+      const len = Math.round(6 + burn * 14 + Math.min(30, lift * 0.25));
+      for (const x of [79, 141]) drawFlame(x, 288, 3, len);
+      for (const x of [102, 110, 118]) drawFlame(x, 288, 2, len + 4);
+    }
     drawRocket();
-    for (const s of SECTIONS) drawArm(s);
-    drawSky();
+    o.restore();
+    if (burn > 0 && !reduce && lift < 200 && Math.random() < 0.7 + burn)
+      puffs.push({ x: 70 + Math.random() * 80, y: 286, vx: (Math.random() - 0.5) * 60, vy: -3 - Math.random() * 6, r: 3, life: 2.2, t: 0 });
+    // the access arms swing away while the rocket is off the pad
+    if (!flying) for (const s of SECTIONS) drawArm(s);
     drawPuffs();
+    drawSparks(dt);
     drawPilot();
     drawTowerLogo();
     // blit with camera
@@ -1222,6 +1396,8 @@ export function createScene(opts: SceneOptions): Scene {
       sy = oy + cam.y - vh / 2;
     sx = Math.max(0, Math.min(W - vw, sx));
     sy = Math.max(0, Math.min(H - vh, sy));
+    view = { x: sx, y: sy };
+    placeSay();
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, cv.width, cv.height);
     ctx.drawImage(off, sx, sy, vw, vh, 0, 0, W * scale, H * scale);
@@ -1244,6 +1420,11 @@ export function createScene(opts: SceneOptions): Scene {
   raf = requestAnimationFrame(frame);
 
   return {
+    setLit(ids) {
+      lit = ids;
+    },
+    launch,
+    land,
     setLive(ids) {
       live = ids;
       labelTags();
@@ -1255,6 +1436,10 @@ export function createScene(opts: SceneOptions): Scene {
       cv.removeEventListener("click", onClick);
       removeEventListener("resize", resize);
       tagsEl.replaceChildren();
+      document.fonts?.removeEventListener("loadingdone", onFonts);
+      msgEl.remove();
+      sayEl.remove();
+      chipsOff(false);
       tweens.length = 0;
     },
   };

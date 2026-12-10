@@ -5,14 +5,18 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { getMe } from "@/actions/attendee";
+import { getInvestingResults } from "@/actions/invest";
 import { startRedSky } from "@/components/launchpad/redSky";
 import { createScene, type Scene, type SceneStart, type TargetId } from "@/components/launchpad/scene";
 import { useAttendeeQuery } from "@/lib/identity";
-import { investedKey, useStoredValue } from "@/lib/storage";
+import { formatYen } from "@/lib/constants";
+import { investedKey, readStored, useStoredValue, writeStored } from "@/lib/storage";
 import { useEventState } from "@/lib/useEventState";
 
-const PATHS = ["/results", "/invest", "/pitch", "/guess", "/dashboard", "/timeline"];
+const PATHS = ["/results", "/invest", "/pitch", "/guess", "/dashboard", "/timeline", "/internships"];
 const INTRO_SEEN_KEY = "jva:launchpad-intro";
+// The rocket lifts off once per event, the first time this phone sees the reveal.
+const launchedKey = (epoch: string) => `jva:launched:${epoch}`;
 
 // The section the astronaut walked into last. When the phone comes back here,
 // the astronaut steps out of that door instead of walking in from the edge.
@@ -72,6 +76,49 @@ export default function LaunchpadPage() {
     sceneRef.current?.setLive(live);
   }, [live]);
 
+  // Doors light up as the evening reaches each part (whole room, not per phone):
+  // badge from the start, then Screening, Pitch, Invest, and Exit at the reveal.
+  const revealed = !!state?.investing_revealed;
+  const screeningLit = !!state && (state.guessing_open || state.quiz_revealed || state.current_pitch !== null || state.recall_closed.length > 0 || state.investing_open || revealed);
+  const pitchLit = !!state && (state.current_pitch !== null || state.recall_closed.length > 0 || state.investing_open || revealed);
+  const investLit = !!state && (state.investing_open || revealed);
+  const lit = useMemo(() => {
+    const ids = new Set<TargetId>(["badge"]);
+    if (screeningLit) ids.add("quiz");
+    if (pitchLit) ids.add("pitch");
+    if (investLit) ids.add("invest");
+    if (revealed) ids.add("results");
+    return ids;
+  }, [screeningLit, pitchLit, investLit, revealed]);
+  const litRef = useRef(lit);
+  useEffect(() => {
+    litRef.current = lit;
+    sceneRef.current?.setLit(lit);
+  }, [lit]);
+
+  // Lift-off at the investing reveal, then the Audience Award on top of the sky.
+  const [award, setAward] = useState<{ name: string; total: number } | null>(null);
+  const epoch = state?.event_epoch;
+  useEffect(() => {
+    // `ready` = the astronaut is on the pad, so the scene exists and can fly.
+    if (!ready || !revealed || epoch === undefined || readStored(launchedKey(epoch))) return;
+    const scene = sceneRef.current;
+    if (!scene) return;
+    writeStored(launchedKey(epoch), "1");
+    // No cleanup cancel: launching hides the doors, which flips `ready` and
+    // re-runs this effect. A scene that was torn down meanwhile is skipped.
+    void Promise.all([scene.launch(), getInvestingResults().catch(() => null)]).then(([, r]) => {
+      if (sceneRef.current !== scene) return;
+      const top = r?.ok && r.data.revealed ? r.data.ranking[0] : null;
+      if (top) setAward({ name: top.name, total: top.total });
+      else void scene.land();
+    });
+  }, [ready, revealed, epoch]);
+  const closeAward = () => {
+    setAward(null);
+    void sceneRef.current?.land();
+  };
+
   // The scene runs only while this page is on screen. Cache Components keeps
   // the page around (hidden) after navigating away, which runs this cleanup,
   // and runs the effect again when the phone comes back.
@@ -99,6 +146,7 @@ export default function LaunchpadPage() {
       },
     });
     scene.setLive(liveRef.current);
+    scene.setLit(litRef.current);
     sceneRef.current = scene;
     return () => {
       scene.destroy();
@@ -112,17 +160,6 @@ export default function LaunchpadPage() {
 
   return (
     <div className="lp-scene">
-      {/* Pixel fonts for this screen only; React moves these into <head>.
-          The rest of the app uses Satoshi, so they don't belong in the layout. */}
-      <link rel="preconnect" href="https://fonts.googleapis.com" />
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-      {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Silkscreen:wght@400;700&display=swap"
-        precedence="default"
-      />
-
       <h1 className="sr-only">Launch pad</h1>
       {/* JVA red sky: a CSS gradient, with the animated WebGL swirl on top when available */}
       <div ref={skyRef} className="lp-sky" aria-hidden="true">
@@ -131,13 +168,15 @@ export default function LaunchpadPage() {
       <canvas
         ref={canvasRef}
         className="lp-canvas"
-        aria-label="Pixel launch pad with a rocket. Clouds spell: tap the sky to hurry him up. Tap a part of the rocket, or its label, to visit that section."
+        aria-label="Pixel launch pad with a rocket. A cloud says: tap the sky to make your astronaut hurry. Tap a part of the rocket, or its label, to visit that section. A gold Internship Board sign on the pad under the rocket opens the Internship Board."
       />
       <nav ref={tagsRef} aria-label="Rocket sections" className="lp-tags lp-tags-off" />
 
       <header ref={hudRef} className="lp-hud">
-        <div className="lp-chip lp-px">
-          <b>JVA</b> Expo
+        <div className="lp-chip lp-px lp-chip-logo">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/jva-logo-white.png" alt="JVA" width={24} height={20} />
+          Product Expo
         </div>
         {me && (
           <div className="lp-chip lp-px">
@@ -145,6 +184,24 @@ export default function LaunchpadPage() {
           </div>
         )}
       </header>
+
+      {award && (
+        <div className="lp-award" role="dialog" aria-modal="false" aria-labelledby="lp-award-title">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/jva-logo-white.png" alt="JVA" width={39} height={32} />
+          <p id="lp-award-title">Audience Award</p>
+          <b>{award.name}</b>
+          <span>{formatYen(award.total)} invested</span>
+          <div className="lp-award-btns">
+            <button type="button" className="lp-btn lp-btn-ghost" onClick={closeAward}>
+              Back to the pad
+            </button>
+            <Link href="/results" className="lp-btn">
+              See results
+            </Link>
+          </div>
+        </div>
+      )}
 
       <div className={`lp-foot ${ready ? "" : "lp-foot-off"}`}>
         <div className="lp-hint lp-px">Tap a part of the rocket</div>

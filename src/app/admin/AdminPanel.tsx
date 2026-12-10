@@ -25,6 +25,8 @@ import { groupColor } from "@/lib/grouping";
 import type { ActionResult } from "@/lib/types";
 import { useVisiblePolling } from "@/lib/useEventState";
 
+import { HostRemote } from "./HostRemote";
+
 const PHASES: { flag: PhaseFlag; on: string; off: string; oneWay?: boolean }[] = [
   { flag: "registration_open", on: "Open registration", off: "Close registration" },
   { flag: "guessing_open", on: "Open guessing", off: "Close guessing" },
@@ -80,6 +82,8 @@ export function AdminPanel() {
   return (
     <Page title="Admin" eyebrow="Product Expo · control room">
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
+
+      <HostRemote state={state} busy={busy} run={run} />
 
       <Card>
         <p className="text-sm tabular-nums text-white/75">
