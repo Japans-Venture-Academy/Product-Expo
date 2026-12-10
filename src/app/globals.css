@@ -1478,7 +1478,7 @@
    ========================================================================== */
 .ck-room {
   position: fixed;
-  inset: 0 0 calc(63px + env(safe-area-inset-bottom)) 0;
+  inset: 0;
   z-index: 10;
   overflow: hidden;
   background: #050507;
@@ -1605,6 +1605,48 @@
   }
 }
 
+/* the way out: "Exit" over a pixel arrow pointing down, bobbing (no tab bar here) */
+.ck-exit {
+  position: absolute;
+  left: 50%;
+  bottom: env(safe-area-inset-bottom);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  /* no box: the padding only makes the tap area bigger */
+  padding: 8px 18px 6px;
+  transform: translateX(-50%);
+  color: #bff4ff;
+  font: 700 13px/1 "Silkscreen", monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  /* a dark edge first, so it reads over the chair, then the cyan glow */
+  text-shadow:
+    0 0 2px #000,
+    0 0 6px rgba(120, 230, 255, 0.55);
+  -webkit-tap-highlight-color: transparent;
+  animation: ck-bob 1.2s steps(2, jump-none) infinite alternate;
+}
+.ck-exit:active {
+  color: #ffffff;
+}
+.ck-exit-arrow {
+  width: 21px;
+  height: 12px;
+  fill: currentColor;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 4px rgba(120, 230, 255, 0.6));
+}
+@keyframes ck-bob {
+  from {
+    transform: translate(-50%, -3px);
+  }
+  to {
+    transform: translate(-50%, 3px);
+  }
+}
+
 /* the badge page's own parts, restyled for the screen: square pixel edges */
 .ck-eyebrow {
   font-family: "Silkscreen", monospace;
@@ -1656,6 +1698,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ck-exit {
+    animation: none;
+  }
   .ck-glass::after,
   .ck-boot,
   .ck-cursor {

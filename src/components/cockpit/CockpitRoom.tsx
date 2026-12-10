@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, type ReactNode } from "react";
 
 import { startCockpit } from "@/components/cockpit/room";
@@ -43,6 +44,13 @@ export function CockpitRoom({ children }: { children: ReactNode }) {
         <div ref={flickerRef} className="ck-flicker" aria-hidden="true" />
         <div className="ck-boot" aria-hidden="true" />
       </div>
+      {/* The way out: back to the launch pad, where the astronaut steps out of this door. */}
+      <Link href="/launchpad" className="ck-exit">
+        <span className="ck-exit-label">Exit</span>
+        <svg className="ck-exit-arrow" viewBox="0 0 7 4" aria-hidden="true" shapeRendering="crispEdges">
+          <path d="M0 0h7v1H0zM1 1h5v1H1zM2 2h3v1H2zM3 3h1v1H3z" />
+        </svg>
+      </Link>
     </div>
   );
 }
