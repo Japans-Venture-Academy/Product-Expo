@@ -466,7 +466,8 @@ export function createScene(opts: SceneOptions): Scene {
   function drawDoor(s: Target) {
     const y0 = s.floor - 11,
       k = doorK[s.id] ?? 0,
-      lk = litK[s.id] ?? 0,
+      // every door looks the same (plain white); live phases show on the signs instead
+      lk = 0,
       lc = SIGN_COL[s.id],
       on = lk > 0.5;
     if (lk > 0) {
