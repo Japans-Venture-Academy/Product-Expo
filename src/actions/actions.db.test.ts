@@ -15,11 +15,12 @@ import {
   setShowInMatches,
 } from "@/actions/attendee";
 import { getMyGuesses, getQuizResults, submitGuess } from "@/actions/guess";
-import { getInvestingResults, getMyInvestments, getMyWrap, setInvestReason, submitInvestments } from "@/actions/invest";
+import { getBriefs, getInvestingResults, getMyInvestments, getMyWrap, setInvestReason, submitInvestments } from "@/actions/invest";
 import { askQuestion } from "@/actions/qa";
 import { getMyRecallResults, submitRecallAnswer } from "@/actions/recall";
-import { ANSWERS, RECALL_ANSWERS } from "@/content/answers.server";
-import { STARTUPS } from "@/content/startups";
+import { ANSWERS, RECALL_ANSWERS, SCREENING_ANSWERS } from "@/content/answers.server";
+import { BRIEFS } from "@/content/briefs.server";
+import { SCREENING_IDS, STARTUPS } from "@/content/startups";
 import { BUDGET } from "@/lib/constants";
 import { admin, insertAttendee, resetDb, setState } from "@/test/db";
 
@@ -156,17 +157,27 @@ describe("guessing", () => {
     expect(await submitGuess(token, "commumate", 0)).toMatchObject({ ok: false, code: "GUESSING_CLOSED" });
   });
 
-  it("rejects unknown startups and option indexes", async () => {
+  it("rejects unknown questions and option indexes", async () => {
     const token = await register();
     await setState({ guessing_open: true });
     expect(await submitGuess(token, "nope", 0)).toMatchObject({ code: "INVALID_INPUT" });
     expect(await submitGuess(token, "aeruba", 3)).toMatchObject({ code: "INVALID_INPUT" });
+    // A recall question is not a screening question.
+    expect(await submitGuess(token, "aeruba-q1", 0)).toMatchObject({ code: "INVALID_INPUT" });
+  });
+
+  it("takes the \"Guess the number\" questions too (2026-12-11)", async () => {
+    const token = await register();
+    await setState({ guessing_open: true });
+    expect(await submitGuess(token, "aeruba-n", 2)).toEqual({ ok: true, data: null });
+    expect(await submitGuess(token, "aeruba", 0)).toEqual({ ok: true, data: null });
+    expect(await getMyGuesses(token)).toEqual({ ok: true, data: { aeruba: 0, "aeruba-n": 2 } });
   });
 
   it("results before the reveal contain no correct answers; after, they score correctly", async () => {
     const token = await register();
     await setState({ guessing_open: true });
-    for (const s of STARTUPS) await submitGuess(token, s.id, ANSWERS[s.id]);
+    for (const id of SCREENING_IDS) await submitGuess(token, id, SCREENING_ANSWERS[id]);
     await submitGuess(token, "aeruba", (ANSWERS.aeruba + 1) % 3); // one wrong
 
     const before = await getQuizResults(token);
@@ -174,7 +185,8 @@ describe("guessing", () => {
 
     await setState({ guessing_open: false, quiz_revealed: true });
     const after = await getQuizResults(token);
-    expect(after.ok && after.data.revealed && after.data.myScore).toBe(STARTUPS.length - 1);
+    expect(after.ok && after.data.revealed && after.data.myScore).toBe(SCREENING_IDS.length - 1);
+    expect(after.ok && after.data.revealed && after.data.answers).toEqual(SCREENING_ANSWERS);
     expect(after.ok && after.data.revealed && after.data.myRank).toBe(1);
   });
 });
@@ -313,6 +325,23 @@ async function answerRound(token: string, startupId: "aeruba" | "commumate" | "f
   }
 }
 
+describe("investment briefs (2026-12-11)", () => {
+  it("are sent only once guessing is closed and investing is open or revealed", async () => {
+    const token = await register();
+    const off = { ok: true, data: { available: false } };
+    expect(await getBriefs(token)).toEqual(off); // before investing
+    await setState({ guessing_open: true, investing_open: true });
+    expect(await getBriefs(token)).toEqual(off); // screening could still be answered
+    await setState({ guessing_open: false, investing_open: true });
+    expect(await getBriefs(token)).toEqual({ ok: true, data: { available: true, briefs: BRIEFS } });
+    await setState({ investing_open: false });
+    expect(await getBriefs(token)).toEqual(off); // closed, not revealed yet
+    await setState({ investing_revealed: true });
+    expect((await getBriefs(token)).ok && (await getBriefs(token))).toMatchObject({ data: { available: true } });
+    expect(await getBriefs(randomUUID())).toMatchObject({ ok: false, code: "UNKNOWN_ATTENDEE" });
+  });
+});
+
 describe("recall rounds (F3)", () => {
   it("answers are accepted only while that startup's round is open, can change, and founders can't answer their own", async () => {
     const aiko = await register();
@@ -411,9 +440,9 @@ describe("recall rounds (F3)", () => {
     const ken = await register({ name: "Ken" });
     await loginAdmin();
     await setState({ guessing_open: true });
-    for (const s of STARTUPS) {
-      await submitGuess(aiko, s.id, ANSWERS[s.id]);
-      await submitGuess(ken, s.id, ANSWERS[s.id]);
+    for (const id of SCREENING_IDS) {
+      await submitGuess(aiko, id, SCREENING_ANSWERS[id]);
+      await submitGuess(ken, id, SCREENING_ANSWERS[id]);
     }
     await setState({ guessing_open: false });
     await adminActions.openRecallRound("aeruba");
@@ -425,15 +454,15 @@ describe("recall rounds (F3)", () => {
     await setState({ quiz_revealed: true });
     const r = await getQuizResults(aiko);
     expect(r.ok && r.data.revealed && r.data).toMatchObject({
-      myScore: STARTUPS.length + 3,
-      myScreeningScore: STARTUPS.length,
+      myScore: SCREENING_IDS.length + 3,
+      myScreeningScore: SCREENING_IDS.length,
       myRecallScore: 3,
-      maxScore: 16,
+      maxScore: 20,
       myRank: 1,
     });
     expect(r.ok && r.data.revealed && r.data.leaderboard.map((row) => [row.name, row.score])).toEqual([
-      ["Aiko", STARTUPS.length + 3],
-      ["Ken", STARTUPS.length],
+      ["Aiko", SCREENING_IDS.length + 3],
+      ["Ken", SCREENING_IDS.length],
     ]);
   });
 });
@@ -602,6 +631,7 @@ describe("groups (R7) and token privacy (R5)", () => {
       await getMyGroup(tokens[0]),
       await getMatches(tokens[0]),
       await getQuizResults(tokens[0]),
+      await getBriefs(tokens[0]),
       await adminActions.getAdminOverview(),
     ]);
     for (const t of tokens) expect(payloads).not.toContain(t);

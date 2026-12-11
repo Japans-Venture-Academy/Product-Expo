@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { RecallQuestionId, StartupId } from "./startups";
+import type { NumberQuestionId, RecallQuestionId, StartupId } from "./startups";
 
 // `import "server-only"` makes the build fail if a client component imports this,
 // so answers never reach the browser before their reveal.
@@ -16,6 +16,18 @@ export const ANSWERS: Record<StartupId, number> = {
   weare: 1,
 };
 
+// Deal Screening "Guess the number": index (0–2) of the right option of each
+// startup's number question. Sent with ANSWERS, after `quiz_revealed`.
+export const NUMBER_ANSWERS: Record<NumberQuestionId, 0 | 1 | 2> = {
+  "aeruba-n": 1,
+  "commumate-n": 2,
+  "folio-n": 1,
+  "weare-n": 2,
+};
+
+// The whole Deal Screening key: description picks and number questions.
+export const SCREENING_ANSWERS: Readonly<Record<string, number>> = { ...ANSWERS, ...NUMBER_ANSWERS };
+
 // Recall rounds: index (0–2) of the correct option for each recall question.
 // Sent to phones only once that startup's round is closed.
 // `Record<RecallQuestionId, …>` makes tsc fail if a question has no answer.
@@ -27,9 +39,9 @@ export const RECALL_ANSWERS: Record<RecallQuestionId, 0 | 1 | 2> = {
   "commumate-q2": 1,
   "commumate-q3": 0,
   "folio-q1": 2,
-  "folio-q2": 1,
+  "folio-q2": 0,
   "folio-q3": 0,
   "weare-q1": 0,
-  "weare-q2": 0,
+  "weare-q2": 1,
   "weare-q3": 1,
 };

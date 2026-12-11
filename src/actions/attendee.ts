@@ -94,7 +94,7 @@ export async function getMe(token: string): Promise<ActionResult<Me>> {
 // answers (a screening pick being right is not sent before the reveal) and
 // recall results only for rounds that are already closed.
 export type MyProgress = {
-  screened: number; // startups I've made a Deal Screening pick for
+  screened: number; // Deal Screening questions I've answered (2 per startup)
   recallRounds: number; // closed rounds
   recallBonus: number; // yen earned in closed rounds
   perfectRounds: number; // closed rounds with 3/3

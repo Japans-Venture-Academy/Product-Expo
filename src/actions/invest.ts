@@ -1,8 +1,10 @@
 "use server";
 
+import { BRIEFS } from "@/content/briefs.server";
 import type { InvestReason } from "@/content/reasons";
-import { STARTUPS } from "@/content/startups";
+import { SCREENING_IDS, STARTUPS } from "@/content/startups";
 import { findAttendee, getEventState, guarded, selectAll } from "@/lib/attendee.server";
+import { briefsAvailable, type Brief } from "@/lib/brief";
 import { BUDGET } from "@/lib/constants";
 import { isInvestReason } from "@/lib/reasons";
 import { personalBudget, type RoundResult } from "@/lib/recall";
@@ -47,6 +49,21 @@ export async function getMyInvestments(token: string): Promise<ActionResult<MyIn
       baseBudget: BUDGET,
       bonuses: results,
     });
+  });
+}
+
+export type Briefs = { available: false } | { available: true; briefs: Record<string, Brief> };
+
+// The investment briefs (approved 2026-12-11). They say what each startup does,
+// so before briefsAvailable() (guessing closed, investing open or revealed)
+// this returns nothing but `available: false`.
+export async function getBriefs(token: string): Promise<ActionResult<Briefs>> {
+  return guarded<Briefs>(async () => {
+    const me = await findAttendee(token);
+    if (!me) return fail("UNKNOWN_ATTENDEE");
+    const state = await getEventState();
+    if (!briefsAvailable(state)) return ok({ available: false });
+    return ok({ available: true, briefs: { ...BRIEFS } });
   });
 }
 
@@ -189,7 +206,7 @@ export async function getMyWrap(token: string): Promise<ActionResult<MyWrap>> {
 
     const allocations = new Map<string, Record<string, number>>();
     for (const i of investments) allocations.set(i.attendee_id, { ...allocations.get(i.attendee_id), [i.startup_id]: i.amount });
-    // finished screening = a pick for every startup; when = the last pick
+    // finished screening = an answer to every screening question; when = the last one
     const picks = new Map<string, { n: number; at: number }>();
     for (const g of guesses) {
       const p = picks.get(g.attendee_id) ?? { n: 0, at: 0 };
@@ -206,7 +223,7 @@ export async function getMyWrap(token: string): Promise<ActionResult<MyWrap>> {
       me: me.id,
       allocations,
       ranking,
-      screenedAt: new Map([...picks].filter(([, p]) => p.n >= STARTUPS.length).map(([id, p]) => [id, p.at])),
+      screenedAt: new Map([...picks].filter(([, p]) => p.n >= SCREENING_IDS.length).map(([id, p]) => [id, p.at])),
       joinedAt: new Map(people.map((p) => [p.id, Date.parse(p.created_at)])),
       asked,
     });

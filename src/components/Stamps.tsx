@@ -3,7 +3,7 @@
 import { useState, type CSSProperties } from "react";
 
 import { getMyProgress } from "@/actions/attendee";
-import { STARTUPS } from "@/content/startups";
+import { SCREENING_IDS } from "@/content/startups";
 import { formatYen } from "@/lib/constants";
 import { useAttendeeQuery } from "@/lib/identity";
 import { useEventState } from "@/lib/useEventState";
@@ -39,11 +39,11 @@ export function Stamps() {
   const [tapped, setTapped] = useState<Stamp | null>(null);
   if (!result?.ok) return null; // the dashboard still works without stamps
   const p = result.data;
-  const n = STARTUPS.length;
+  const n = SCREENING_IDS.length; // 2 questions per startup
 
   const stamps: Stamp[] = [
     { id: "joined", glyph: "rocket", color: "#ff1a1a", name: "Joined", got: true, note: "the Fund", how: "" },
-    { id: "screener", glyph: "lens", color: "#a46bff", name: "Screener", got: p.screened >= n, note: `${p.screened}/${n} picked`, how: "Pick all 4 in Deal Screening" },
+    { id: "screener", glyph: "lens", color: "#a46bff", name: "Screener", got: p.screened >= n, note: `${p.screened}/${n} answered`, how: `Answer all ${n} in Deal Screening` },
     {
       id: "diligence",
       glyph: "coin",

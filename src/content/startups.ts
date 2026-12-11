@@ -5,15 +5,29 @@ import type { Sector } from "./sectors";
 // read 2026-12-10). DRAFT until the teams confirm: color, tag, hook, facts and
 // the 2 decoys. The recall questions are drafts built only from the site; the
 // Lab rewrites them from the final decks (due Sat 12 Dec, EXPO_CHANGES.md §5).
+// On 2026-12-11 (EXPO_CHANGES.md §2 #10) the decks gave each startup a "Guess
+// the number" screening question, decoys from the startup's own field (so that
+// number's topic doesn't give the description away) and one recall question
+// that replaces "How many people are on the team?" (Aeruba: the team name).
 // Everything in this file is shipped to the browser, so it must never hold an
 // answer:
-// - the true Deal Screening option index lives in answers.server.ts (ANSWERS);
+// - the true Deal Screening option indexes live in answers.server.ts (ANSWERS,
+//   NUMBER_ANSWERS);
 // - the correct recall option lives in answers.server.ts (RECALL_ANSWERS).
 // `hook` and `facts` are shown only once investing opens, but they are in the
 // page bundle all night: don't restate the true Deal Screening description in them.
 
 export type RecallQuestion = {
   id: string; // unique across all startups, e.g. "aeruba-q1"
+  question: string;
+  options: readonly [string, string, string];
+};
+
+// Deal Screening "Guess the number" (2026-12-11): a number from the startup's
+// deck that you can only guess before the pitch; the team shows it on stage.
+export type NumberQuestion = {
+  id: string; // unique across all questions, e.g. "aeruba-n"
+  lens: string; // the investor's angle, e.g. "Market size"
   question: string;
   options: readonly [string, string, string];
 };
@@ -27,6 +41,7 @@ export type Startup = {
   hook: string; // one line, e.g. "Saved by a billionaire"
   facts: readonly [string, string, string];
   quizOptions: readonly [string, string, string]; // Deal Screening: 1 true + 2 decoys
+  number: NumberQuestion; // Deal Screening: guess the number
   recall: readonly [RecallQuestion, RecallQuestion, RecallQuestion]; // asked right after the pitch
 };
 
@@ -44,10 +59,16 @@ export const STARTUPS = [
       "Real-life meetings instead of endless chats",
     ],
     quizOptions: [
-      "An app that seats strangers together for group dinners at Tokyo restaurants",
+      "A dating app that matches you by music taste and plans your first date",
       "A dating app where you meet someone real nearby within 15 minutes, no swiping",
-      "A travel app that books last-minute weekend flights to beach islands",
+      "A speed-dating night organiser that books bars for singles' events",
     ],
+    number: {
+      id: "aeruba-n",
+      lens: "Trend",
+      question: "What share of couples who married recently in Japan met online?",
+      options: ["5%", "20%", "45%"],
+    },
     recall: [
       {
         id: "aeruba-q1",
@@ -65,8 +86,8 @@ export const STARTUPS = [
       },
       {
         id: "aeruba-q3",
-        question: "What is the name of the team behind Aeruba?",
-        options: ["Beauty Power", "Three Musketeers", "Kohkis"],
+        question: "Where does Aeruba plan to launch first?",
+        options: ["Tokyo, Osaka and Fukuoka together", "All 23 wards of Tokyo at once", "One neighbourhood: Shibuya"],
       },
     ],
   },
@@ -83,10 +104,16 @@ export const STARTUPS = [
       "Lets people meet and talk without leaving home",
     ],
     quizOptions: [
-      "A carpool app that pairs neighbours who commute the same route",
-      "A flatmate finder for international students moving to Tokyo",
+      "A ride service that drives elders to hospital appointments",
+      "A meal-delivery service for elders who live alone",
       "An online village hall where elders meet and talk with each other",
     ],
+    number: {
+      id: "commumate-n",
+      lens: "Problem size",
+      question: "Out of 100 older people in Japan, how many never join their town's community gathering?",
+      options: ["43", "73", "93"],
+    },
     recall: [
       {
         id: "commumate-q1",
@@ -95,8 +122,8 @@ export const STARTUPS = [
       },
       {
         id: "commumate-q2",
-        question: "How many people are on the CommuMate team?",
-        options: ["2", "3", "5"],
+        question: "What is CommuMate asking for tonight?",
+        options: ["¥5 million in seed funding", "One city to try it for four weeks", "10,000 people to download the app"],
       },
       {
         id: "commumate-q3",
@@ -118,10 +145,16 @@ export const STARTUPS = [
       "Connects students with companies",
     ],
     quizOptions: [
-      "Short-term projects with companies that give students hands-on experience",
-      "An app that invests your spare change into a starter stock portfolio",
-      "A website builder that turns art students' work into an online portfolio",
+      "Short company projects that give international students real work experience",
+      "A job board that translates Japanese job ads for international students",
+      "A mock-interview coach that prepares international students for Japanese job interviews",
     ],
+    number: {
+      id: "folio-n",
+      lens: "Market size",
+      question: "About how many international students live in Japan?",
+      options: ["40,000", "400,000", "4 million"],
+    },
     recall: [
       {
         id: "folio-q1",
@@ -134,8 +167,8 @@ export const STARTUPS = [
       },
       {
         id: "folio-q2",
-        question: "How many people are on the Folio team?",
-        options: ["3", "4", "5"],
+        question: "Folio has a free plan. What does its paid plan cost?",
+        options: ["¥799 a month", "¥1,980 a month", "¥4,980 a month"],
       },
       {
         id: "folio-q3",
@@ -161,6 +194,12 @@ export const STARTUPS = [
       "An AI app that finds your next look and shows it on you",
       "A rental service for designer outfits, one night at a time",
     ],
+    number: {
+      id: "weare-n",
+      lens: "Market shape",
+      question: "How much of the clothing bought in Japan is still bought in shops, not online?",
+      options: ["About a quarter", "About half", "Three quarters or more"],
+    },
     recall: [
       {
         id: "weare-q1",
@@ -169,8 +208,8 @@ export const STARTUPS = [
       },
       {
         id: "weare-q2",
-        question: "How many people are on the WEARÉ team?",
-        options: ["3", "5", "7"],
+        question: "How many paying subscribers does WEARÉ aim for by the end of its first year?",
+        options: ["25", "250", "25,000"],
       },
       {
         id: "weare-q3",
@@ -183,6 +222,12 @@ export const STARTUPS = [
 
 export type StartupId = (typeof STARTUPS)[number]["id"];
 export type RecallQuestionId = (typeof STARTUPS)[number]["recall"][number]["id"];
+export type NumberQuestionId = (typeof STARTUPS)[number]["number"]["id"];
+
+// Every Deal Screening question id, in page order: each startup's description
+// pick (its id is the startup id) and then its "Guess the number" question.
+// The guesses table keeps them in its startup_id column.
+export const SCREENING_IDS: readonly string[] = STARTUPS.flatMap((s) => [s.id, s.number.id]);
 
 // Every recall question with the startup it belongs to, for lookups by id.
 export const RECALL_QUESTIONS: readonly (RecallQuestion & { id: RecallQuestionId; startupId: StartupId })[] =
