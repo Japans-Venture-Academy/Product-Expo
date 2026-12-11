@@ -7,6 +7,8 @@
 // sky and red rocket trim, the welcome bubble and jump in the intro, and the
 // lavender cloud message).
 
+import { GENERAL_IN_KEY, GENERAL_TALKED_KEY } from "@/lib/storage";
+
 export type TargetId = "results" | "invest" | "pitch" | "quiz" | "badge" | "timeline" | "internships";
 
 type Target = {
@@ -144,10 +146,11 @@ const G_FLEX = [
 const GEN_X = 164; // where he stands, right of the rocket
 const GEN_H = G_STAND.length;
 const GEN_Z = 3; // camera zoom while it watches him walk in
-// Kept per phone: he has made his entrance (after the first trip into a section),
+// Kept per profile: he has made his entrance (after the first trip into a section),
 // and you've talked to him (then his "you forgot something" bubble stays away).
-const GEN_IN_KEY = "jva:general-in";
-const GEN_TALKED_KEY = "jva:general-talked";
+// Registering again forgets both (saveToken in identity.ts).
+const GEN_IN_KEY = GENERAL_IN_KEY;
+const GEN_TALKED_KEY = GENERAL_TALKED_KEY;
 function readFlag(key: string): boolean {
   try {
     return localStorage.getItem(key) === "1";

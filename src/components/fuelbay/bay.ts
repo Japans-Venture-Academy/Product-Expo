@@ -1094,7 +1094,7 @@ export function startFuelBay({ room, canvas, hud, bar, tanks: specs, reduceMotio
           (SIDE_RIM.has(id) && (mask[i - 1] === 0 || mask[i + 1] === 0));
         const mid = !rim && SIDE_RIM.has(id) && y > 1 && mask[i - 2 * W] === 0;
         let c = rim ? MAT[id][1] : mid ? MID[id] : MAT[id][0];
-        if (id === 3 && !rim && (xx * 3 + y * 5) % 7 === 0) c = "#3a2818"; // hair strands
+        if (id === 3 && !rim && (xx * 3 + y * 5) % 7 === 0) c = "#1d1e24"; // hair strands
         const col = rgb(c),
           q = i * 4,
           // rims catch the tanks' coloured light; the rest is in his own shadow

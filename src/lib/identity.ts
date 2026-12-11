@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
-import { useStoredValue, writeStored } from "./storage";
+import { GENERAL_IN_KEY, GENERAL_TALKED_KEY, useStoredValue, writeStored } from "./storage";
 import { fail, type ActionResult } from "./types";
 
 // Device identity (R5/D17): the phone stores only its secret device token.
@@ -16,8 +16,12 @@ const TOKEN_KEY = "jva:device_token";
 // "please register again" note.
 let staleRedirect = false;
 
+// After a successful registration: a new profile on this phone.
 export function saveToken(token: string): void {
   staleRedirect = false;
+  // a new profile meets the launch pad's General afresh
+  writeStored(GENERAL_IN_KEY, null);
+  writeStored(GENERAL_TALKED_KEY, null);
   writeStored(TOKEN_KEY, token);
 }
 

@@ -47,3 +47,10 @@ export function useStoredValue(key: string | null): string | null | undefined {
 // the bottom nav can stop pulsing the Invest tab for them. A reset starts a
 // new epoch, which brings the dot back.
 export const investedKey = (epoch: string) => `jva:invested:${epoch}`;
+
+// The launch pad's General (scene.ts): set once he has made his entrance on
+// this phone, and once they have talked. Tied to the profile: registering again
+// (a new device token) forgets both, so a fresh profile sees him march in again
+// after its first visit to a section.
+export const GENERAL_IN_KEY = "jva:general-in";
+export const GENERAL_TALKED_KEY = "jva:general-talked";

@@ -29,8 +29,8 @@ export function seeded(seed: number) {
 export const MAT: Record<number, readonly [string, string]> = {
   1: ["#394050", "#e9eef9"], // suit
   2: ["#333a4a", "#c9d1e2"], // sleeves
-  3: ["#24180f", "#a07e60"], // hair
-  4: ["#3a241d", "#d99f80"], // skin
+  3: ["#08080b", "#4a4d58"], // hair: black, with a cool sheen where the light hits
+  4: ["#3d2a1e", "#f1c9a2"], // skin: light warm East Asian tone
   5: ["#3d414b", "#c3c8d2"], // suit neck ring
   6: ["#0f1013", "#3a3e47"], // chair
   7: ["#4a0c0c", "#ff4a3a"], // JVA patch

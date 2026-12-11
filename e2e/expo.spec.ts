@@ -91,28 +91,37 @@ test("the whole event, end to end", async ({ browser }) => {
     await expect(aiko).toHaveURL(/\/guess$/, { timeout: 15_000 });
   });
 
-  await test.step("Aiko answers the quiz (all right except one)", async () => {
-    await expect(aiko.getByText(/Pick the true description/)).toBeVisible(LIVE);
+  await test.step("stamp office: Aiko files a slip in every crate (all right except one) and gets the Screener stamp", async () => {
+    await expect(aiko.getByTestId("screening-status")).toHaveText(/^Tap the true description/, LIVE);
+    await expect(aiko.getByTestId("filed-count")).toHaveText(`0 of ${STARTUPS.length} filed`);
+    await expect(aiko.getByRole("img", { name: "Screener stamp" })).toHaveCount(0);
+    // One startup at a time: tap its crate, then the slip.
     for (const startup of STARTUPS) {
       const pick = startup.id === "weare" ? (answers.weare + 1) % 3 : answers[startup.id];
+      await aiko.getByRole("button", { name: `${startup.name} crate` }).click();
       await aiko.getByRole("group", { name: startup.name }).getByRole("radio").nth(pick).check();
       await expect(aiko.getByText("Saving…")).toHaveCount(0);
+      await expect(aiko.getByTestId(`crate-status-${startup.id}`)).toHaveText("Filed");
     }
-    await expect(aiko.getByText(`(${STARTUPS.length}/${STARTUPS.length} answered)`)).toBeVisible();
+    await expect(aiko.getByTestId("filed-count")).toHaveText(`${STARTUPS.length} of ${STARTUPS.length} filed`);
+    // The astronaut flies up and slams it on (a few seconds), right or wrong.
+    await expect(aiko.getByRole("img", { name: "Screener stamp" })).toBeVisible();
+    await expect(aiko.getByText("Show this at the photobooth")).toBeVisible();
     await shot(aiko, "02-guess");
   });
 
   await test.step("admin closes guessing → Aiko's phone updates within 5s", async () => {
     const started = Date.now();
     await adminToggle(host, "Close guessing", "Open guessing");
-    await expect(aiko.getByText("Deal Screening is closed right now")).toBeVisible(LIVE);
+    await expect(aiko.getByTestId("screening-status")).toHaveText("Screening is closed. All 4 crates are filed.", LIVE);
     console.log(`  phone saw "guessing closed" ${Date.now() - started}ms after the admin click`);
     await expect(aiko.getByRole("radio").first()).toBeDisabled();
   });
 
-  await test.step("the Home tab goes back to the launch pad, and the astronaut steps out", async () => {
-    // Keyboard, not a click: in dev mode Next's "N" badge sits over the Home tab.
-    await aiko.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).press("Enter");
+  await test.step("no tab bar in the stamp office: its Exit goes back to the launch pad, and the astronaut steps out", async () => {
+    await expect(aiko.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+    // Keyboard, not a click: in dev mode Next's "N" badge sits over the Exit arrow.
+    await aiko.getByRole("link", { name: "Exit", exact: true }).press("Enter");
     await expect(aiko).toHaveURL(/\/launchpad$/);
     await expect(aiko.getByRole("navigation", { name: "Main" })).toHaveCount(0);
     // Guessing is closed now: no "live" mark on the Screening section any more.
@@ -244,6 +253,15 @@ test("the whole event, end to end", async ({ browser }) => {
 
   await test.step("reveal quiz and investing results", async () => {
     await adminToggle(host, "Reveal quiz", "Hide quiz results");
+    // The stamp office lights each crate: green for a right pick, grey "missed"
+    // for a wrong one. The Screener stamp stays: it was for filing all four.
+    await aiko.goto("/guess");
+    await expect(aiko.getByTestId("crate-status-weare")).toHaveText("Missed", LIVE);
+    for (const startup of STARTUPS.filter((s) => s.id !== "weare")) {
+      await expect(aiko.getByTestId(`crate-status-${startup.id}`)).toHaveText("Correct");
+    }
+    await expect(aiko.getByRole("img", { name: "Screener stamp" })).toBeVisible();
+    await shot(aiko, "06b-guess-revealed");
     await aiko.goto("/results");
     // Screening 3/4 + recall 3/3 = 6 of 16.
     await expect(aiko.getByTestId("quiz-score")).toHaveText(`${STARTUPS.length - 1 + 3}/16`, LIVE);

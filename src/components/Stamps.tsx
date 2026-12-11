@@ -19,13 +19,21 @@ const GLYPHS: Record<string, string[]> = {
 };
 const LOCK = ["..###..", ".#...#.", ".#...#.", "#######", "###.###", "###.###", "#######"];
 
-function Glyph({ rows }: { rows: string[] }) {
+export function Glyph({ rows, size = 28 }: { rows: readonly string[]; size?: number }) {
   return (
-    <svg viewBox="0 0 7 7" width="28" height="28" shapeRendering="crispEdges" fill="currentColor" aria-hidden="true">
+    <svg viewBox="0 0 7 7" width={size} height={size} shapeRendering="crispEdges" fill="currentColor" aria-hidden="true">
       {rows.flatMap((row, y) => [...row].map((c, x) => (c === "#" ? <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" /> : null)))}
     </svg>
   );
 }
+
+// The Screener stamp is for filing a pick for every startup in Deal
+// Screening, right or wrong (a correct answer never earns a stamp). The Deal
+// Screening room (/guess) slams the same stamp onto its card, so both pages
+// share this glyph, colour, name and rule.
+export const SCREENER = { glyph: GLYPHS.lens, color: "#a46bff", name: "Screener" } as const;
+/** `screened` = how many startups have a saved pick. */
+export const hasScreenerStamp = (screened: number) => screened >= STARTUPS.length;
 
 type Stamp = { id: string; glyph: string; color: string; name: string; got: boolean; note: string; how: string };
 
@@ -43,7 +51,15 @@ export function Stamps() {
 
   const stamps: Stamp[] = [
     { id: "joined", glyph: "rocket", color: "#ff1a1a", name: "Joined", got: true, note: "the Fund", how: "" },
-    { id: "screener", glyph: "lens", color: "#a46bff", name: "Screener", got: p.screened >= n, note: `${p.screened}/${n} picked`, how: "Pick all 4 in Deal Screening" },
+    {
+      id: "screener",
+      glyph: "lens",
+      color: SCREENER.color,
+      name: SCREENER.name,
+      got: hasScreenerStamp(p.screened),
+      note: `${p.screened}/${n} picked`,
+      how: "Pick all 4 in Deal Screening",
+    },
     {
       id: "diligence",
       glyph: "coin",

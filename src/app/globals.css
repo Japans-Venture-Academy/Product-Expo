@@ -3049,3 +3049,598 @@ a.px-pill:active {
 .fb-redbtn:focus-visible {
   outline: 2px dashed rgba(255, 255, 255, 0.6);
 }
+
+/* ==========================================================================
+   Deal Screening (/guess): the stamp office, a room inside the rocket
+   src/components/stampoffice/ (office.ts draws the room on two canvases:
+   `back` under the DOM, `front` over it for everything that moves;
+   StampOffice.tsx lays the card, screen, crate tap areas and plates over the
+   art where office.ts says, 3 CSS px per art pixel). The HUD panel, bottom
+   bar and Exit are the fuel bay's fb- classes, so the rooms match.
+   ========================================================================== */
+.so-room {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  /* clip, not just hide: the bar's backdrop is wider than the screen, and a
+     hidden overflow can still be scrolled sideways when a tick box gets focus */
+  overflow: clip;
+  background: #050507;
+  color: #f1f5f9;
+}
+.so-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  image-rendering: pixelated;
+}
+/* the astronaut, crates and belt: over the page, never in the way of a tap */
+.so-front {
+  z-index: 6;
+  pointer-events: none;
+}
+.so-hud {
+  z-index: 7;
+}
+.so-bar {
+  z-index: 8;
+}
+/* a recall round is open: the warning light washes the room red */
+.so-alarm {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--bx) var(--by), rgba(255, 45, 30, 0.42), rgba(255, 45, 30, 0.14) 38%, rgba(255, 45, 30, 0.05) 70%, transparent);
+  animation: so-alarm 0.5s steps(2, jump-none) infinite alternate;
+}
+@keyframes so-alarm {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* the stamp card on the wall: one slot for the Screener stamp */
+.so-card {
+  position: absolute;
+  z-index: 2;
+  border: 3px solid #0d0e11;
+  background: rgba(12, 13, 17, 0.95);
+  box-shadow: inset 0 0 0 3px #343840;
+}
+.so-slot {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  /* the card's own 3px border is outside the slot's coordinates */
+  margin: -3px 0 0 -3px;
+  outline: 2px dashed rgba(201, 166, 255, 0.4);
+  outline-offset: -4px;
+}
+.so-slot-stamped {
+  outline-color: transparent;
+}
+.so-imprint {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  transform: rotate(-8deg);
+}
+.so-imprint .px-stamp-disc {
+  width: 100%;
+  height: 100%;
+}
+.so-imprint-in {
+  animation: so-thunk 0.36s steps(4) both;
+}
+@keyframes so-thunk {
+  from {
+    transform: rotate(-8deg) scale(1.8);
+    opacity: 0;
+  }
+  45% {
+    transform: rotate(-8deg) scale(0.9);
+    opacity: 1;
+  }
+  to {
+    transform: rotate(-8deg) scale(1);
+  }
+}
+.so-card:has(.so-imprint-in) {
+  animation: so-shake 0.3s steps(3);
+}
+@keyframes so-shake {
+  33% {
+    translate: 0 3px;
+  }
+  66% {
+    translate: -3px 0;
+  }
+}
+.so-card-text {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding-right: 8px;
+  min-width: 0;
+}
+.so-card-eyebrow {
+  font: 10px/1 var(--font-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #c9a6ff;
+}
+.so-card-count {
+  font: 600 17px/1.05 var(--font-pixel);
+  color: #fff;
+}
+.so-card-show {
+  font: 400 12px/1.15 var(--font-pixel);
+  color: rgba(255, 255, 255, 0.5);
+}
+.so-slot-stamped ~ .so-card-text .so-card-show {
+  font-weight: 600;
+  font-size: 14px;
+  color: #ffd84a;
+  text-shadow: 0 0 8px rgba(255, 216, 74, 0.35);
+}
+
+/* the scanner's screen, in its steel frame (the frame is canvas) */
+.so-screen {
+  position: absolute;
+  z-index: 3;
+  overflow: hidden;
+  background: radial-gradient(ellipse 120% 90% at 50% 38%, #0d2630 0%, #071519 55%, #030809 100%);
+  color: #ecfbff;
+  font-family: var(--font-pixel);
+}
+.so-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 10px 14px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(125, 230, 255, 0.35) transparent;
+}
+.so-glass {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0, 0, 0, 0.1) 2px 3px),
+    radial-gradient(ellipse 110% 105% at 50% 50%, transparent 66%, rgba(0, 0, 0, 0.45) 100%);
+}
+/* a new crate on the scanner: the picture builds from the top down */
+.so-scan-in {
+  animation: so-scan 0.3s steps(5) both;
+}
+@keyframes so-scan {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.so-screen .so-scan-in > p[role] {
+  margin-bottom: 10px;
+}
+.so-hint {
+  font: 400 13px/1.35 var(--font-pixel);
+  color: rgba(225, 250, 255, 0.72);
+}
+.so-hint-top {
+  margin-bottom: 8px;
+}
+/* While he carries a crate to the scanner: its slips aren't shown yet. */
+.so-wait {
+  padding: 14px 0;
+  font: 400 14px/1.35 var(--font-pixel);
+  color: rgba(170, 240, 255, 0.85);
+}
+/* The dots blink in one by one, then all go out together, and again. */
+.so-wait-dots > span {
+  opacity: 0;
+  /* longhands: a shorthand without a name compiles to "animation: none" */
+  animation-duration: 1.6s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+.so-wait-dots > span:nth-child(1) {
+  animation-name: so-dot-1;
+}
+.so-wait-dots > span:nth-child(2) {
+  animation-name: so-dot-2;
+}
+.so-wait-dots > span:nth-child(3) {
+  animation-name: so-dot-3;
+}
+@keyframes so-dot-1 {
+  0%,
+  24.9% {
+    opacity: 0;
+  }
+  25%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes so-dot-2 {
+  0%,
+  49.9% {
+    opacity: 0;
+  }
+  50%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes so-dot-3 {
+  0%,
+  74.9% {
+    opacity: 0;
+  }
+  75%,
+  100% {
+    opacity: 1;
+  }
+}
+.so-tag {
+  display: block;
+  margin-bottom: 4px;
+  font: 10px/1 var(--font-label);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--c, rgba(170, 240, 255, 0.6));
+}
+.so-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.so-legend {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 0;
+  font: 600 23px/1.1 var(--font-pixel);
+  color: #fff;
+}
+.so-heading {
+  margin: 4px 0 6px;
+  font: 600 20px/1.15 var(--font-pixel);
+  color: #fff;
+}
+/* the three descriptions are paper slips: a tear line on top, a folded corner */
+.so-slips {
+  display: grid;
+  gap: 7px;
+}
+.so-slip {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 10px;
+  cursor: pointer;
+  border: 2px solid rgba(120, 225, 255, 0.22);
+  border-top-style: dashed;
+  background: rgba(170, 240, 255, 0.07);
+  -webkit-tap-highlight-color: transparent;
+}
+.so-slip::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 9px;
+  height: 9px;
+  background: linear-gradient(225deg, #061317 50%, rgba(170, 240, 255, 0.3) 50%);
+}
+.so-slip-on {
+  border-color: #ffd84a;
+  background: rgba(255, 216, 74, 0.11);
+}
+.so-slip-true {
+  border-color: #3dff7a;
+}
+.so-fieldset:disabled .so-slip {
+  cursor: default;
+}
+.so-fieldset:disabled .so-slip:not(.so-slip-on, .so-slip-true) {
+  opacity: 0.6;
+}
+.so-radio {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  appearance: none;
+  border: 2px solid rgba(170, 240, 255, 0.6);
+  background: transparent;
+}
+.so-radio:checked {
+  border-color: #ffd84a;
+  background: #ffd84a;
+  box-shadow: inset 0 0 0 2px #0a1a20;
+}
+.so-radio:focus-visible {
+  outline: 2px dashed #fff;
+  outline-offset: 2px;
+}
+.so-slip-text {
+  min-width: 0;
+  font: 400 15px/1.35 var(--font-pixel);
+  color: #ecfbff;
+}
+.so-slip-tag {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 3px 4px;
+  font: 9px/1 var(--font-label);
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.12);
+}
+.so-slip-tag-true {
+  color: #06210f;
+  background: #3dff7a;
+}
+.so-foot {
+  min-height: 18px;
+  margin-top: 7px;
+  font: 11px/1.3 var(--font-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(170, 240, 255, 0.7);
+}
+.so-next {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+  padding: 10px 12px;
+  border: 2px solid #0d0e11;
+  background: #23262d;
+  box-shadow:
+    inset 0 2px 0 #4a4f58,
+    inset 0 -2px 0 #15171b;
+  font: 600 15px/1.1 var(--font-pixel);
+  color: #fff;
+  text-align: left;
+}
+.so-next:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 0 #15171b;
+}
+.so-next:focus-visible {
+  outline: 2px dashed #fff;
+  outline-offset: 2px;
+}
+
+/* recall rounds on the scanner */
+.so-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 11px/1.2 var(--font-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ff7a6a;
+}
+.so-question {
+  margin-top: 14px;
+}
+.so-legend-q {
+  margin-bottom: 6px;
+  font-size: 16px;
+  line-height: 1.3;
+}
+.so-qno {
+  margin-right: 6px;
+  font: 10px/1 var(--font-label);
+  color: rgba(170, 240, 255, 0.6);
+}
+.so-divider {
+  margin: 16px 0 0;
+  padding-top: 10px;
+  border-top: 2px dashed rgba(120, 225, 255, 0.18);
+  font: 10px/1 var(--font-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(170, 240, 255, 0.55);
+}
+.so-bonus {
+  font: 700 14px/1 var(--font-label);
+  color: #ffd84a;
+}
+.so-result {
+  margin-top: 10px;
+  padding: 10px;
+  border: 2px solid rgba(120, 225, 255, 0.2);
+  background: rgba(3, 12, 16, 0.7);
+}
+.so-result-perfect {
+  border-color: rgba(255, 216, 74, 0.55);
+}
+.so-result-title {
+  font: 600 15px/1.3 var(--font-pixel);
+  color: #fff;
+}
+.so-perfect {
+  margin-top: 3px;
+  font: 10px/1 var(--font-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffd84a;
+}
+.so-result-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.so-result-list li {
+  display: flex;
+  gap: 8px;
+}
+.so-mark {
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  margin-top: 5px;
+}
+.so-mark-right {
+  background: #3dff7a;
+}
+.so-mark-wrong {
+  background: #ff4a3a;
+}
+.so-result-q {
+  font: 600 13px/1.3 var(--font-pixel);
+}
+.so-result-a {
+  font: 400 13px/1.3 var(--font-pixel);
+  color: rgba(225, 250, 255, 0.65);
+}
+.so-result-mine {
+  font: 400 12px/1.3 var(--font-pixel);
+  color: rgba(255, 255, 255, 0.45);
+}
+
+/* the recall button in the HUD: red while a round is open */
+.so-chip {
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  gap: 7px;
+  margin: -5px -5px -5px 0;
+  padding: 6px 9px;
+  border: 2px solid #0d0e11;
+  background: #23262d;
+  box-shadow: inset 0 2px 0 #4a4f58;
+  font: 10px/1 var(--font-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #bff4ff;
+  white-space: nowrap;
+}
+.so-chip-live {
+  background: #4a0f0f;
+  box-shadow: inset 0 2px 0 #8a2020;
+  color: #ffd8d0;
+}
+.so-chip[aria-pressed="true"] {
+  outline: 2px solid #ffd84a;
+  outline-offset: -2px;
+}
+.so-chip:focus-visible {
+  outline: 2px dashed #fff;
+}
+
+/* each crate and its plate is one tap area (the art shows through) */
+.so-crates {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.so-crate {
+  position: absolute;
+  z-index: 4;
+  background: transparent;
+  -webkit-tap-highlight-color: transparent;
+}
+.so-crate:focus-visible {
+  outline: 2px dashed rgba(255, 255, 255, 0.7);
+  outline-offset: -2px;
+}
+.so-plate {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 2px 3px;
+  overflow: hidden;
+  border: 2px solid #0b0c0f;
+  background: #15171c;
+  box-shadow:
+    inset 0 2px 0 #343840,
+    inset 0 -3px 0 var(--c);
+}
+.so-plate-on {
+  background: #20232b;
+  box-shadow:
+    inset 0 0 0 2px var(--c),
+    inset 0 -3px 0 var(--c);
+}
+.so-plate-name {
+  max-width: 100%;
+  overflow: hidden;
+  font: 10px/1 var(--font-label);
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--c);
+}
+.so-plate-status {
+  font: 9px/1 var(--font-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.42);
+}
+.so-st-filed {
+  color: #ffb020;
+}
+.so-st-correct {
+  color: #3dff7a;
+}
+.so-phase {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.so-results-link {
+  font: 700 13px/1.2 var(--font-label);
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .so-alarm,
+  .so-scan-in,
+  .so-imprint-in,
+  .so-card:has(.so-imprint-in),
+  .so-wait-dots > span {
+    animation: none;
+  }
+  .so-wait-dots > span {
+    opacity: 1;
+  }
+}
+
+/* Pixelify Sans draws "fi" as one broken glyph ("filed" read "Aled"). Last in
+   the file, so it beats each rule above: their `font` shorthand resets it. */
+.so-room,
+.so-room * {
+  font-feature-settings:
+    "liga" 0,
+    "clig" 0;
+}
