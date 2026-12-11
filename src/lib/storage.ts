@@ -47,3 +47,7 @@ export function useStoredValue(key: string | null): string | null | undefined {
 // the bottom nav can stop pulsing the Invest tab for them. A reset starts a
 // new epoch, which brings the dot back.
 export const investedKey = (epoch: string) => `jva:invested:${epoch}`;
+
+// This phone's term-sheet signature (a small PNG data URL). Stays on the
+// phone, never sent to the server; filled in again when they re-sign.
+export const signatureKey = (epoch: string) => `jva:signature:${epoch}`;

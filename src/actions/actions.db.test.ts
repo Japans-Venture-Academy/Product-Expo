@@ -199,7 +199,7 @@ describe("investing", () => {
     expect(await submitInvestments(founder, amounts({ aeruba: 0, commumate: BUDGET }))).toEqual({ ok: true, data: null });
     expect(await getMyInvestments(founder)).toEqual({
       ok: true,
-      data: { allocations: { commumate: BUDGET }, ownStartupId: "aeruba", budget: BUDGET, baseBudget: BUDGET, bonuses: [], reasons: {} },
+      data: { allocations: { commumate: BUDGET }, ownStartupId: "aeruba", budget: BUDGET, baseBudget: BUDGET, bonuses: [], reasons: {}, name: "Aiko" },
     });
   });
 

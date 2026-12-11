@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { STARTUPS } from "../src/content/startups";
-import { addSteps, adminToggle, enterSection, EVENT_CODE, newPhone, readAnswers, readRecallAnswers, register, resetEvent, shot } from "./helpers";
+import { addSteps, adminToggle, enterSection, EVENT_CODE, newPhone, readAnswers, readRecallAnswers, register, resetEvent, shot, signSheet } from "./helpers";
 
 // Plan "Verification" → Playwright: register → guess → admin closes guessing
 // (phone updates within 5s) → announcement pop-up → Q&A shows up in admin →
@@ -226,9 +226,15 @@ test("the whole event, end to end", async ({ browser }) => {
     await addSteps(aiko, "Folio", 8); // ¥400,000: fully allocated
     await addSteps(aiko, "WEARÉ", 1); // nothing left: the fader can't go up
     await expect(aiko.getByTestId("amount-weare")).toHaveText("¥0");
+    // Invest brings up the term sheet (2026-12-11): her name and the split,
+    // signed with a finger on the pad; signing saves.
     await aiko.getByRole("button", { name: "Invest", exact: true }).click();
-    await expect(aiko.getByText(/Investments saved/)).toBeVisible();
+    const sheet = aiko.getByRole("dialog", { name: "Term sheet" });
+    await expect(sheet.getByTestId("sheet-investor")).toHaveText("Aiko");
+    await expect(sheet.getByTestId("sheet-total")).toHaveText("¥1,200,000");
+    await signSheet(aiko);
     await shot(aiko, "05-term-sheet");
+    await expect(aiko.getByText(/Investments saved/)).toBeVisible();
 
     // One-tap reasons (2026-12-11): asked right after investing, optional;
     // organizers see the counts in /admin.
@@ -248,6 +254,7 @@ test("the whole event, end to end", async ({ browser }) => {
     await addSteps(kenji, "CommuMate", 5); // ¥250,000
     await addSteps(kenji, "WEARÉ", 15); // ¥750,000
     await kenji.getByRole("button", { name: "Invest", exact: true }).click();
+    await signSheet(kenji);
     await expect(kenji.getByText(/Investments saved/)).toBeVisible();
     await expect(aiko.getByTestId("investor-count")).toHaveText("2 people have invested", PROGRESS);
     await expect(aiko.getByText(/raised/)).toHaveCount(0);
