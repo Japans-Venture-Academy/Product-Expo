@@ -16,30 +16,45 @@ import {
   setCurrentPitch,
   setPhase,
   setQuestionStarred,
+  setTimeline,
   type AdminOverview,
   type PhaseFlag,
 } from "@/actions/admin";
 import { Card, faintClass, inputClass, labelClass, Loading, mutedClass, Notice, Page, secondaryButtonClass } from "@/components/ui";
 import { INVEST_REASONS } from "@/content/reasons";
 import { STARTUPS } from "@/content/startups";
+import { TIMELINE } from "@/content/timeline";
 import { groupColor } from "@/lib/grouping";
 import type { ActionResult } from "@/lib/types";
 import { useVisiblePolling } from "@/lib/useEventState";
 
 import { HostRemote } from "./HostRemote";
 
-const PHASES: { flag: PhaseFlag; on: string; off: string; oneWay?: boolean }[] = [
-  { flag: "registration_open", on: "Open registration", off: "Close registration" },
-  { flag: "guessing_open", on: "Open guessing", off: "Close guessing" },
-  { flag: "quiz_revealed", on: "Reveal quiz", off: "Hide quiz results" },
-  { flag: "qa_open", on: "Open Q&A", off: "Close Q&A" },
-  { flag: "investing_open", on: "Open investing", off: "Close investing" },
-  { flag: "investing_revealed", on: "Reveal investing", off: "Hide investing results" },
-  // Groups can't be hidden again once people have seen them (R7/D19).
-  { flag: "groups_revealed", on: "Reveal groups", off: "Groups revealed", oneWay: true },
+// The switches, in the order of the evening, with plain names. The button
+// words stay the same (the e2e test clicks them).
+const PHASES: { flag: PhaseFlag; name: string; what: string; on: string; off: string }[] = [
+  { flag: "registration_open", name: "Join the Fund", what: "Phones can register with the event code.", on: "Open registration", off: "Close registration" },
+  { flag: "guessing_open", name: "Deal Screening", what: "Phones can answer the screening questions. Closes at the first pitch.", on: "Open guessing", off: "Close guessing" },
+  { flag: "qa_open", name: "Ask the Founder", what: "Phones can send questions to the team on stage.", on: "Open Q&A", off: "Close Q&A" },
+  { flag: "investing_open", name: "Term Sheet", what: "Phones can invest. Can't open while a recall round is open.", on: "Open investing", off: "Close investing" },
+  { flag: "quiz_revealed", name: "Screening answers", what: "Right answers and scores show on Exit Day.", on: "Reveal quiz", off: "Hide quiz results" },
+  { flag: "investing_revealed", name: "Investment results", what: "Ranking and Audience Award on phones and the stage.", on: "Reveal investing", off: "Hide investing results" },
 ];
 
 const startupName = (id: string | null) => STARTUPS.find((s) => s.id === id)?.name ?? "—";
+
+function Dot({ on }: { on: boolean }) {
+  return <span className={`inline-block size-2 shrink-0 rounded-full ${on ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" : "bg-white/20"}`} />;
+}
+
+function SectionTitle({ title, hint }: { title: string; hint?: string }) {
+  return (
+    <div className="mb-3 mt-7 px-1">
+      <h2 className="eyebrow !text-[12px] !text-white/75">{title}</h2>
+      {hint && <p className={`mt-1 text-xs ${faintClass}`}>{hint}</p>}
+    </div>
+  );
+}
 
 export function AdminPanel() {
   const router = useRouter();
@@ -84,124 +99,40 @@ export function AdminPanel() {
     <Page title="Admin" eyebrow="Product Expo · control room">
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
 
-      <HostRemote state={state} busy={busy} run={run} />
-
-      <Card>
-        <p className="text-sm tabular-nums text-white/75">
-          {attendees.length} registered · {overview.guessers} guessed · {overview.investors} invested
-        </p>
+      <p className="mb-3 px-1 text-sm tabular-nums text-white/75" data-testid="admin-counts">
+        <b className="text-white">{attendees.length}</b> joined · <b className="text-white">{overview.guessers}</b> screened ·{" "}
+        <b className="text-white">{overview.investors}</b> invested ·{" "}
         {overview.eventCodeSet ? (
-          <p className="mt-2 text-sm text-white/60">
-            Event code is set. It&apos;s shown with the QR on the{" "}
+          <>
+            code set,{" "}
             <Link href="/stage" target="_blank" className="font-semibold text-jva-text underline underline-offset-3">
               stage page
-            </Link>{" "}
-            (projector laptop, admin login).
-          </p>
+            </Link>
+          </>
         ) : (
-          <p className="mt-2 text-sm font-semibold text-jva-text">! EVENT_CODE is not set on the server: nobody can register.</p>
+          <span className="font-semibold text-jva-text">! EVENT_CODE is not set on the server: nobody can register.</span>
         )}
-      </Card>
+      </p>
+
+      <HostRemote state={state} busy={busy} run={run} />
+
+      <TimelineControl now={state.timeline_now} busy={busy} run={run} />
 
       <Card>
-        <h2 className="mb-3 text-lg font-bold">Phases</h2>
-        <ul className="space-y-2">
-          {PHASES.map(({ flag, on, off, oneWay }) => {
-            const value = state[flag];
-            return (
-              <li key={flag} className="flex items-center justify-between gap-2">
-                <span className="flex items-center text-sm capitalize">
-                  <span className={`mr-2.5 inline-block h-2 w-2 rounded-full ${value ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" : "bg-white/20"}`} />
-                  {flag.replace("_", " ")}
-                </span>
-                <button
-                  type="button"
-                  className={secondaryButtonClass}
-                  disabled={busy || (oneWay && value)}
-                  onClick={() => run(() => setPhase(flag, !value))}
-                >
-                  {value ? off : on}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </Card>
-
-      <Card>
-        <h2 className="mb-3 text-lg font-bold">Current pitch: {startupName(state.current_pitch)}</h2>
-        <div className="flex gap-2">
-          <label htmlFor="pitch" className="sr-only">
-            Current pitch
-          </label>
-          <select id="pitch" className={inputClass} value={pitch} onChange={(e) => setPitch(e.target.value)}>
-            <option value="">No pitch</option>
-            {STARTUPS.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-          <button type="button" className={secondaryButtonClass} disabled={busy} onClick={() => run(() => setCurrentPitch(pitch || null))}>
-            Set pitch
-          </button>
-        </div>
-      </Card>
-
-      <Card>
-        <h2 className="mb-3 text-lg font-bold">Recall rounds</h2>
-        <p className="mb-3 text-sm text-white/60">
-          After each team&apos;s Q&amp;A: open its round (phones get an announcement), wait about 60–90 s, then close it. Closing
-          reveals the answers and adds the bonus. Closed is final. Investing can&apos;t open while a round is open.
-        </p>
-        {state.recall_round && (
-          <p className="mb-3 text-sm font-semibold" data-testid="recall-answerers">
-            {startupName(state.recall_round)} round open · {overview.recallAnswerers} answering
-          </p>
-        )}
-        <ul className="space-y-2" aria-label="Recall rounds">
-          {STARTUPS.map((s) => {
-            const isOpen = state.recall_round === s.id;
-            const closed = state.recall_closed.includes(s.id);
-            return (
-              <li key={s.id} className="flex items-center justify-between gap-2">
-                <span className="text-sm">
-                  <span
-                    className={`mr-2 inline-block size-2 rounded-full ${isOpen ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" : closed ? "bg-white/60" : "bg-white/25"}`}
-                  />
-                  {s.name} · {isOpen ? "open" : closed ? "closed" : "not run"}
-                </span>
-                {isOpen ? (
-                  <button type="button" className={secondaryButtonClass} disabled={busy} onClick={() => run(() => closeRecallRound(), `${s.name} round closed`)}>
-                    Close recall round
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    aria-label={`Open recall round: ${s.name}`}
-                    className={secondaryButtonClass}
-                    disabled={busy || closed || state.recall_round !== null || state.investing_open}
-                    onClick={() => run(() => openRecallRound(s.id), `${s.name} round open`)}
-                  >
-                    {closed ? "Closed" : "Open round"}
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </Card>
-
-      <Card>
-        <h2 className="mb-3 text-lg font-bold">Announcement</h2>
+        <h2 className="mb-2 text-lg font-bold">Announcement</h2>
         <label htmlFor="announcement" className="sr-only">
           Announcement
         </label>
-        <textarea id="announcement" className={`${inputClass} h-20`} maxLength={280} value={announcement} onChange={(e) => setAnnouncement(e.target.value)} />
+        <textarea
+          id="announcement"
+          className={`${inputClass} h-20`}
+          maxLength={280}
+          placeholder="Pops up on every phone"
+          value={announcement}
+          onChange={(e) => setAnnouncement(e.target.value)}
+        />
         <div className="mt-2 flex items-center justify-between gap-3">
-          <span className={`text-xs ${faintClass}`}>
-            Last (#{state.announcement_seq}): {state.announcement ?? "—"}
-          </span>
+          <span className={`text-xs ${faintClass}`}>Last: {state.announcement ?? "—"}</span>
           <button
             type="button"
             className={secondaryButtonClass}
@@ -213,25 +144,11 @@ export function AdminPanel() {
         </div>
       </Card>
 
-      <Card>
-        <h2 className="mb-2 text-lg font-bold">Groups</h2>
-        <p className={`mb-3 text-sm ${mutedClass}`}>
-          {groupSizes.size === 0
-            ? "Not formed yet."
-            : [...groupSizes].sort(([a], [b]) => a - b).map(([g, n]) => `${groupColor(g).name}: ${n}`).join(" · ")}
-        </p>
-        <button
-          type="button"
-          className={secondaryButtonClass}
-          disabled={busy || state.groups_revealed}
-          onClick={() => run(() => formGroupsAction(), "Groups formed")}
-        >
-          Form groups
-        </button>
-      </Card>
+      <SectionTitle title="From the room" />
 
       <Card>
         <h2 className="mb-2 text-lg font-bold">Questions ({questions.length})</h2>
+        {questions.length === 0 && <p className={`text-sm ${faintClass}`}>None yet. They come in while Ask the Founder is on.</p>}
         <ul className="divide-y divide-white/[0.07]" aria-label="Questions">
           {questions.map((q) => (
             <li key={q.id} className={`flex items-start justify-between gap-2 py-2.5 ${q.starred ? "-mx-2 rounded-xl bg-amber-400/10 px-2" : ""}`}>
@@ -268,61 +185,232 @@ export function AdminPanel() {
         </ul>
       </Card>
 
+      <SectionTitle title="Manual switches" hint="Only if the evening goes off-script. The Host remote reads these, so it keeps up." />
+
       <Card>
-        <h2 className="mb-2 text-lg font-bold">Attendees ({attendees.length})</h2>
-        <ul className="divide-y divide-white/[0.07]" aria-label="Attendees">
-          {attendees.map((a) => (
-            <li key={a.id} className="flex items-center justify-between gap-2 py-2 text-sm">
-              <div>
-                <p className="font-medium">{a.name}</p>
-                <p className={`text-xs capitalize ${faintClass}`}>
-                  {a.role}
-                  {a.organization ? ` · ${a.organization}` : ""}
-                  {a.startupId ? ` · ${startupName(a.startupId)}` : ""}
-                  {a.groupIndex !== null ? ` · ${groupColor(a.groupIndex).name}` : ""}
-                </p>
-                {a.email && <p className={`break-all text-xs ${faintClass}`}>{a.email}</p>}
-              </div>
-              <button
-                type="button"
-                aria-label={`Delete ${a.name}`}
-                className={secondaryButtonClass}
-                disabled={busy}
-                onClick={() => {
-                  if (window.confirm(`Delete ${a.name}? Their guesses, investments and questions go too.`)) {
-                    void run(() => deleteAttendee(a.id), `Deleted ${a.name}`);
-                  }
-                }}
-              >
-                Delete
-              </button>
-            </li>
-          ))}
+        <h2 className="mb-3 text-lg font-bold">Phases</h2>
+        <ul className="divide-y divide-white/[0.07]">
+          {PHASES.map(({ flag, name, what, on, off }) => {
+            const value = state[flag];
+            return (
+              <li key={flag} className="flex items-center justify-between gap-3 py-2.5">
+                <span className="min-w-0 text-sm">
+                  <span className="flex items-center gap-2 font-semibold">
+                    <Dot on={value} />
+                    {name}
+                    <span className={`text-xs font-normal ${faintClass}`}>{value ? "on" : "off"}</span>
+                  </span>
+                  <span className={`mt-0.5 block text-xs ${faintClass}`}>{what}</span>
+                </span>
+                <button type="button" className={secondaryButtonClass} disabled={busy} onClick={() => run(() => setPhase(flag, !value))}>
+                  {value ? off : on}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </Card>
 
-      <Card className="border-jva-hi/45">
-        <h2 className="mb-2 text-lg font-bold text-jva-text">Reset event</h2>
-        <p className={`mb-3 text-sm ${mutedClass}`}>Deletes every attendee, guess, investment and question, and closes all phases.</p>
-        <label htmlFor="reset-confirm" className={labelClass}>
-          Type RESET to confirm
-        </label>
-        <div className="mt-1.5 flex gap-2">
-          <input id="reset-confirm" className={inputClass} value={resetText} onChange={(e) => setResetText(e.target.value)} />
-          <button
-            type="button"
-            className={secondaryButtonClass}
-            disabled={busy || resetText !== "RESET"}
-            onClick={() => run(() => resetEvent(resetText), "Event reset").then(() => setResetText(""))}
-          >
-            Reset event
+      <Card>
+        <h2 className="mb-3 text-lg font-bold">On stage: {startupName(state.current_pitch)}</h2>
+        <div className="flex gap-2">
+          <label htmlFor="pitch" className="sr-only">
+            Current pitch
+          </label>
+          <select id="pitch" className={inputClass} value={pitch} onChange={(e) => setPitch(e.target.value)}>
+            <option value="">No pitch</option>
+            {STARTUPS.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+          <button type="button" className={secondaryButtonClass} disabled={busy} onClick={() => run(() => setCurrentPitch(pitch || null))}>
+            Set pitch
           </button>
         </div>
       </Card>
 
-      <button type="button" className={`${secondaryButtonClass} w-full`} onClick={() => run(adminLogout).then(() => router.refresh())}>
+      <Card>
+        <h2 className="mb-1 text-lg font-bold">Recall rounds</h2>
+        <p className={`mb-3 text-xs ${faintClass}`}>
+          After each team&apos;s Q&amp;A: open its round, wait about 60–90 s, close it. Closing reveals the answers and adds the bonus: final.
+        </p>
+        {state.recall_round && (
+          <p className="mb-3 text-sm font-semibold" data-testid="recall-answerers">
+            {startupName(state.recall_round)} round open · {overview.recallAnswerers} answering
+          </p>
+        )}
+        <ul className="space-y-2" aria-label="Recall rounds">
+          {STARTUPS.map((s) => {
+            const isOpen = state.recall_round === s.id;
+            const closed = state.recall_closed.includes(s.id);
+            return (
+              <li key={s.id} className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2 text-sm">
+                  <Dot on={isOpen} />
+                  {s.name} · {isOpen ? "open" : closed ? "closed" : "not run"}
+                </span>
+                {isOpen ? (
+                  <button type="button" className={secondaryButtonClass} disabled={busy} onClick={() => run(() => closeRecallRound(), `${s.name} round closed`)}>
+                    Close recall round
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label={`Open recall round: ${s.name}`}
+                    className={secondaryButtonClass}
+                    disabled={busy || closed || state.recall_round !== null || state.investing_open}
+                    onClick={() => run(() => openRecallRound(s.id), `${s.name} round open`)}
+                  >
+                    {closed ? "Closed" : "Open round"}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
+
+      <details className="admin-tools mt-7">
+        <summary className="mb-3 cursor-pointer px-1">
+          <span className="eyebrow !text-[12px] !text-white/75">Admin tools</span>
+          <span className={`ml-2 text-xs ${faintClass}`}>attendees, groups, reset</span>
+        </summary>
+
+        <Card>
+          <h2 className="mb-2 text-lg font-bold">Attendees ({attendees.length})</h2>
+          <p className={`mb-1 text-xs ${faintClass}`}>Delete fake or test sign-ups. Their guesses, investments and questions go too.</p>
+          <ul className="divide-y divide-white/[0.07]" aria-label="Attendees">
+            {attendees.map((a) => (
+              <li key={a.id} className="flex items-center justify-between gap-2 py-2 text-sm">
+                <div>
+                  <p className="font-medium">{a.name}</p>
+                  <p className={`text-xs capitalize ${faintClass}`}>
+                    {a.role}
+                    {a.organization ? ` · ${a.organization}` : ""}
+                    {a.startupId ? ` · ${startupName(a.startupId)}` : ""}
+                    {a.groupIndex !== null ? ` · ${groupColor(a.groupIndex).name}` : ""}
+                  </p>
+                  {a.email && <p className={`break-all text-xs ${faintClass}`}>{a.email}</p>}
+                </div>
+                <button
+                  type="button"
+                  aria-label={`Delete ${a.name}`}
+                  className={secondaryButtonClass}
+                  disabled={busy}
+                  onClick={() => {
+                    if (window.confirm(`Delete ${a.name}? Their guesses, investments and questions go too.`)) {
+                      void run(() => deleteAttendee(a.id), `Deleted ${a.name}`);
+                    }
+                  }}
+                >
+                  Delete
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+
+        <Card>
+          <h2 className="mb-1 text-lg font-bold">Groups</h2>
+          <p className={`mb-2 text-xs ${faintClass}`}>Not used on the night. Revealing is one-way: only a reset hides them again.</p>
+          <p className={`mb-3 text-sm ${mutedClass}`}>
+            {groupSizes.size === 0
+              ? "Not formed yet."
+              : [...groupSizes].sort(([a], [b]) => a - b).map(([g, n]) => `${groupColor(g).name}: ${n}`).join(" · ")}
+          </p>
+          <div className="flex gap-2">
+            <button type="button" className={secondaryButtonClass} disabled={busy || state.groups_revealed} onClick={() => run(() => formGroupsAction(), "Groups formed")}>
+              Form groups
+            </button>
+            <button
+              type="button"
+              className={secondaryButtonClass}
+              disabled={busy || state.groups_revealed}
+              onClick={() => run(() => setPhase("groups_revealed", true))}
+            >
+              {state.groups_revealed ? "Groups revealed" : "Reveal groups"}
+            </button>
+          </div>
+        </Card>
+
+        <Card className="border-jva-hi/45">
+          <h2 className="mb-2 text-lg font-bold text-jva-text">Reset event</h2>
+          <p className={`mb-3 text-sm ${mutedClass}`}>Deletes every attendee, guess, investment and question, and closes all phases.</p>
+          <label htmlFor="reset-confirm" className={labelClass}>
+            Type RESET to confirm
+          </label>
+          <div className="mt-1.5 flex gap-2">
+            <input id="reset-confirm" className={inputClass} value={resetText} onChange={(e) => setResetText(e.target.value)} />
+            <button
+              type="button"
+              className={secondaryButtonClass}
+              disabled={busy || resetText !== "RESET"}
+              onClick={() => run(() => resetEvent(resetText), "Event reset").then(() => setResetText(""))}
+            >
+              Reset event
+            </button>
+          </div>
+        </Card>
+      </details>
+
+      <button type="button" className={`${secondaryButtonClass} mt-4 w-full`} onClick={() => run(adminLogout).then(() => router.refresh())}>
         Log out
       </button>
     </Page>
+  );
+}
+
+// The phones' timeline (Up next on the badge page, the rocket on /timeline).
+// The Host remote moves it; tap an item to put it there by hand.
+function TimelineControl({
+  now,
+  busy,
+  run,
+}: {
+  now: number | null;
+  busy: boolean;
+  run: (fn: () => Promise<ActionResult<unknown>>, success?: string) => Promise<void>;
+}) {
+  const over = now !== null && now >= TIMELINE.length;
+  return (
+    <Card>
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="text-lg font-bold">Timeline on phones</h2>
+        <Link href="/timeline" target="_blank" className={`text-xs underline underline-offset-3 ${faintClass}`}>
+          open
+        </Link>
+      </div>
+      <p className={`mt-1 text-xs ${faintClass}`}>The Host remote moves it. If the evening runs differently, tap what is happening now.</p>
+      <ol className="mt-3 space-y-1.5" aria-label="Timeline on phones">
+        {TIMELINE.map((item, i) => {
+          const current = now === i;
+          return (
+            <li key={item.time}>
+              <button
+                type="button"
+                aria-pressed={current}
+                disabled={busy || current}
+                onClick={() => run(() => setTimeline(i), `Timeline: ${item.title}`)}
+                className={`flex w-full items-center gap-3 px-3 py-2 text-left text-sm ${current ? "btn-cta text-white" : "btn-ghost text-white/80"} ${now !== null && i < now ? "opacity-55" : ""}`}
+              >
+                <span className="font-mono text-xs tabular-nums">{item.time}</span>
+                <span className="flex-1 font-medium">{item.title}</span>
+                {current && <span className="font-[family-name:var(--font-label)] text-[10px] uppercase tracking-wider">Now</span>}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="mt-2 flex justify-between gap-2">
+        <button type="button" className={secondaryButtonClass} disabled={busy || now === null} onClick={() => run(() => setTimeline(null), "Timeline: not started")}>
+          Not started
+        </button>
+        <button type="button" className={secondaryButtonClass} disabled={busy || over} onClick={() => run(() => setTimeline(TIMELINE.length), "Timeline: that's a wrap")}>
+          {over ? "Ended" : "End: that's a wrap"}
+        </button>
+      </div>
+    </Card>
   );
 }

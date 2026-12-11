@@ -4,25 +4,28 @@ import { useEffect, useRef, useState } from "react";
 
 import { mutedClass } from "@/components/ui";
 import { EVENT_DATE, EVENT_TZ, TIMELINE } from "@/content/timeline";
-import { type Flight, flightProgress, formatCountdown, venueClock } from "@/lib/upnext";
+import { type Flight, flightLive, flightProgress, formatCountdown, venueClock } from "@/lib/upnext";
+import { useEventState } from "@/lib/useEventState";
 
 // The /timeline list with a pixel rocket flying down its line, nose first.
-// The rocket sits where the evening is right now: parked above the first item
-// before the event, then between the item that has started and the next one.
+// The rocket sits where the evening is right now, as the organizers move it
+// (Host remote → event_state.timeline_now): parked above the first item before
+// the event, then on the dot of the item happening now.
 // Each time the page opens it slides there from the top; the line behind it
 // turns into a gold trail and the dots it passes light up.
 //
-// `/timeline?at=19:30` shows the flight at that time on event day (rehearsals).
+// `/timeline?at=19:30` shows the flight by the clock at that time on event
+// day instead (rehearsals).
 
-type Clock = { date: string; seconds: number };
+type Clock = { date: string; seconds: number; preview: boolean };
 
 function readClock(): Clock {
   const at = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(
     new URLSearchParams(window.location.search).get("at") ?? "",
   );
   return at
-    ? { date: EVENT_DATE, seconds: +at[1] * 3600 + +at[2] * 60 }
-    : venueClock(new Date(), EVENT_TZ);
+    ? { date: EVENT_DATE, seconds: +at[1] * 3600 + +at[2] * 60, preview: true }
+    : { ...venueClock(new Date(), EVENT_TZ), preview: false };
 }
 
 const EVENT_DAY = new Intl.DateTimeFormat("en-GB", {
@@ -119,6 +122,7 @@ function statusText(flight: Flight | null): string {
 }
 
 export function TimelineFlight() {
+  const { state } = useEventState();
   const trackRef = useRef<HTMLDivElement>(null);
   // The clock only starts after mount, so the server and the phone render the same thing first.
   const [clock, setClock] = useState<Clock | null>(null);
@@ -159,7 +163,11 @@ export function TimelineFlight() {
     };
   }, []);
 
-  const flight = clock && flightProgress(TIMELINE, EVENT_DATE, clock);
+  const flight = !clock
+    ? null
+    : clock.preview
+      ? flightProgress(TIMELINE, EVENT_DATE, clock)
+      : state && flightLive(TIMELINE, state.timeline_now, EVENT_DATE, clock);
   const ready = !!flight && dots.length === TIMELINE.length;
   const park = ready ? dots[0] - PARK : 0;
   let nose = park;

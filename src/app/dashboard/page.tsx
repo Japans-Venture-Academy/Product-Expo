@@ -10,7 +10,6 @@ import { CockpitRoom } from "@/components/cockpit/CockpitRoom";
 import { Stamps } from "@/components/Stamps";
 import { Card, linkClass, Loading, mutedClass, Notice } from "@/components/ui";
 import { UpNext } from "@/components/UpNext";
-import { INTERNSHIPS } from "@/content/internships";
 import { STARTUPS } from "@/content/startups";
 import { useAttendeeQuery } from "@/lib/identity";
 import { useEventState } from "@/lib/useEventState";
@@ -125,23 +124,12 @@ export default function DashboardPage() {
             {me.internship.booth && <p className="mt-1 text-sm font-medium text-jva-text">{me.internship.booth}</p>}
           </div>
         ) : (
-          <p className={`mt-2 text-sm ${mutedClass}`}>No close match for your sectors. Browse the full board below.</p>
+          <p className={`mt-2 text-sm ${mutedClass}`}>No close match for your sectors yet. Take the quiz below to find your fit.</p>
         )}
         <Link href="/internships" className="btn-ghost mt-3 flex w-full items-center justify-between gap-3 px-3 py-2.5 text-sm font-medium">
           <span>🎯 What kind of intern are you? Take the 1-min quiz</span>
           <span aria-hidden="true" className="text-white/50">›</span>
         </Link>
-        <details className="mt-3">
-          <summary className={`cursor-pointer text-sm ${linkClass}`}>All internships ({INTERNSHIPS.length})</summary>
-          <ul className="mt-3 space-y-2 text-sm text-white/75">
-            {INTERNSHIPS.map((i) => (
-              <li key={i.id}>
-                <span className="font-medium text-white">{i.company}</span> — {i.role}
-                {i.booth && <span className={mutedClass}> · booth</span>}
-              </li>
-            ))}
-          </ul>
-        </details>
       </Card>
 
       <p className="mt-5 text-center text-sm">

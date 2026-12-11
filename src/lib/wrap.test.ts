@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { computeWrap, percentBelow, topPick, topShare, type WrapInput } from "./wrap";
+import type { StampProgress } from "./stamps";
+import { computeWrap, investorPersona, percentBelow, stampSummary, topPick, topShare, type WrapInput } from "./wrap";
 
 const ranking = [
   { id: "commumate", name: "CommuMate" },
@@ -93,5 +94,38 @@ describe("computeWrap", () => {
   it("never mentions another attendee's id", () => {
     const text = JSON.stringify(computeWrap(input({ asked: new Map([["me", 1]]) })));
     for (const id of ["\"a\"", "\"b\"", "\"c\""]) expect(text).not.toContain(id);
+  });
+});
+
+describe("investor type", () => {
+  it("is a Sniper with 70% or more in one startup", () => {
+    expect(investorPersona({ commumate: 800_000, aeruba: 200_000 }, ranking)).toMatchObject({ id: "sniper", title: "The Sniper" });
+    expect(investorPersona({ commumate: 800_000, aeruba: 200_000 }, ranking)?.line).toContain("80% of your fund on CommuMate");
+  });
+  it("is an Index Fund across 3+ startups with no bet above 40%", () => {
+    expect(investorPersona({ commumate: 250_000, aeruba: 250_000, folio: 250_000, weare: 250_000 }, ranking)).toMatchObject({ id: "index" });
+  });
+  it("is a Strategist otherwise, naming the hedges", () => {
+    const p = investorPersona({ folio: 600_000, weare: 400_000 }, ranking);
+    expect(p).toMatchObject({ id: "strategist", line: "A big bet on Folio, a hedge on WEARÉ." });
+  });
+  it("adds the reason picked most (ties: the first in the list), and nothing without investing", () => {
+    expect(investorPersona({ folio: 1_000_000 }, ranking, ["market", "team", "market"])?.trait).toBe("You chase big markets.");
+    expect(investorPersona({ folio: 1_000_000 }, ranking, ["impact", "team"])?.trait).toBe("You back people.");
+    expect(investorPersona({ folio: 1_000_000 }, ranking)?.trait).toBeNull();
+    expect(investorPersona({}, ranking)).toBeNull();
+  });
+});
+
+describe("stamps in Wrapped", () => {
+  const all: StampProgress = { screened: 8, recallBonus: 200_000, perfectRounds: 1, asked: 1, invested: true };
+  const some: StampProgress = { screened: 3, recallBonus: 50_000, perfectRounds: 0, asked: 0, invested: true };
+  it("lists my stamps and the share of the room with the full badge", () => {
+    expect(stampSummary(all, [all, some, some, some])).toEqual({
+      earned: ["joined", "screener", "diligence", "perfect", "asked", "invested"],
+      fullPct: 25,
+    });
+    expect(stampSummary(some, [all, some])).toEqual({ earned: ["joined", "diligence", "invested"], fullPct: 50 });
+    expect(stampSummary(some, []).fullPct).toBe(0);
   });
 });

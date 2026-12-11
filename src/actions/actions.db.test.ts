@@ -21,6 +21,7 @@ import { getMyRecallResults, submitRecallAnswer } from "@/actions/recall";
 import { ANSWERS, RECALL_ANSWERS, SCREENING_ANSWERS } from "@/content/answers.server";
 import { BRIEFS } from "@/content/briefs.server";
 import { SCREENING_IDS, STARTUPS } from "@/content/startups";
+import { TIMELINE } from "@/content/timeline";
 import { BUDGET } from "@/lib/constants";
 import { admin, insertAttendee, resetDb, setState } from "@/test/db";
 
@@ -527,6 +528,10 @@ describe("Expo Wrapped", () => {
     expect(r.ok && r.data.revealed && r.data).toMatchObject({ topPick: { name: "CommuMate", amount: 900_000 }, fund: BUDGET });
     expect(r.ok && r.data.revealed && r.data.facts.find((f) => f.id === "decisive")).toMatchObject({ big: "100%" });
     expect(r.ok && r.data.revealed && r.data.facts.find((f) => f.id === "winner")).toMatchObject({ big: "CommuMate" });
+    // investor type (90% in one: a Sniper) and stamps: nobody here has the full badge
+    expect(r.ok && r.data.revealed && r.data.persona).toMatchObject({ id: "sniper", title: "The Sniper" });
+    expect(r.ok && r.data.revealed && r.data.stamps).toEqual({ earned: ["joined", "invested"], fullPct: 0 });
+    expect(r.ok && r.data.revealed && r.data.topPick?.color).toBe(STARTUPS.find((s) => s.id === "commumate")!.color);
     const text = JSON.stringify(r);
     for (const other of ["Ken", "Mei"]) expect(text).not.toContain(other);
     const { data: ids } = await admin.from("attendees").select("id, device_token");
@@ -551,10 +556,11 @@ describe("admin actions", () => {
       adminActions.resetEvent("RESET"),
       adminActions.openRecallRound("aeruba"),
       adminActions.closeRecallRound(),
+      adminActions.setTimeline(2),
     ];
     for (const r of await Promise.all(calls)) expect(r).toMatchObject({ ok: false, code: "UNAUTHORIZED" });
-    const { data } = await admin.from("event_state").select("investing_open, current_pitch, announcement_seq, recall_round").single();
-    expect(data).toEqual({ investing_open: false, current_pitch: null, announcement_seq: 0, recall_round: null });
+    const { data } = await admin.from("event_state").select("investing_open, current_pitch, announcement_seq, recall_round, timeline_now").single();
+    expect(data).toEqual({ investing_open: false, current_pitch: null, announcement_seq: 0, recall_round: null, timeline_now: null });
   });
 
   it("rejects a wrong password and a forged cookie", async () => {
@@ -581,6 +587,16 @@ describe("admin actions", () => {
     expect(await adminActions.postAnnouncement("Break time")).toEqual({ ok: true, data: null });
     const { data } = await admin.from("event_state").select("guessing_open, current_pitch, announcement, announcement_seq").single();
     expect(data).toEqual({ guessing_open: true, current_pitch: "commumate", announcement: "Break time", announcement_seq: 1 });
+  });
+
+  it("moves the phones' timeline: an item index, null (not started) or one past the end (over)", async () => {
+    await loginAdmin();
+    expect(await adminActions.setTimeline(2)).toEqual({ ok: true, data: null });
+    expect((await admin.from("event_state").select("timeline_now").single()).data).toEqual({ timeline_now: 2 });
+    for (const bad of [-1, 1.5, TIMELINE.length + 1, NaN]) expect(await adminActions.setTimeline(bad)).toMatchObject({ code: "INVALID_INPUT" });
+    expect(await adminActions.setTimeline(TIMELINE.length)).toEqual({ ok: true, data: null });
+    expect(await adminActions.setTimeline(null)).toEqual({ ok: true, data: null });
+    expect((await admin.from("event_state").select("timeline_now").single()).data).toEqual({ timeline_now: null });
   });
 
   it("resetEvent requires typing RESET", async () => {

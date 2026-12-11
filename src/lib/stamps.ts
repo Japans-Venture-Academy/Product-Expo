@@ -1,0 +1,78 @@
+// The stamps on the badge page, and which ones an attendee has earned.
+// Pure: Stamps.tsx shows them on the dashboard, and getMyWrap counts them for
+// everyone (Exit Day Wrapped: "Full badge").
+
+import { SCREENING_IDS } from "@/content/startups";
+
+export type StampProgress = {
+  screened: number; // screening questions answered
+  recallBonus: number; // yen from closed recall rounds
+  perfectRounds: number; // closed rounds with 3/3
+  asked: number; // questions sent to founders
+  invested: boolean;
+};
+
+export type StampInfo = {
+  id: "joined" | "screener" | "diligence" | "perfect" | "asked" | "invested";
+  name: string;
+  color: string;
+  /** How to earn it, in one or two short sentences. */
+  how: string;
+  /** Where to go to earn it. */
+  go: { href: string; label: string } | null;
+};
+
+export type StampId = StampInfo["id"];
+
+export const STAMPS: readonly StampInfo[] = [
+  { id: "joined", name: "Joined", color: "#ff1a1a", how: "Join the Fund with the event code.", go: null },
+  {
+    id: "screener",
+    name: "Screener",
+    color: "#a46bff",
+    how: `Before the first pitch, answer all ${SCREENING_IDS.length} questions in Deal Screening: pick what each startup does and guess its number.`,
+    go: { href: "/guess", label: "Deal Screening" },
+  },
+  {
+    id: "diligence",
+    name: "Diligent",
+    color: "#3fa9ff",
+    how: "After each pitch a recall round opens for about a minute. Get at least one of its 3 questions right to earn bonus capital.",
+    go: { href: "/guess", label: "Recall rounds" },
+  },
+  {
+    id: "perfect",
+    name: "Perfect DD",
+    color: "#ffd84a",
+    how: "Get all 3 questions right in one recall round (+¥200,000). Listen closely to the pitch!",
+    go: { href: "/guess", label: "Recall rounds" },
+  },
+  {
+    id: "asked",
+    name: "Asked",
+    color: "#ff4d6d",
+    how: "While a team is on stage and Q&A is open, send the founders a question.",
+    go: { href: "/pitch", label: "Pitch" },
+  },
+  {
+    id: "invested",
+    name: "Invested",
+    color: "#2ecc71",
+    how: "When the Term Sheet opens, place your whole fund and sign the term sheet.",
+    go: { href: "/invest", label: "Term Sheet" },
+  },
+];
+
+/** Which stamps this progress has earned (Joined: always). */
+export function earnedStamps(p: StampProgress): Record<StampId, boolean> {
+  return {
+    joined: true,
+    screener: p.screened >= SCREENING_IDS.length,
+    diligence: p.recallBonus > 0,
+    perfect: p.perfectRounds > 0,
+    asked: p.asked > 0,
+    invested: p.invested,
+  };
+}
+
+export const countEarned = (p: StampProgress) => Object.values(earnedStamps(p)).filter(Boolean).length;

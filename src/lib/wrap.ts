@@ -4,6 +4,10 @@
 // number that leaves here is about "me" or an aggregate over everyone; no
 // other attendee's name, choice or amount.
 
+import { INVEST_REASONS, type InvestReason } from "@/content/reasons";
+
+import { countEarned, earnedStamps, STAMPS, type StampId, type StampProgress } from "./stamps";
+
 export type WrapFact = {
   id: "decisive" | "balanced" | "winner" | "contrarian" | "crowd" | "speed" | "early" | "asked";
   kicker: string; // small label above
@@ -128,4 +132,68 @@ export function computeWrap(input: WrapInput): WrapFact[] {
   }
 
   return facts;
+}
+
+/* ---------- your investor type, like a listening personality ---------- */
+
+export type Persona = {
+  id: "sniper" | "index" | "strategist";
+  title: string;
+  line: string;
+  /** from my one-tap reasons (the one I picked most), if I gave any */
+  trait: string | null;
+};
+
+const TRAITS: Record<InvestReason, string> = {
+  team: "You back people.",
+  market: "You chase big markets.",
+  product: "You fall for great products.",
+  traction: "You follow the numbers.",
+  impact: "You invest for impact.",
+};
+
+/** My investor type from how I split my fund, plus the reason I gave most. */
+export function investorPersona(
+  alloc: Readonly<Record<string, number>>,
+  ranking: WrapInput["ranking"],
+  reasons: readonly InvestReason[] = [],
+): Persona | null {
+  const backed = Object.values(alloc).filter((v) => v > 0).length;
+  const pick = topPick(alloc, ranking);
+  if (!pick) return null;
+  const name = (id: string) => ranking.find((r) => r.id === id)?.name ?? "";
+  const share = Math.round(topShare(alloc) * 100);
+  // the reason I picked most; ties go to the order of INVEST_REASONS
+  const counts = new Map<InvestReason, number>();
+  for (const r of reasons) counts.set(r, (counts.get(r) ?? 0) + 1);
+  const top = INVEST_REASONS.map((r) => r.id).reduce<InvestReason | null>((best, id) => ((counts.get(id) ?? 0) > (best ? (counts.get(best) ?? 0) : 0) ? id : best), null);
+  const trait = top ? TRAITS[top] : null;
+
+  if (share >= 70) return { id: "sniper", title: "The Sniper", line: `${share}% of your fund on ${name(pick)}. One shot, full conviction.`, trait };
+  if (backed >= 3 && share <= 40)
+    return { id: "index", title: "The Index Fund", line: `${backed} startups and no bet above ${share}%. Nobody gets left behind.`, trait };
+  const hedge = ranking.filter((r) => r.id !== pick && (alloc[r.id] ?? 0) > 0).map((r) => r.name);
+  return {
+    id: "strategist",
+    title: "The Strategist",
+    line: `A big bet on ${name(pick)}${hedge.length ? `, a hedge on ${hedge.join(" and ")}` : ""}.`,
+    trait,
+  };
+}
+
+/* ---------- stamps: the full badge ---------- */
+
+export type StampSummary = {
+  earned: StampId[];
+  /** % of the room (everyone who joined) with every stamp */
+  fullPct: number;
+};
+
+export function stampSummary(mine: StampProgress, everyone: readonly StampProgress[]): StampSummary {
+  const got = earnedStamps(mine);
+  const full = everyone.filter((p) => countEarned(p) === STAMPS.length).length;
+  return {
+    earned: STAMPS.map((s) => s.id).filter((id) => got[id]),
+    fullPct: everyone.length ? Math.round((full / everyone.length) * 100) : 0,
+  };
 }

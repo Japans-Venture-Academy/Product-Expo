@@ -2,6 +2,7 @@
 
 import { RECALL_ANSWERS } from "@/content/answers.server";
 import { STARTUPS } from "@/content/startups";
+import { TIMELINE } from "@/content/timeline";
 import { endAdminSession, isAdmin, passwordMatches, startAdminSession } from "@/lib/admin-auth";
 import { getEventState, guarded, selectAll } from "@/lib/attendee.server";
 import { eventCode } from "@/lib/event-code.server";
@@ -151,6 +152,19 @@ export async function setCurrentPitch(startupId: string | null): Promise<ActionR
   return guarded(async () => {
     if (startupId !== null && !STARTUPS.some((s) => s.id === startupId)) return fail("INVALID_INPUT");
     const { error } = await serviceClient().from("event_state").update({ current_pitch: startupId }).eq("id", 1);
+    if (error) throw error;
+    return ok(null);
+  });
+}
+
+// Where the evening is on every phone's timeline (event_state.timeline_now):
+// the index of a TIMELINE item, null = not started, TIMELINE.length = over.
+// The Host remote moves it with the run of show; the admin can also set it.
+export async function setTimeline(index: number | null): Promise<ActionResult> {
+  if (!(await isAdmin())) return fail("UNAUTHORIZED");
+  return guarded(async () => {
+    if (index !== null && !(Number.isInteger(index) && index >= 0 && index <= TIMELINE.length)) return fail("INVALID_INPUT");
+    const { error } = await serviceClient().from("event_state").update({ timeline_now: index }).eq("id", 1);
     if (error) throw error;
     return ok(null);
   });
