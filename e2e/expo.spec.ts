@@ -227,10 +227,11 @@ test("the whole event, end to end", async ({ browser }) => {
     await kenji.getByRole("button", { name: "Close" }).click();
     await expect(kenji.getByText("You can't invest in your own startup.")).toHaveCount(0);
 
-    // Aiko's fund is ¥1,200,000 after a perfect recall round.
+    // Aiko's fund is ¥1,300,000: +¥100k for 7/8 in Deal Screening (2026-12-11)
+    // and +¥200k for a perfect recall round.
     await aiko.goto("/invest");
-    await expect(aiko.getByTestId("fund-total")).toHaveText("¥1,200,000", LIVE);
-    await expect(aiko.getByTestId("fund-breakdown")).toHaveText("¥1M + ¥200k due-diligence bonus");
+    await expect(aiko.getByTestId("fund-total")).toHaveText("¥1,300,000", LIVE);
+    await expect(aiko.getByTestId("fund-breakdown")).toHaveText("¥1M + ¥100k screening + ¥200k due-diligence bonus");
     await aiko.getByRole("button", { name: "About CommuMate" }).click();
     await expect(aiko.getByText(STARTUPS.find((s) => s.id === "commumate")!.hook)).toBeVisible(); // shown once investing is open
     // The investment brief (2026-12-11): sent only now that guessing is closed and investing is open.
@@ -244,9 +245,9 @@ test("the whole event, end to end", async ({ browser }) => {
     await aiko.getByRole("button", { name: "Close" }).click();
     await addSteps(aiko, "CommuMate", 16); // ¥800,000
     await expect(aiko.getByTestId("amount-commumate")).toHaveText("¥800,000");
-    await expect(aiko.getByTestId("left-to-invest")).toHaveText("Left to invest ¥400,000");
+    await expect(aiko.getByTestId("left-to-invest")).toHaveText("Left to invest ¥500,000");
     await expect(aiko.getByRole("button", { name: "Allocate your whole fund to invest" })).toBeDisabled();
-    await addSteps(aiko, "Folio", 8); // ¥400,000: fully allocated
+    await addSteps(aiko, "Folio", 10); // ¥500,000: fully allocated
     await addSteps(aiko, "WEARÉ", 1); // nothing left: the fader can't go up
     await expect(aiko.getByTestId("amount-weare")).toHaveText("¥0");
     // Invest brings up the term sheet (2026-12-11): her name and the split,
@@ -254,7 +255,7 @@ test("the whole event, end to end", async ({ browser }) => {
     await aiko.getByRole("button", { name: "Invest", exact: true }).click();
     const sheet = aiko.getByRole("dialog", { name: "Term sheet" });
     await expect(sheet.getByTestId("sheet-investor")).toHaveText("Aiko");
-    await expect(sheet.getByTestId("sheet-total")).toHaveText("¥1,200,000");
+    await expect(sheet.getByTestId("sheet-total")).toHaveText("¥1,300,000");
     await signSheet(aiko);
     await shot(aiko, "05-term-sheet");
     await expect(aiko.getByText(/Investments saved/)).toBeVisible();
@@ -306,7 +307,7 @@ test("the whole event, end to end", async ({ browser }) => {
 
     // Stage: total first, then one startup per Space, lowest to highest.
     await expect(stageMode).toHaveAttribute("data-mode", "reveal", LIVE);
-    await expect(stage.getByTestId("stage-deployed")).toHaveText("¥2,200,000", LIVE);
+    await expect(stage.getByTestId("stage-deployed")).toHaveText("¥2,300,000", LIVE);
     for (let i = 0; i < STARTUPS.length; i++) await stage.keyboard.press("Space");
     await expect(stage.getByTestId("stage-audience-award")).toHaveText("CommuMate");
     await shot(stage, "stage-03-reveal");

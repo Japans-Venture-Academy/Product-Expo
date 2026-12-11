@@ -6,7 +6,7 @@
 
 import { INVEST_REASONS, type InvestReason } from "@/content/reasons";
 
-import { countEarned, earnedStamps, STAMPS, type StampId, type StampProgress } from "./stamps";
+import { BADGE_STAMPS, countEarned, earnedStamps, STAMPS, type StampId, type StampProgress } from "./stamps";
 
 export type WrapFact = {
   id: "decisive" | "balanced" | "winner" | "contrarian" | "crowd" | "speed" | "early" | "asked";
@@ -191,7 +191,7 @@ export type StampSummary = {
 
 export function stampSummary(mine: StampProgress, everyone: readonly StampProgress[]): StampSummary {
   const got = earnedStamps(mine);
-  const full = everyone.filter((p) => countEarned(p) === STAMPS.length).length;
+  const full = everyone.filter((p) => countEarned(p) === BADGE_STAMPS.length).length;
   return {
     earned: STAMPS.map((s) => s.id).filter((id) => got[id]),
     fullPct: everyone.length ? Math.round((full / everyone.length) * 100) : 0,

@@ -9,6 +9,7 @@ import { groupColor } from "@/lib/grouping";
 import { pickStarters, rankMatches, recommendInternship } from "@/lib/matching";
 import { personalQuestions } from "@/lib/questions";
 import { myRecallResults } from "@/lib/recall.server";
+import { myScreening } from "@/lib/screening.server";
 import { serviceClient } from "@/lib/supabase/server";
 import { fail, ok, type ActionResult } from "@/lib/types";
 import { validateRegistration } from "@/lib/validation";
@@ -100,6 +101,8 @@ export type MyProgress = {
   perfectRounds: number; // closed rounds with 3/3
   asked: number; // questions I sent to founders
   invested: boolean;
+  /** Right Deal Screening answers once screening is closed (for Sharp Eye), else null. */
+  screeningCorrect: number | null;
 };
 
 export async function getMyProgress(token: string): Promise<ActionResult<MyProgress>> {
@@ -117,11 +120,12 @@ export async function getMyProgress(token: string): Promise<ActionResult<MyProgr
           if (error) throw error;
           return n ?? 0;
         });
-    const [screened, asked, investments, { results }] = await Promise.all([
+    const [screened, asked, investments, { results }, screening] = await Promise.all([
       count("guesses"),
       count("questions"),
       count("investments"),
       myRecallResults(me.id, state.recall_closed),
+      myScreening(me.id, state),
     ]);
     return ok({
       screened,
@@ -130,6 +134,7 @@ export async function getMyProgress(token: string): Promise<ActionResult<MyProgr
       perfectRounds: results.filter((r) => r.score === 3).length,
       asked,
       invested: investments > 0,
+      screeningCorrect: screening?.correct ?? null,
     });
   });
 }

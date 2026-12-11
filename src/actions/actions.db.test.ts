@@ -486,7 +486,7 @@ describe("dashboard stamps", () => {
     const ken = await register({ name: "Ken" });
     expect(await getMyProgress(aiko)).toEqual({
       ok: true,
-      data: { screened: 0, recallRounds: 0, recallBonus: 0, perfectRounds: 0, asked: 0, invested: false },
+      data: { screened: 0, recallRounds: 0, recallBonus: 0, perfectRounds: 0, asked: 0, invested: false, screeningCorrect: null },
     });
 
     await setState({ guessing_open: true });
@@ -505,10 +505,68 @@ describe("dashboard stamps", () => {
 
     expect(await getMyProgress(aiko)).toEqual({
       ok: true,
-      data: { screened: 2, recallRounds: 1, recallBonus: 200_000, perfectRounds: 1, asked: 1, invested: true },
+      data: {
+        screened: 2,
+        recallRounds: 1,
+        recallBonus: 200_000,
+        perfectRounds: 1,
+        asked: 1,
+        invested: true,
+        // Deal Screening is closed: the count of right answers, for Sharp Eye
+        screeningCorrect: Number(SCREENING_ANSWERS[STARTUPS[0].id] === 0) + Number(SCREENING_ANSWERS[STARTUPS[1].id] === 1),
+      },
     });
     expect(await getMyProgress(ken)).toMatchObject({ data: { screened: 1, asked: 0, invested: false, perfectRounds: 0 } });
     expect(await getMyProgress(randomUUID())).toMatchObject({ ok: false, code: "UNKNOWN_ATTENDEE" });
+  });
+});
+
+describe("Deal Screening bonus (2026-12-11)", () => {
+  it("adds to the fund by tier once screening is closed, sending only the count", async () => {
+    const aiko = await register();
+    const ken = await register({ name: "Ken" });
+    const mei = await register({ name: "Mei" });
+    await setState({ guessing_open: true });
+    const wrong = (id: string) => (SCREENING_ANSWERS[id] + 1) % 3;
+    for (const [i, id] of SCREENING_IDS.entries()) {
+      await submitGuess(aiko, id, SCREENING_ANSWERS[id]); // 8/8
+      await submitGuess(ken, id, i < 6 ? SCREENING_ANSWERS[id] : wrong(id)); // 6/8
+      await submitGuess(mei, id, i < 3 ? SCREENING_ANSWERS[id] : wrong(id)); // 3/8
+    }
+    // Still open: answers can change, so no bonus and nothing about them yet.
+    const whileOpen = await getMyInvestments(aiko);
+    expect(whileOpen.ok && whileOpen.data).toMatchObject({ budget: BUDGET, screening: null });
+    expect(await getMyProgress(aiko)).toMatchObject({ data: { screeningCorrect: null } });
+
+    await setState({ guessing_open: false });
+    for (const [token, correct, bonus] of [
+      [aiko, 8, 200_000],
+      [ken, 6, 100_000],
+      [mei, 3, 0],
+    ] as const) {
+      const r = await getMyInvestments(token);
+      expect(r.ok && r.data.budget).toBe(BUDGET + bonus);
+      // the count and the bonus only: which answers were right waits for the reveal
+      expect(r.ok && r.data.screening).toEqual({ correct, total: SCREENING_IDS.length, bonus });
+      expect(await getMyProgress(token)).toMatchObject({ data: { screeningCorrect: correct } });
+    }
+
+    await loginAdmin();
+    expect(await adminActions.setPhase("investing_open", true)).toEqual({ ok: true, data: null });
+    expect(await submitInvestments(aiko, { folio: BUDGET + 200_001 })).toMatchObject({ code: "OVER_BUDGET" });
+    expect(await submitInvestments(aiko, { folio: BUDGET + 200_000 })).toEqual({ ok: true, data: null });
+    expect(await submitInvestments(mei, { folio: BUDGET + 50_000 })).toMatchObject({ code: "OVER_BUDGET" });
+  });
+
+  it("never has Deal Screening and investing open together, so the bonus can't change while investing", async () => {
+    await loginAdmin();
+    expect(await adminActions.setPhase("guessing_open", true)).toEqual({ ok: true, data: null });
+    expect(await adminActions.setPhase("investing_open", true)).toMatchObject({ code: "SCREENING_OPEN" });
+    expect(await adminActions.setPhase("guessing_open", false)).toEqual({ ok: true, data: null });
+    expect(await adminActions.setPhase("investing_open", true)).toEqual({ ok: true, data: null });
+    expect(await adminActions.setPhase("guessing_open", true)).toMatchObject({ code: "INVESTING_OPEN" });
+    const { data } = await admin.from("event_state").select("guessing_open, investing_open").single();
+    expect(data).toEqual({ guessing_open: false, investing_open: true });
   });
 });
 

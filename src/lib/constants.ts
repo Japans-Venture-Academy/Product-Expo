@@ -1,12 +1,22 @@
 // Rules shared by server actions and pages.
 
 // Virtual yen every attendee starts with. Their personal budget adds the
-// recall bonus (F3): see personalBudget() in recall.ts.
+// Deal Screening bonus and the recall bonus (F3): see personalBudget() in recall.ts.
 export const BUDGET = 1_000_000;
 
 // Bonus capital per closed recall round, by correct answers out of 3 (F3).
-// 3/3 is "Perfect Due Diligence". Max budget: BUDGET + 4 × ¥200,000 = ¥1,800,000.
+// 3/3 is "Perfect Due Diligence".
 export const RECALL_BONUS = [0, 50_000, 100_000, 200_000] as const;
+
+// Deal Screening bonus (approved 2026-12-11), by correct answers out of the 8
+// screening questions, counted once Deal Screening is closed: the first tier
+// an attendee reaches. 8/8 also earns the Sharp Eye bonus stamp.
+// Max budget: BUDGET + ¥200,000 + 4 × ¥200,000 = ¥2,000,000.
+export const SCREENING_BONUS: readonly { min: number; bonus: number }[] = [
+  { min: 8, bonus: 200_000 },
+  { min: 6, bonus: 100_000 },
+  { min: 4, bonus: 50_000 },
+];
 
 // How often phones poll the event_state row (P3: "live" means within ~3s).
 export const STATE_POLL_MS = 3_000;

@@ -118,8 +118,9 @@ describe("investor type", () => {
 });
 
 describe("stamps in Wrapped", () => {
-  const all: StampProgress = { screened: 8, recallBonus: 200_000, perfectRounds: 1, asked: 1, invested: true };
-  const some: StampProgress = { screened: 3, recallBonus: 50_000, perfectRounds: 0, asked: 0, invested: true };
+  const all: StampProgress = { screened: 8, recallBonus: 200_000, perfectRounds: 1, asked: 1, invested: true, screeningCorrect: 7 };
+  const some: StampProgress = { screened: 3, recallBonus: 50_000, perfectRounds: 0, asked: 0, invested: true, screeningCorrect: null };
+  const sharpOnly: StampProgress = { ...some, screened: 8, screeningCorrect: 8 };
   it("lists my stamps and the share of the room with the full badge", () => {
     expect(stampSummary(all, [all, some, some, some])).toEqual({
       earned: ["joined", "screener", "diligence", "perfect", "asked", "invested"],
@@ -127,5 +128,14 @@ describe("stamps in Wrapped", () => {
     });
     expect(stampSummary(some, [all, some])).toEqual({ earned: ["joined", "diligence", "invested"], fullPct: 50 });
     expect(stampSummary(some, []).fullPct).toBe(0);
+  });
+  it("lists Sharp Eye (8/8 in Deal Screening) as a bonus: it never counts toward the full badge", () => {
+    expect(stampSummary(sharpOnly, [all, sharpOnly])).toEqual({
+      earned: ["joined", "screener", "diligence", "invested", "sharpeye"],
+      fullPct: 50,
+    });
+    const allAndSharp = { ...all, screeningCorrect: 8 };
+    expect(stampSummary(allAndSharp, [allAndSharp]).earned).toContain("sharpeye");
+    expect(stampSummary(allAndSharp, [allAndSharp, all]).fullPct).toBe(100);
   });
 });

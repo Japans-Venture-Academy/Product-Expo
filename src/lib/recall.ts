@@ -32,6 +32,7 @@ export function recallResults(
   });
 }
 
-export function personalBudget(results: readonly RoundResult[]): number {
-  return BUDGET + results.reduce((sum, r) => sum + r.bonus, 0);
+/** ¥1M + the Deal Screening bonus (screening.ts) + the bonus of every closed round. */
+export function personalBudget(results: readonly RoundResult[], screeningBonus = 0): number {
+  return BUDGET + screeningBonus + results.reduce((sum, r) => sum + r.bonus, 0);
 }

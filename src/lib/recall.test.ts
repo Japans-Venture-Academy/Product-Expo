@@ -36,10 +36,12 @@ describe("recallResults", () => {
 });
 
 describe("personalBudget", () => {
-  it("is ¥1M plus the bonuses, at most ¥1.8M with four perfect rounds", () => {
+  it("is ¥1M plus the bonuses, at most ¥2M with 8/8 in Deal Screening and four perfect rounds", () => {
     expect(personalBudget([])).toBe(BUDGET);
     expect(personalBudget([{ startupId: "a", score: 2, bonus: 100_000 }, { startupId: "b", score: 1, bonus: 50_000 }])).toBe(1_150_000);
     const perfect = ["a", "b", "c", "d"].map((startupId) => ({ startupId, score: 3, bonus: roundBonus(3) }));
     expect(personalBudget(perfect)).toBe(1_800_000);
+    expect(personalBudget([], 100_000)).toBe(1_100_000);
+    expect(personalBudget(perfect, 200_000)).toBe(2_000_000);
   });
 });

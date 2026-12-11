@@ -454,7 +454,7 @@ export default function GuessPage() {
     const onScanner = bedId === s.id;
     const hint =
       phase === "open" ? (
-        "Pick the true description, then guess the number. You can change your answers until Deal Screening closes."
+        "Pick the true description, then guess the number. You can change your answers until Deal Screening closes. Right answers add up to ¥200,000 to your fund."
       ) : phase === "revealed" ? (
         <>
           The answers are out!{" "}

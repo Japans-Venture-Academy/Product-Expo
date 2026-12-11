@@ -14,6 +14,7 @@ export type ErrorCode =
   | "RECALL_CLOSED"
   | "OWN_ROUND"
   | "RECALL_ROUND_OPEN"
+  | "SCREENING_OPEN"
   | "RECALL_ALREADY_CLOSED"
   | "NO_RECALL_ROUND"
   | "OVER_BUDGET"
@@ -33,10 +34,11 @@ const MESSAGES: Record<ErrorCode, string> = {
   INVALID_EVENT_CODE: "That event code doesn't match. Check the code on your name card or on the screen.",
   GUESSING_CLOSED: "Guessing is closed.",
   INVESTING_CLOSED: "Investing is closed.",
-  INVESTING_OPEN: "Close investing before opening a recall round.",
+  INVESTING_OPEN: "Close investing first.",
   RECALL_CLOSED: "This recall round is closed.",
   OWN_ROUND: "You can't answer your own startup's round.",
   RECALL_ROUND_OPEN: "A recall round is still open. Close it first.",
+  SCREENING_OPEN: "Deal Screening is still open. Close it first: its bonus counts once it is closed.",
   RECALL_ALREADY_CLOSED: "That round is already closed: its answers are out.",
   NO_RECALL_ROUND: "No recall round is open.",
   OVER_BUDGET: "That's more than your budget.",

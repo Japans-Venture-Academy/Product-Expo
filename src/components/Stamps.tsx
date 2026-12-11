@@ -7,7 +7,7 @@ import { getMyProgress } from "@/actions/attendee";
 import { SCREENING_IDS } from "@/content/startups";
 import { formatYen } from "@/lib/constants";
 import { useAttendeeQuery } from "@/lib/identity";
-import { earnedStamps, STAMPS, type StampId, type StampInfo } from "@/lib/stamps";
+import { BADGE_STAMPS, earnedStamps, STAMPS, type StampId, type StampInfo } from "@/lib/stamps";
 import { useEventState } from "@/lib/useEventState";
 
 // Pixel glyphs (7×7, "#" = ink) for the stamps.
@@ -18,6 +18,7 @@ const GLYPHS: Record<string, string[]> = {
   star: ["...#...", "...#...", "#######", ".#####.", "..###..", ".##.##.", ".#...#."],
   chat: ["#######", "#.....#", "#.#.#.#", "#.....#", "#######", ".##....", ".#....."],
   chart: [".....##", "....#.#", "#..#...", "##.#...", "#.#....", "#......", "#######"],
+  eye: [".......", "..###..", ".#...#.", "#..#..#", ".#...#.", "..###..", "......."],
 };
 const LOCK = ["..###..", ".#...#.", ".#...#.", "#######", "###.###", "###.###", "#######"];
 
@@ -28,6 +29,7 @@ const GLYPH_OF: Record<StampId, string> = {
   perfect: "star",
   asked: "chat",
   invested: "chart",
+  sharpeye: "eye",
 };
 
 /** One stamp disc on its own (Exit Day Wrapped shows the row; the Deal
@@ -77,7 +79,9 @@ type Stamp = StampInfo & { glyph: string; got: boolean; note: string; open: bool
 export function Stamps() {
   const { state } = useEventState();
   // Refetch when a phase changes (closing a round adds a bonus, etc.).
-  const phaseKey = state ? `${state.recall_closed.length}-${state.investing_open}-${state.investing_revealed}-${state.qa_open}` : null;
+  const phaseKey = state
+    ? `${state.guessing_open}-${state.recall_closed.length}-${state.investing_open}-${state.investing_revealed}-${state.qa_open}`
+    : null;
   const { result } = useAttendeeQuery(getMyProgress, phaseKey);
   const [tapped, setTapped] = useState<StampId | null>(null);
   if (!result?.ok) return null; // the dashboard still works without stamps
@@ -93,10 +97,18 @@ export function Stamps() {
     perfect: { note: "3/3 in a round", open: !!state?.recall_round },
     asked: { note: p.asked > 0 ? `${p.asked} sent` : "a founder", open: !!state?.qa_open },
     invested: { note: "term sheet", open: !!state?.investing_open },
+    sharpeye: {
+      // known only once Deal Screening is closed (the count, never which ones)
+      note: p.screeningCorrect !== null ? `${p.screeningCorrect}/${n} right` : "",
+      open: !!state?.guessing_open,
+    },
   };
-  const stamps: Stamp[] = STAMPS.map((s) => ({ ...s, glyph: GLYPH_OF[s.id], got: earned[s.id], ...extra[s.id] }));
+  const toStamp = (s: StampInfo): Stamp => ({ ...s, glyph: GLYPH_OF[s.id], got: earned[s.id], ...extra[s.id] });
+  const stamps = BADGE_STAMPS.map(toStamp);
+  const bonus = STAMPS.filter((s) => s.bonus).map(toStamp);
   const count = stamps.filter((s) => s.got).length;
-  const rows = [stamps.slice(0, 3), stamps.slice(3)];
+  // Two rows of the full badge's stamps, then the bonus stamp in the middle of its own row.
+  const rows = [stamps.slice(0, 3), stamps.slice(3), bonus];
 
   return (
     <section className={`panel rise mb-4 p-4 ${count === stamps.length ? "px-stamps-full" : ""}`} aria-labelledby="stamps-title">
@@ -106,15 +118,18 @@ export function Stamps() {
         </h2>
         <p className="eyebrow !text-[#ffd84a]">
           {count} / {stamps.length}
+          {bonus.some((s) => s.got) && " + bonus"}
         </p>
       </div>
       {rows.map((row, r) => {
         const open = row.find((s) => s.id === tapped);
+        const isBonus = r === rows.length - 1;
         return (
           <div key={r}>
-            <ul className="mt-3 grid grid-cols-3 gap-x-2">
+            {isBonus && <p className="eyebrow mt-4 text-center !text-[10px] !text-white/45">Bonus stamp · not needed for the full badge</p>}
+            <ul className={`grid grid-cols-3 gap-x-2 ${isBonus ? "mt-1" : "mt-3"}`}>
               {row.map((s) => (
-                <li key={s.id}>
+                <li key={s.id} className={isBonus ? "col-start-2" : undefined}>
                   <button
                     type="button"
                     onClick={() => setTapped(tapped === s.id ? null : s.id)}
@@ -135,7 +150,7 @@ export function Stamps() {
               ))}
             </ul>
             <div id={`stamp-tip-${r}`} aria-live="polite">
-              {open && <StampTip stamp={open} column={row.indexOf(open)} />}
+              {open && <StampTip stamp={open} column={isBonus ? 1 : row.indexOf(open)} />}
             </div>
           </div>
         );
@@ -163,6 +178,9 @@ function StampTip({ stamp: s, column }: { stamp: Stamp; column: number }) {
             {s.how}
           </p>
           {s.id === "screener" && <p className="mt-1 text-white/55">So far: {s.note}.</p>}
+          {s.id === "sharpeye" && (
+            <p className="mt-1 text-white/55">{s.note ? `Deal Screening: ${s.note}.` : "You'll know once Deal Screening closes."}</p>
+          )}
           {s.go && (
             <Link href={s.go.href} className="px-stamp-tip-go">
               Go to {s.go.label} ›
