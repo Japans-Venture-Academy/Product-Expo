@@ -10,16 +10,20 @@ export type StampProgress = {
   perfectRounds: number; // closed rounds with 3/3
   asked: number; // questions sent to founders
   invested: boolean;
+  /** right screening answers once Deal Screening is closed, else null (not known yet) */
+  screeningCorrect: number | null;
 };
 
 export type StampInfo = {
-  id: "joined" | "screener" | "diligence" | "perfect" | "asked" | "invested";
+  id: "joined" | "screener" | "diligence" | "perfect" | "asked" | "invested" | "sharpeye";
   name: string;
   color: string;
   /** How to earn it, in one or two short sentences. */
   how: string;
   /** Where to go to earn it. */
   go: { href: string; label: string } | null;
+  /** A bonus stamp: shown, but not needed for the full badge. */
+  bonus?: boolean;
 };
 
 export type StampId = StampInfo["id"];
@@ -61,7 +65,19 @@ export const STAMPS: readonly StampInfo[] = [
     how: "When the Term Sheet opens, place your whole fund and sign the term sheet.",
     go: { href: "/invest", label: "Term Sheet" },
   },
+  // Bonus stamp (approved 2026-12-11): outside the full badge.
+  {
+    id: "sharpeye",
+    name: "Sharp Eye",
+    color: "#2de2c8",
+    how: `Get all ${SCREENING_IDS.length} Deal Screening answers right (that also adds ¥200,000 to your fund).`,
+    go: { href: "/guess", label: "Deal Screening" },
+    bonus: true,
+  },
 ];
+
+/** The stamps of the full badge (every stamp but the bonus ones). */
+export const BADGE_STAMPS: readonly StampInfo[] = STAMPS.filter((s) => !s.bonus);
 
 /** Screener: every Deal Screening question answered, right or wrong. The
  *  Deal Screening room (/guess) slams the same stamp onto its card. */
@@ -76,7 +92,12 @@ export function earnedStamps(p: StampProgress): Record<StampId, boolean> {
     perfect: p.perfectRounds > 0,
     asked: p.asked > 0,
     invested: p.invested,
+    sharpeye: p.screeningCorrect !== null && p.screeningCorrect >= SCREENING_IDS.length,
   };
 }
 
-export const countEarned = (p: StampProgress) => Object.values(earnedStamps(p)).filter(Boolean).length;
+/** Full-badge stamps earned (bonus stamps don't count). */
+export const countEarned = (p: StampProgress) => {
+  const got = earnedStamps(p);
+  return BADGE_STAMPS.filter((s) => got[s.id]).length;
+};

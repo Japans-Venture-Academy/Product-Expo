@@ -115,9 +115,15 @@ export default function InvestPage() {
   if (!result || !state) return <Page title="Term Sheet"><Loading /></Page>;
   if (!result.ok) return <Page title="Term Sheet"><Notice tone="error">{result.message}</Notice></Page>;
 
-  // Personal budget from the server: ¥1M + recall bonus (F3).
-  const { allocations, ownStartupId, budget, baseBudget } = result.data;
-  const bonus = budget - baseBudget;
+  // Personal budget from the server: ¥1M + Deal Screening bonus + recall bonus (F3).
+  const { allocations, ownStartupId, budget, baseBudget, screening } = result.data;
+  const screeningBonus = screening?.bonus ?? 0;
+  const recallBonus = budget - baseBudget - screeningBonus;
+  // "¥1M + ¥100k screening + ¥200k due-diligence bonus"
+  const bonusParts = [
+    screeningBonus > 0 && `${shortYen(screeningBonus)} screening`,
+    recallBonus > 0 && `${shortYen(recallBonus)} due-diligence`,
+  ].filter(Boolean);
   const amounts: Record<string, number> = draft ?? Object.fromEntries(STARTUPS.map((s) => [s.id, allocations[s.id] ?? 0]));
   const total = STARTUPS.reduce((sum, s) => sum + (amounts[s.id] ?? 0), 0);
   const remaining = budget - total;
@@ -243,7 +249,7 @@ export default function InvestPage() {
       </div>
       <p className="fb-small text-right">
         <span data-testid="fund-breakdown">
-          {bonus > 0 ? `${shortYen(baseBudget)} + ${shortYen(bonus)} due-diligence bonus` : `${shortYen(baseBudget)} simulated capital`}
+          {bonusParts.length > 0 ? `${[shortYen(baseBudget), ...bonusParts].join(" + ")} bonus` : `${shortYen(baseBudget)} simulated capital`}
         </span>
         <span className="fb-play"> · not real money</span>
       </p>

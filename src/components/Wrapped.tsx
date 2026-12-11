@@ -6,7 +6,7 @@ import { getQuizResults } from "@/actions/guess";
 import { getMyWrap, type MyWrap } from "@/actions/invest";
 import { formatYen } from "@/lib/constants";
 import { useAttendeeQuery } from "@/lib/identity";
-import { STAMPS } from "@/lib/stamps";
+import { BADGE_STAMPS, STAMPS } from "@/lib/stamps";
 import type { WrapFact } from "@/lib/wrap";
 
 import { StampDisc } from "./Stamps";
@@ -24,10 +24,14 @@ const GOLD = "#ffd84a";
 type Revealed = Extract<MyWrap, { revealed: true }>;
 type Score = { score: number; max: number; rank: number | null; of: number } | null;
 
+// The full badge's stamps that count, plus a bonus stamp (Sharp Eye) once earned.
+const badgeCount = (earned: readonly string[]) => BADGE_STAMPS.filter((s) => earned.includes(s.id)).length;
+const shownStamps = (earned: readonly string[]) => STAMPS.filter((s) => !s.bonus || earned.includes(s.id));
+
 function StampRow({ earned }: { earned: readonly string[] }) {
   return (
-    <span className="ws-stamps" aria-label={`${earned.length} of ${STAMPS.length} stamps`}>
-      {STAMPS.map((s) => (
+    <span className="ws-stamps" aria-label={`${badgeCount(earned)} of ${BADGE_STAMPS.length} stamps`}>
+      {shownStamps(earned).map((s) => (
         <StampDisc key={s.id} id={s.id} got={earned.includes(s.id)} color={s.color} />
       ))}
     </span>
@@ -57,18 +61,24 @@ function slidesFor(wrap: Revealed, score: Score): Slide[] {
     });
   wrap.facts.forEach((f, i) => slides.push({ key: f.id, color: COLORS[(i + 1) % COLORS.length], kicker: f.kicker, big: f.big, line: f.line }));
 
-  const got = wrap.stamps.earned.length;
-  const full = got === STAMPS.length;
-  const missed = STAMPS.filter((s) => !wrap.stamps.earned.includes(s.id)).map((s) => s.name);
+  const got = badgeCount(wrap.stamps.earned);
+  const full = got === BADGE_STAMPS.length;
+  const missed = BADGE_STAMPS.filter((s) => !wrap.stamps.earned.includes(s.id)).map((s) => s.name);
+  const sharp = wrap.stamps.earned.includes("sharpeye");
   slides.push({
     key: "stamps",
     color: full ? GOLD : "#3fa9ff",
     kicker: full ? "Full badge" : "Your stamps",
-    big: full ? "6/6!" : `${got}/${STAMPS.length}`,
+    big: full ? `${got}/${got}!` : `${got}/${BADGE_STAMPS.length}`,
     line: full
       ? `You collected every stamp tonight. Only ${wrap.stamps.fullPct}% of the room did.`
       : `stamps collected. ${missed.length <= 2 ? `So close: you missed ${missed.join(" and ")}.` : `${wrap.stamps.fullPct}% of the room got the full badge.`}`,
-    extra: <StampRow earned={wrap.stamps.earned} />,
+    extra: (
+      <>
+        <StampRow earned={wrap.stamps.earned} />
+        {sharp && <span className="ws-chip">+ Sharp Eye: every Deal Screening answer right</span>}
+      </>
+    ),
     party: full,
   });
   if (score?.rank)
@@ -104,7 +114,7 @@ export function Wrapped({ quizRevealed }: { quizRevealed: boolean }) {
         </span>
         <span>
           <b>Play your Wrapped</b>
-          <small>{wrap.persona ? `${wrap.persona.title} · ${wrap.stamps.earned.length}/${STAMPS.length} stamps` : "Your night in stories"}</small>
+          <small>{wrap.persona ? `${wrap.persona.title} · ${badgeCount(wrap.stamps.earned)}/${BADGE_STAMPS.length} stamps` : "Your night in stories"}</small>
         </span>
       </button>
       <ol className="px-wrap -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3" aria-label="Your night in facts">
@@ -254,20 +264,24 @@ async function drawCard(cv: HTMLCanvasElement, wrap: Revealed, score: Score) {
   }
   // the stamp row: gold when every stamp is in (the full badge)
   {
-    const full = wrap.stamps.earned.length === STAMPS.length;
+    const got = badgeCount(wrap.stamps.earned);
+    const full = got === BADGE_STAMPS.length;
+    const row = shownStamps(wrap.stamps.earned);
+    const step = row.length > 6 ? 68 : 78; // a 7th disc (Sharp Eye) still fits before the text
+    const k = step / 78;
     panel(84, y, 912, 150, full ? "#2a2104" : "rgba(8,6,12,.92)", full ? GOLD : "rgba(255,255,255,.18)");
-    STAMPS.forEach((st, i) => {
-      const got = wrap.stamps.earned.includes(st.id);
-      const X = 124 + i * 78,
-        Y = y + 39;
-      x.fillStyle = got ? st.color : "rgba(255,255,255,.12)";
-      x.fillRect(X + 12, Y, 48, 72);
-      x.fillRect(X, Y + 12, 72, 48);
-      x.fillRect(X + 6, Y + 6, 60, 60);
+    row.forEach((st, i) => {
+      const has = wrap.stamps.earned.includes(st.id);
+      const X = 124 + i * step,
+        Y = y + 39 + (36 - 36 * k);
+      x.fillStyle = has ? st.color : "rgba(255,255,255,.12)";
+      x.fillRect(X + 12 * k, Y, 48 * k, 72 * k);
+      x.fillRect(X, Y + 12 * k, 72 * k, 48 * k);
+      x.fillRect(X + 6 * k, Y + 6 * k, 60 * k, 60 * k);
     });
     x.fillStyle = full ? GOLD : "#fff";
     x.font = '700 40px "Silkscreen"';
-    x.fillText(full ? "FULL" : `${wrap.stamps.earned.length}/${STAMPS.length}`, 612, y + 36);
+    x.fillText(full ? "FULL" : `${got}/${BADGE_STAMPS.length}`, 612, y + 36);
     x.fillText(full ? "BADGE" : "STAMPS", 612, y + 82);
     y += 180;
     room--;

@@ -132,13 +132,27 @@ export async function setPhase(flag: PhaseFlag, value: boolean): Promise<ActionR
     // people have already seen (R7/D19). Only a full reset clears it.
     if (flag === "groups_revealed" && !value) return fail("GROUPS_LOCKED");
     const db = serviceClient();
-    // Investing can't open while a recall round is open (F3): the budgets
-    // would still be changing. One conditional UPDATE, so it can't race
-    // open_recall_round(), which checks investing_open under a row lock.
+    // Investing can't open while a recall round or Deal Screening is open
+    // (F3, and the screening bonus of 2026-12-11): the budgets would still be
+    // changing. One conditional UPDATE, so it can't race open_recall_round(),
+    // which checks investing_open under a row lock, or opening Deal Screening.
     if (flag === "investing_open" && value) {
-      const { data, error } = await db.from("event_state").update({ investing_open: true }).eq("id", 1).is("recall_round", null).select("id");
+      const { data, error } = await db
+        .from("event_state")
+        .update({ investing_open: true })
+        .eq("id", 1)
+        .is("recall_round", null)
+        .eq("guessing_open", false)
+        .select("id");
       if (error) throw error;
-      return data.length === 1 ? ok(null) : fail("RECALL_ROUND_OPEN");
+      if (data.length === 1) return ok(null);
+      return fail((await getEventState()).recall_round ? "RECALL_ROUND_OPEN" : "SCREENING_OPEN");
+    }
+    // ...and Deal Screening can't open while investing is: the screening bonus would vanish.
+    if (flag === "guessing_open" && value) {
+      const { data, error } = await db.from("event_state").update({ guessing_open: true }).eq("id", 1).eq("investing_open", false).select("id");
+      if (error) throw error;
+      return data.length === 1 ? ok(null) : fail("INVESTING_OPEN");
     }
     const patch: Partial<Record<PhaseFlag, boolean>> = { [flag]: value };
     const { error } = await db.from("event_state").update(patch).eq("id", 1);

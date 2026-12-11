@@ -9,6 +9,8 @@ import { BUDGET } from "@/lib/constants";
 import { isInvestReason } from "@/lib/reasons";
 import { personalBudget, recallResults, type RoundResult } from "@/lib/recall";
 import { closedRecallKey, myRecallResults, ROUNDS } from "@/lib/recall.server";
+import type { ScreeningResult } from "@/lib/screening";
+import { myScreening } from "@/lib/screening.server";
 import { rankStartups } from "@/lib/scoring";
 import { serviceClient } from "@/lib/supabase/server";
 import type { StampProgress } from "@/lib/stamps";
@@ -18,10 +20,13 @@ import { fail, ok, type ActionResult, type ErrorCode } from "@/lib/types";
 export type MyInvestments = {
   allocations: Record<string, number>;
   ownStartupId: string | null;
-  // Personal budget (F3) = baseBudget + the recall bonus of every closed round.
+  // Personal budget (F3) = baseBudget + the Deal Screening bonus + the recall
+  // bonus of every closed round.
   budget: number;
   baseBudget: number;
   bonuses: RoundResult[];
+  /** My Deal Screening result once it is closed (count and bonus only), else null. */
+  screening: ScreeningResult | null;
   /** My one-tap reason per startup I backed (only my own). */
   reasons: Record<string, InvestReason>;
   /** My own display name, for the term sheet I sign. */
@@ -34,10 +39,11 @@ export async function getMyInvestments(token: string): Promise<ActionResult<MyIn
     if (!me) return fail("UNKNOWN_ATTENDEE");
     const state = await getEventState();
     const db = serviceClient();
-    const [{ data, error }, { results }, reasons] = await Promise.all([
+    const [{ data, error }, { results }, reasons, screening] = await Promise.all([
       db.from("investments").select("startup_id, amount").eq("attendee_id", me.id),
       myRecallResults(me.id, state.recall_closed),
       db.from("investment_reasons").select("startup_id, reason").eq("attendee_id", me.id),
+      myScreening(me.id, state),
     ]);
     if (error) throw error;
     if (reasons.error) throw reasons.error;
@@ -46,9 +52,10 @@ export async function getMyInvestments(token: string): Promise<ActionResult<MyIn
       reasons: Object.fromEntries(reasons.data.filter((r) => isInvestReason(r.reason)).map((r) => [r.startup_id, r.reason as InvestReason])),
       allocations: Object.fromEntries(data.map((i) => [i.startup_id, i.amount])),
       ownStartupId: me.startup_id,
-      budget: personalBudget(results),
+      budget: personalBudget(results, screening?.bonus),
       baseBudget: BUDGET,
       bonuses: results,
+      screening,
     });
   });
 }
@@ -101,9 +108,10 @@ export async function submitInvestments(token: string, allocations: Record<strin
     if (!state.investing_open) return fail("INVESTING_CLOSED");
 
     // The personal budget is computed here on the server, never sent by the
-    // phone. Rounds can't close while investing is open, so it can't change
-    // between this read and the SQL call.
-    const budget = personalBudget((await myRecallResults(me.id, state.recall_closed)).results);
+    // phone. Rounds can't close and Deal Screening can't open while investing
+    // is open, so it can't change between this read and the SQL call.
+    const [{ results }, screening] = await Promise.all([myRecallResults(me.id, state.recall_closed), myScreening(me.id, state)]);
+    const budget = personalBudget(results, screening?.bonus);
     if (nonZero.reduce((sum, [, amount]) => sum + amount, 0) > budget) return fail("OVER_BUDGET");
 
     const { error } = await serviceClient().rpc("replace_investments", {
@@ -199,7 +207,7 @@ export async function getMyWrap(token: string): Promise<ActionResult<MyWrap>> {
     if (!state.investing_revealed) return ok({ revealed: false });
 
     const db = serviceClient();
-    const [people, investments, guesses, questions, recallAnswers, myReasons, totals, { results }] = await Promise.all([
+    const [people, investments, guesses, questions, recallAnswers, myReasons, totals, { results }, screening] = await Promise.all([
       selectAll((from, to) => db.from("attendees").select("id, created_at").order("id").range(from, to)),
       selectAll((from, to) => db.from("investments").select("attendee_id, startup_id, amount").order("attendee_id").order("startup_id").range(from, to)),
       selectAll((from, to) => db.from("guesses").select("attendee_id, updated_at").order("attendee_id").order("startup_id").range(from, to)),
@@ -210,6 +218,7 @@ export async function getMyWrap(token: string): Promise<ActionResult<MyWrap>> {
       db.from("investment_reasons").select("reason").eq("attendee_id", me.id),
       db.from("investment_totals").select("*"),
       myRecallResults(me.id, state.recall_closed),
+      myScreening(me.id, state),
     ]);
     if (totals.error) throw totals.error;
     if (myReasons.error) throw myReasons.error;
@@ -252,6 +261,8 @@ export async function getMyWrap(token: string): Promise<ActionResult<MyWrap>> {
         perfectRounds: rounds.filter((r) => r.score === 3).length,
         asked: asked.get(id) ?? 0,
         invested: allocations.has(id),
+        // Sharp Eye is a bonus stamp, outside the full badge: only mine is needed.
+        screeningCorrect: id === me.id ? (screening?.correct ?? null) : null,
       };
     };
 
@@ -259,7 +270,7 @@ export async function getMyWrap(token: string): Promise<ActionResult<MyWrap>> {
       revealed: true,
       facts,
       topPick: pick ? { name: ranking.find((r) => r.id === pick)!.name, amount: mine[pick], color: STARTUPS.find((s) => s.id === pick)!.color } : null,
-      fund: personalBudget(results),
+      fund: personalBudget(results, screening?.bonus),
       persona: investorPersona(mine, ranking, myReasons.data.map((r) => r.reason as InvestReason)),
       stamps: stampSummary(progressOf(me.id), people.map((p) => progressOf(p.id))),
     });
