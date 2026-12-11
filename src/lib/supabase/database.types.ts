@@ -97,6 +97,7 @@ export type Database = {
           recall_closed: string[];
           recall_round: string | null;
           registration_open: boolean;
+          timeline_now: number | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -115,6 +116,7 @@ export type Database = {
           recall_closed?: string[];
           recall_round?: string | null;
           registration_open?: boolean;
+          timeline_now?: number | null;
           updated_at?: string;
         };
         Update: {
@@ -132,6 +134,7 @@ export type Database = {
           recall_closed?: string[];
           recall_round?: string | null;
           registration_open?: boolean;
+          timeline_now?: number | null;
           updated_at?: string;
         };
         Relationships: [];

@@ -7,11 +7,12 @@ import { findAttendee, getEventState, guarded, selectAll } from "@/lib/attendee.
 import { briefsAvailable, type Brief } from "@/lib/brief";
 import { BUDGET } from "@/lib/constants";
 import { isInvestReason } from "@/lib/reasons";
-import { personalBudget, type RoundResult } from "@/lib/recall";
-import { myRecallResults } from "@/lib/recall.server";
+import { personalBudget, recallResults, type RoundResult } from "@/lib/recall";
+import { closedRecallKey, myRecallResults, ROUNDS } from "@/lib/recall.server";
 import { rankStartups } from "@/lib/scoring";
 import { serviceClient } from "@/lib/supabase/server";
-import { computeWrap, topPick, type WrapFact } from "@/lib/wrap";
+import type { StampProgress } from "@/lib/stamps";
+import { computeWrap, investorPersona, stampSummary, topPick, type Persona, type StampSummary, type WrapFact } from "@/lib/wrap";
 import { fail, ok, type ActionResult, type ErrorCode } from "@/lib/types";
 
 export type MyInvestments = {
@@ -178,9 +179,13 @@ export type MyWrap =
   | {
       revealed: true;
       facts: WrapFact[];
-      /** for the share card: my biggest bet and my fund */
-      topPick: { name: string; amount: number } | null;
+      /** for the share card: my biggest bet (with its colour) and my fund */
+      topPick: { name: string; amount: number; color: string } | null;
       fund: number;
+      /** my investor type (null if I didn't invest) */
+      persona: Persona | null;
+      /** my stamps, and the share of the room with all of them */
+      stamps: StampSummary;
     };
 
 // "Your Expo Wrapped" (Exit Day). Only after the investing reveal, like the
@@ -194,15 +199,20 @@ export async function getMyWrap(token: string): Promise<ActionResult<MyWrap>> {
     if (!state.investing_revealed) return ok({ revealed: false });
 
     const db = serviceClient();
-    const [people, investments, guesses, questions, totals, { results }] = await Promise.all([
+    const [people, investments, guesses, questions, recallAnswers, myReasons, totals, { results }] = await Promise.all([
       selectAll((from, to) => db.from("attendees").select("id, created_at").order("id").range(from, to)),
       selectAll((from, to) => db.from("investments").select("attendee_id, startup_id, amount").order("attendee_id").order("startup_id").range(from, to)),
       selectAll((from, to) => db.from("guesses").select("attendee_id, updated_at").order("attendee_id").order("startup_id").range(from, to)),
       selectAll((from, to) => db.from("questions").select("attendee_id").order("id").range(from, to)),
+      selectAll((from, to) =>
+        db.from("recall_answers").select("attendee_id, question_id, option_index").order("attendee_id").order("question_id").range(from, to),
+      ),
+      db.from("investment_reasons").select("reason").eq("attendee_id", me.id),
       db.from("investment_totals").select("*"),
       myRecallResults(me.id, state.recall_closed),
     ]);
     if (totals.error) throw totals.error;
+    if (myReasons.error) throw myReasons.error;
 
     const allocations = new Map<string, Record<string, number>>();
     for (const i of investments) allocations.set(i.attendee_id, { ...allocations.get(i.attendee_id), [i.startup_id]: i.amount });
@@ -229,11 +239,29 @@ export async function getMyWrap(token: string): Promise<ActionResult<MyWrap>> {
     });
     const mine = allocations.get(me.id) ?? {};
     const pick = topPick(mine, ranking);
+
+    // Everyone's stamps, for "Full badge: only N% of the room" (an aggregate).
+    const key = closedRecallKey(state.recall_closed);
+    const answersBy = new Map<string, Record<string, number>>();
+    for (const a of recallAnswers) answersBy.set(a.attendee_id, { ...answersBy.get(a.attendee_id), [a.question_id]: a.option_index });
+    const progressOf = (id: string): StampProgress => {
+      const rounds = recallResults(ROUNDS, state.recall_closed, answersBy.get(id) ?? {}, key);
+      return {
+        screened: picks.get(id)?.n ?? 0,
+        recallBonus: rounds.reduce((sum, r) => sum + r.bonus, 0),
+        perfectRounds: rounds.filter((r) => r.score === 3).length,
+        asked: asked.get(id) ?? 0,
+        invested: allocations.has(id),
+      };
+    };
+
     return ok({
       revealed: true,
       facts,
-      topPick: pick ? { name: ranking.find((r) => r.id === pick)!.name, amount: mine[pick] } : null,
+      topPick: pick ? { name: ranking.find((r) => r.id === pick)!.name, amount: mine[pick], color: STARTUPS.find((s) => s.id === pick)!.color } : null,
       fund: personalBudget(results),
+      persona: investorPersona(mine, ranking, myReasons.data.map((r) => r.reason as InvestReason)),
+      stamps: stampSummary(progressOf(me.id), people.map((p) => progressOf(p.id))),
     });
   });
 }

@@ -216,10 +216,15 @@ describe("announce / reset_event", () => {
     await admin.rpc("open_recall_round", { p_startup: "commumate" });
     await admin.rpc("close_recall_round", { p_startup: "commumate", p_key: [{ question_id: "commumate-q1", correct_index: 1 }] });
     await admin.rpc("open_recall_round", { p_startup: "aeruba" });
+    await setState({ timeline_now: 3 });
     await resetDb();
     const after = (
-      await admin.from("event_state").select("event_epoch, announcement_seq, announcement, registration_open, recall_round, recall_closed").single()
+      await admin
+        .from("event_state")
+        .select("event_epoch, announcement_seq, announcement, registration_open, recall_round, recall_closed, timeline_now")
+        .single()
     ).data!;
+    expect(after.timeline_now).toBeNull();
     expect(after.registration_open).toBe(false);
     expect(after.recall_round).toBeNull();
     expect(after.recall_closed).toEqual([]);

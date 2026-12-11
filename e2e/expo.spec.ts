@@ -296,6 +296,8 @@ test("the whole event, end to end", async ({ browser }) => {
   });
 
   await test.step("form and reveal groups; links are built from validated values", async () => {
+    // Groups, attendees and reset sit in the collapsed "Admin tools" section.
+    await host.locator("summary", { hasText: "Admin tools" }).click();
     await host.getByRole("button", { name: "Form groups" }).click();
     await expect(host.getByText("Groups formed")).toBeVisible();
     await adminToggle(host, "Reveal groups", "Groups revealed");

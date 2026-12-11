@@ -12,13 +12,13 @@ At the Product Expo (Tue 15 Dec 2026), 4 startups pitch on stage. Everyone in th
 |---|---|---|
 | 1 | **Join the Fund**: registers (name, role, interests). No password, no app to install. | `/register` |
 | 2 | Lands on the **launch pad**: a pixel rocket on its tower. Each part of the rocket is a door, from the bottom up: Invest, Badge, Screening, Pitch, Exit (the green Timeline hologram is a door too, and the General in green beside the rocket calls you over to the Internship Board). Tapping one walks the astronaut inside and opens that page. A red **LIVE** badge marks whatever is open right now. | `/launchpad` |
-| 2b | **Badge** (or "My badge"): sees their profile, QR card and a recommended internship (and where its booth is). When another attendee scans their QR card, that person also sees a few questions to ask them, picked from their profile. The question wording lives in `src/content/questions.ts`. | `/dashboard` |
+| 2b | **Badge** (or "My badge"): sees what's happening now on the timeline, their **stamps** (tap a locked one to see how to get it; all 6 = the full badge), their profile, QR card and a recommended internship (and where its booth is). A "Scroll" arrow at the bottom shows there's more below. When another attendee scans their QR card, that person also sees a few questions to ask them, picked from their profile. The question wording lives in `src/content/questions.ts`. | `/dashboard` |
 | 2c | **Internship Board** (tap the General on the launch pad and talk to him, or the button in the Badge page's internship card): a 1-minute "what kind of intern are you?" quiz. The result is a flip card (type, strengths, a startup match) and a button to the JVA Internship Board website. Nothing is saved on the server. The questions and types live in `src/content/interntype.ts`. | `/internships` |
 | 3 | **Deal Screening**: guesses what each startup really does, and one number from its pitch ("Guess the number") | `/guess` |
 | 4 | **Pitch Meeting**: sends questions to the startup on stage ("Ask the Founder") | `/pitch` |
 | 5 | **Recall round** after each pitch: 3 quick questions about the team that just pitched. Right answers add bonus money to their fund (up to +¥200,000 per round). | top of `/guess` |
 | 6 | **Term Sheet**: invests their fund (¥1,000,000 + recall bonus, clearly marked "not real money") with the sliders, or with −/+ (¥50,000 steps) and "Fill the rest" in each tank's card. Each tank's card also has **Read the brief**: the same 7 lines for every startup (Problem, Solution, Customer, Evidence, Ask, Next milestone, Open question). They must place the whole fund before pressing Invest; a line says how much is left. Invest brings up a **term sheet** with their name and split, which they **sign with a finger** (the signature stays on their phone); signing saves. Right after, an optional card asks **why** they backed each startup (one tap: Team, Market, Product, Traction or Impact). Organizers see the counts under "Why they invested" in `/admin`, to pass on to the founders. While it's open they only see how many people have invested, not who's winning. | `/invest` |
-| 7 | **Exit Day**: sees their score (Deal Screening + recall, out of 20) and which startup won the Audience Award | `/results` |
+| 7 | **Exit Day**: sees their score (Deal Screening + recall, out of 20) and which startup won the Audience Award. Then **Play your Wrapped**: full-screen stories of their night (their investor type, how they compare with the room, their stamps and the full badge, their rank) and a story image to share. | `/results` |
 
 The networking-group page (`/group`) still exists but is hidden from the menu: groups are not used on the night.
 
@@ -71,7 +71,11 @@ Tip: to act as several attendees at once, use different browsers or private wind
 
 **Easiest way: the Host remote** at the top of the admin page. It lists the whole evening as steps (doors open → for each team: pitching, Q&A, recall round, round results → Term Sheet open → investing closed → results revealed). Press **▶** for the next step; it flips the right switches below for you, and the stage follows. **◀ Undo** goes back one step, except for recall rounds: an open round can only be closed, and a closed round is final. Steps that can't be taken back ask "are you sure?" first. Teams go in the order of `src/content/startups.ts`. The switches below still work, and the remote follows them, so the list below is the same evening done by hand.
 
-1. **Before doors open:** type `RESET` and press **Reset event** (wipes rehearsal data). A reset also closes registration.
+**Timeline on phones:** the Badge page's "Up next" card and the Timeline page show what is happening now. The Host remote moves it for you (doors open → opening → pitches → Term Sheet → networking → results). If the evening runs differently, tap the item that is happening now in the **Timeline on phones** card, right under the remote. "End: that's a wrap" finishes it; "Not started" puts it back before doors.
+
+The rarely used tools (attendee list with Delete, groups, Reset event) are in the collapsed **Admin tools** section at the bottom: tap it to open.
+
+1. **Before doors open:** open **Admin tools**, type `RESET` and press **Reset event** (wipes rehearsal data). A reset also closes registration.
    On the projector laptop, open `/stage`, log in with the admin password and press **F** for fullscreen. The stage changes screen by itself as you work in the admin page.
 2. **18:45, doors open:** press **Open registration**. People can only register while it's open, and only with the **event code**. The code is printed on the name cards and shown with the QR on the stage page; the QR link `/register?code=…` fills it in for them. The admin page only tells you whether the code is set. Press **Close registration** if you ever need to stop sign-ups.
 3. **Open guessing** while people arrive. **Close guessing** before the first pitch.
@@ -79,9 +83,9 @@ Tip: to act as several attendees at once, use different browsers or private wind
    Then, in **Recall rounds**, press **Open round** next to that team. Every phone gets a pop-up. The card shows how many people are answering. After about 60–90 seconds press **Close recall round**: the answers are revealed and the bonus money is added. A closed round can't be reopened. Only one round can be open at a time.
 5. **Open investing** after the pitches. On the stage, press **T** to start the 10-minute countdown. (it refuses while a recall round is still open). Phones only show how many people have invested; the amount per startup stays secret until you press **Reveal investing**. **Close investing** when time's up.
 6. **Reveal quiz** and **Reveal investing** for the big moment (Audience Award). On the stage, the MC presses **Space** (or →): first the total yen deployed, then one startup per press from the lowest to the highest. The last one is the Audience Award. **H** hides/shows the numbers, **←** goes back a step.
-7. **Form groups**, then **Reveal groups**. After revealing, groups are locked. People who register later are added automatically.
+7. (Not used on the night.) In **Admin tools**: **Form groups**, then **Reveal groups**. After revealing, groups are locked. People who register later are added automatically.
 8. **Send announcement** any time: it pops up on every phone.
-9. Fake or duplicate attendee? Press **Delete** next to their name.
+9. Fake or duplicate attendee? In **Admin tools**, press **Delete** next to their name.
 
 ## 5. Changing the content (startups, quiz, internships…)
 
@@ -95,7 +99,7 @@ All event content lives in `src/content/`. You can ask Claude, for example: *"Re
 | `internships.ts` | The internship board (used for recommendations); `booth` marks companies with a booth |
 | `sectors.ts` | Interest sectors people can pick |
 | `starters.ts` | Conversation starters for groups |
-| `timeline.ts`, `team.ts` | The schedule and the organizing team. On the Timeline page a small rocket flies down the schedule to where the evening is right now. To rehearse, open `/timeline?at=19:30` (any time on event day) and it flies to that time. |
+| `timeline.ts`, `team.ts` | The schedule and the organizing team. On the Timeline page a small rocket flies down the schedule to what is happening now, as the admin moves it. To rehearse, open `/timeline?at=19:30` (any time on event day) and it flies to that time by the clock. Each item's `cue` tells the Host remote which step moves the timeline there: keep all six. |
 
 **Still needed from organizers** (by Thu 10 Dec): the real 4 teams' content (see `docs/EXPO_CHANGES.md` §5), the internship/booth list and the organizing team. The timeline is already the real one.
 

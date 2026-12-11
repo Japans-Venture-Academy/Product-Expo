@@ -1,67 +1,141 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 
 import { getQuizResults } from "@/actions/guess";
 import { getMyWrap, type MyWrap } from "@/actions/invest";
 import { formatYen } from "@/lib/constants";
 import { useAttendeeQuery } from "@/lib/identity";
+import { STAMPS } from "@/lib/stamps";
 import type { WrapFact } from "@/lib/wrap";
 
+import { StampDisc } from "./Stamps";
 import { buttonClass, secondaryButtonClass } from "./ui";
+import { WrappedStory, type Slide } from "./WrappedStory";
 
-// "Your Expo Wrapped" on Exit Day: swipeable cards with facts about how you
-// played (from getMyWrap), ending in a story-sized image to save or share.
+// "Your Expo Wrapped" on Exit Day: facts about how you played (from
+// getMyWrap): your investor type, how you compare with the room, your stamps
+// (the full badge). Play them as full-screen stories, or swipe the cards;
+// it ends in a story-sized image to save or share.
 
 const COLORS = ["#ff1a1a", "#a46bff", "#2ecc71", "#ff9f1c", "#3fa9ff", "#ff4d6d"];
+const GOLD = "#ffd84a";
 
 type Revealed = Extract<MyWrap, { revealed: true }>;
 type Score = { score: number; max: number; rank: number | null; of: number } | null;
 
+function StampRow({ earned }: { earned: readonly string[] }) {
+  return (
+    <span className="ws-stamps" aria-label={`${earned.length} of ${STAMPS.length} stamps`}>
+      {STAMPS.map((s) => (
+        <StampDisc key={s.id} id={s.id} got={earned.includes(s.id)} color={s.color} />
+      ))}
+    </span>
+  );
+}
+
+function slidesFor(wrap: Revealed, score: Score): Slide[] {
+  const slides: Slide[] = [
+    {
+      key: "intro",
+      color: wrap.topPick?.color ?? COLORS[0],
+      kicker: "Tonight",
+      big: "You were an investor.",
+      line: wrap.topPick
+        ? `Your biggest bet: ${wrap.topPick.name}, with ${formatYen(wrap.topPick.amount)} of your ${formatYen(wrap.fund)} fund.`
+        : "Here's how you played.",
+    },
+  ];
+  if (wrap.persona)
+    slides.push({
+      key: "persona",
+      color: wrap.topPick?.color ?? COLORS[1],
+      kicker: "Your investor type",
+      big: wrap.persona.title,
+      line: wrap.persona.line,
+      extra: wrap.persona.trait && <span className="ws-chip">{wrap.persona.trait}</span>,
+    });
+  wrap.facts.forEach((f, i) => slides.push({ key: f.id, color: COLORS[(i + 1) % COLORS.length], kicker: f.kicker, big: f.big, line: f.line }));
+
+  const got = wrap.stamps.earned.length;
+  const full = got === STAMPS.length;
+  const missed = STAMPS.filter((s) => !wrap.stamps.earned.includes(s.id)).map((s) => s.name);
+  slides.push({
+    key: "stamps",
+    color: full ? GOLD : "#3fa9ff",
+    kicker: full ? "Full badge" : "Your stamps",
+    big: full ? "6/6!" : `${got}/${STAMPS.length}`,
+    line: full
+      ? `You collected every stamp tonight. Only ${wrap.stamps.fullPct}% of the room did.`
+      : `stamps collected. ${missed.length <= 2 ? `So close: you missed ${missed.join(" and ")}.` : `${wrap.stamps.fullPct}% of the room got the full badge.`}`,
+    extra: <StampRow earned={wrap.stamps.earned} />,
+    party: full,
+  });
+  if (score?.rank)
+    slides.push({
+      key: "score",
+      color: "#ff9f1c",
+      kicker: "Deal Screening + recall",
+      big: `#${score.rank}`,
+      line: `of ${score.of} ${score.of === 1 ? "investor" : "investors"}, with ${score.score}/${score.max} points.${score.rank === 1 ? " Top Deal Screener!" : ""}`,
+    });
+  return slides;
+}
+
 export function Wrapped({ quizRevealed }: { quizRevealed: boolean }) {
   const { result } = useAttendeeQuery(getMyWrap);
   const { result: quiz } = useAttendeeQuery(getQuizResults, quizRevealed);
+  const [playing, setPlaying] = useState(false);
+  const shareRef = useRef<HTMLDivElement>(null);
   if (!result?.ok || !result.data.revealed) return null; // the rest of Exit Day still shows
   const wrap = result.data;
   const q = quiz?.ok && quiz.data.revealed ? quiz.data : null;
   const score: Score = q ? { score: q.myScore, max: q.maxScore, rank: q.myRank, of: q.entrants } : null;
+  const slides = slidesFor(wrap, score);
 
   return (
     <section aria-labelledby="wrapped-title" className="mb-2">
       <h2 id="wrapped-title" className="px-title mb-3 text-2xl">
         Your Expo Wrapped
       </h2>
+      <button type="button" className="ws-cover" style={{ "--c": wrap.topPick?.color ?? COLORS[0] } as CSSProperties} onClick={() => setPlaying(true)}>
+        <span className="ws-cover-play" aria-hidden="true">
+          ▶
+        </span>
+        <span>
+          <b>Play your Wrapped</b>
+          <small>{wrap.persona ? `${wrap.persona.title} · ${wrap.stamps.earned.length}/${STAMPS.length} stamps` : "Your night in stories"}</small>
+        </span>
+      </button>
       <ol className="px-wrap -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3" aria-label="Your night in facts">
-        <li className="px-wrap-card" style={{ "--c": "#ff1a1a" } as CSSProperties}>
-          <p className="eyebrow">Tonight</p>
-          <p className="px-wrap-big px-wrap-big-sm">You were an investor.</p>
-          <p className="px-wrap-line">
-            {wrap.topPick
-              ? `Your biggest bet: ${wrap.topPick.name}, with ${formatYen(wrap.topPick.amount)} of your ${formatYen(wrap.fund)} fund.`
-              : "Swipe to see how you played."}
-          </p>
-          <p className="px-wrap-hint" aria-hidden="true">
-            Swipe ›
-          </p>
-        </li>
-        {wrap.facts.map((f, i) => (
-          <FactCard key={f.id} fact={f} color={COLORS[(i + 1) % COLORS.length]} />
+        {slides.map((sl, i) => (
+          <li key={sl.key} className="px-wrap-card" style={{ "--c": sl.color } as CSSProperties}>
+            <p className="eyebrow">{sl.kicker}</p>
+            <p className={`px-wrap-big ${sl.big.length > 6 ? "px-wrap-big-sm" : ""}`}>{sl.big}</p>
+            <p className="px-wrap-line">{sl.line}</p>
+            {sl.extra && <div className="mt-3">{sl.extra}</div>}
+            {i === 0 && (
+              <p className="px-wrap-hint" aria-hidden="true">
+                Swipe ›
+              </p>
+            )}
+          </li>
         ))}
       </ol>
-      <div className="panel mt-1 p-4">
+      <div ref={shareRef} className="panel mt-1 p-4">
         <ShareCard wrap={wrap} score={score} />
       </div>
+      {playing && (
+        <WrappedStory
+          slides={slides}
+          onClose={() => setPlaying(false)}
+          onShare={() => {
+            setPlaying(false);
+            shareRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+          }}
+        />
+      )}
     </section>
-  );
-}
-
-function FactCard({ fact, color }: { fact: WrapFact; color: string }) {
-  return (
-    <li className="px-wrap-card" style={{ "--c": color } as CSSProperties}>
-      <p className="eyebrow">{fact.kicker}</p>
-      <p className={`px-wrap-big ${fact.big.length > 6 ? "px-wrap-big-sm" : ""}`}>{fact.big}</p>
-      <p className="px-wrap-line">{fact.line}</p>
-    </li>
   );
 }
 
@@ -161,12 +235,45 @@ async function drawCard(cv: HTMLCanvasElement, wrap: Revealed, score: Score) {
       x.font = '500 30px "Pixelify Sans"';
       x.fillText(sub, X + 38, y + 200);
     };
-    box(84, "RANK", score.rank ? `#${score.rank}` : "–", `of ${score.of} investors`, "#ff9f1c");
+    box(84, "RANK", score.rank ? `#${score.rank}` : "–", `of ${score.of} ${score.of === 1 ? "investor" : "investors"}`, "#ff9f1c");
     box(556, "SCORE", `${score.score}/${score.max}`, "Deal Screening + recall", "#a46bff");
     y += 290;
   }
+  // my investor type
+  let room = score ? 3 : 4; // panels (type, stamps, facts) that fit above the astronaut
+  if (wrap.persona) {
+    panel(84, y, 912, 170, "rgba(8,6,12,.92)", "rgba(255,255,255,.18)");
+    x.fillStyle = "rgba(255,255,255,.7)";
+    x.font = '400 28px "Silkscreen"';
+    x.fillText("MY INVESTOR TYPE", 124, y + 34);
+    x.fillStyle = wrap.topPick?.color ?? "#38bdf8";
+    fit(wrap.persona.title, "600", 76, '"Pixelify Sans"', 820);
+    x.fillText(wrap.persona.title, 124, y + 76);
+    y += 200;
+    room--;
+  }
+  // the stamp row: gold when every stamp is in (the full badge)
+  {
+    const full = wrap.stamps.earned.length === STAMPS.length;
+    panel(84, y, 912, 150, full ? "#2a2104" : "rgba(8,6,12,.92)", full ? GOLD : "rgba(255,255,255,.18)");
+    STAMPS.forEach((st, i) => {
+      const got = wrap.stamps.earned.includes(st.id);
+      const X = 124 + i * 78,
+        Y = y + 39;
+      x.fillStyle = got ? st.color : "rgba(255,255,255,.12)";
+      x.fillRect(X + 12, Y, 48, 72);
+      x.fillRect(X, Y + 12, 72, 48);
+      x.fillRect(X + 6, Y + 6, 60, 60);
+    });
+    x.fillStyle = full ? GOLD : "#fff";
+    x.font = '700 40px "Silkscreen"';
+    x.fillText(full ? "FULL" : `${wrap.stamps.earned.length}/${STAMPS.length}`, 612, y + 36);
+    x.fillText(full ? "BADGE" : "STAMPS", 612, y + 82);
+    y += 180;
+    room--;
+  }
   // the first facts, as many as fit above the astronaut
-  for (const [i, f] of wrap.facts.slice(0, score ? 2 : 3).entries()) {
+  for (const [i, f] of wrap.facts.slice(0, Math.max(0, room)).entries()) {
     panel(84, y, 912, 170, "rgba(8,6,12,.92)", "rgba(255,255,255,.18)");
     x.fillStyle = COLORS[(i + 1) % COLORS.length];
     x.font = '600 72px "Pixelify Sans"';

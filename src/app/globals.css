@@ -1184,7 +1184,7 @@ a.px-pill:active {
 .px-tl {
   display: flex;
   align-items: center;
-  margin: 0 2px;
+  margin: 16px 2px 0; /* unlayered, so Tailwind's mt-* on it can't apply */
   padding: 0;
   list-style: none;
 }
@@ -1279,9 +1279,107 @@ a.px-pill:active {
     opacity: 0.4;
   }
 }
+.px-stamp {
+  position: relative;
+}
+.px-stamp.is-open .px-stamp-disc {
+  box-shadow:
+    inset 0 0 0 3px var(--c),
+    0 0 0 0 transparent;
+}
+.px-stamp.got.is-open .px-stamp-disc {
+  box-shadow:
+    inset 0 -6px 0 rgba(0, 0, 0, 0.25),
+    inset 0 4px 0 rgba(255, 255, 255, 0.35);
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+/* "Open now": a locked stamp that can be earned right now */
+.px-stamp-live {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 4px;
+  font: 700 8px/1 "Silkscreen", monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #2a0a00;
+  background: #ffd84a;
+  animation: px-stamp-pulse 1.1s steps(2, jump-none) infinite alternate;
+}
+@keyframes px-stamp-pulse {
+  to {
+    opacity: 0.55;
+  }
+}
+/* the box under a tapped stamp's row, with a notch pointing at the stamp */
+.px-stamp-tip {
+  position: relative;
+  margin-top: 12px;
+  padding: 10px 12px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 2px var(--c);
+  animation: px-tip-in 0.18s steps(3, jump-end);
+}
+.px-stamp-tip::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: calc(var(--x) - 8px);
+  width: 16px;
+  height: 8px;
+  background: var(--c);
+  clip-path: polygon(25% 0, 75% 0, 75% 50%, 100% 50%, 100% 100%, 0 100%, 0 50%, 25% 50%);
+}
+.px-stamp-tip b {
+  font-family: var(--font-label), "Silkscreen", monospace;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c);
+}
+.px-stamp-tip-tag {
+  padding: 2px 5px;
+  font: 700 9px/1 "Silkscreen", monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.7);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+}
+.px-stamp-tip-tag.got {
+  color: #06210f;
+  background: #2ecc71;
+  box-shadow: none;
+}
+.px-stamp-tip-go {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 6px 10px;
+  font: 700 11px/1 "Silkscreen", monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #0a0a0a;
+  background: var(--c);
+}
+.px-stamp-tip-go:active {
+  transform: translateY(2px);
+}
+@keyframes px-tip-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .px-tl li.now::before,
-  .px-stamp-in .px-stamp-disc {
+  .px-stamp-in .px-stamp-disc,
+  .px-stamp-live,
+  .px-stamp-tip {
     animation: none;
   }
 }
@@ -1357,6 +1455,325 @@ a.px-pill:active {
   font: 11px var(--font-label);
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.45);
+}
+/* Wrapped: the "Play" cover and the full-screen stories (WrappedStory.tsx) */
+.ws-cover {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  text-align: left;
+  color: #fff;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--c) 75%, #000), #12060a 80%);
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 255, 255, 0.18),
+    inset 0 -6px 0 rgba(0, 0, 0, 0.35);
+  clip-path: polygon(0 6px, 6px 6px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 6px), 0 calc(100% - 6px));
+}
+.ws-cover:active {
+  transform: translateY(2px);
+}
+.ws-cover-play {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  font-size: 20px;
+  color: #0a0a0a;
+  background: #fff;
+  clip-path: polygon(25% 0, 75% 0, 75% 8%, 92% 8%, 92% 25%, 100% 25%, 100% 75%, 92% 75%, 92% 92%, 75% 92%, 75% 100%, 25% 100%, 25% 92%, 8% 92%, 8% 75%, 0 75%, 0 25%, 8% 25%, 8% 8%, 25% 8%);
+  animation: ws-beat 1.4s ease-in-out infinite;
+}
+.ws-cover b {
+  display: block;
+  font: 600 22px/1.1 var(--font-pixel);
+}
+.ws-cover small {
+  display: block;
+  margin-top: 3px;
+  font: 11px var(--font-label);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.7);
+}
+@keyframes ws-beat {
+  50% {
+    transform: scale(1.08);
+  }
+}
+.ws {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  color: #fff;
+  background: #000;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.ws-bars {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 10px);
+  left: 10px;
+  right: 10px;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+}
+.ws-bar {
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.28);
+}
+.ws-bar i {
+  display: block;
+  height: 100%;
+  background: #fff;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.ws-bar.done i {
+  transform: scaleX(1);
+}
+.ws-bar.now i {
+  animation: ws-fill 5.5s linear forwards;
+}
+.ws.is-paused .ws-bar.now i {
+  animation-play-state: paused;
+}
+@keyframes ws-fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+.ws-close {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 22px);
+  right: 8px;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  font-size: 20px;
+  color: #fff;
+}
+.ws-stage {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+}
+.ws-slide {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 80px 28px 72px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 24% 18%, color-mix(in srgb, var(--c) 72%, #000) 0%, transparent 62%),
+    linear-gradient(170deg, color-mix(in srgb, var(--c) 30%, #000), #050307 70%);
+  transition: background 0.4s;
+}
+/* poster blocks of the slide's colour, stepping into the corner */
+.ws-slide::before,
+.ws-slide::after {
+  content: "";
+  position: absolute;
+  background: var(--c);
+  opacity: 0.85;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 75% 100%, 75% 75%, 50% 75%, 50% 50%, 25% 50%, 25% 25%, 0 25%);
+  animation: ws-block 0.6s steps(4, jump-end) both;
+}
+.ws-slide::before {
+  top: 0;
+  right: 0;
+  width: 46%;
+  aspect-ratio: 1;
+}
+.ws-slide::after {
+  bottom: 0;
+  left: 0;
+  width: 30%;
+  aspect-ratio: 1;
+  opacity: 0.4;
+  transform: rotate(180deg);
+}
+@keyframes ws-block {
+  from {
+    clip-path: polygon(100% 0, 100% 0, 100% 0, 100% 0, 100% 0, 100% 0, 100% 0, 100% 0, 100% 0, 100% 0);
+  }
+}
+.ws-kicker {
+  position: relative;
+  font: 700 14px/1.2 "Silkscreen", monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--c) 55%, #fff);
+  animation: ws-up 0.4s ease-out both;
+}
+.ws-big {
+  position: relative;
+  margin-top: 10px;
+  font: 600 92px/0.95 var(--font-pixel);
+  overflow-wrap: break-word;
+  text-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+  animation: ws-pop 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) 0.12s both;
+}
+.ws-big-sm {
+  font-size: 54px;
+  line-height: 1.02;
+}
+.ws-line {
+  position: relative;
+  margin-top: 16px;
+  max-width: 30ch;
+  font-size: 20px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.9);
+  animation: ws-up 0.5s ease-out 0.35s both;
+}
+.ws-extra {
+  position: relative;
+  margin-top: 22px;
+  animation: ws-up 0.5s ease-out 0.55s both;
+}
+.ws-chip {
+  display: inline-block;
+  padding: 6px 10px;
+  font: 700 12px/1 "Silkscreen", monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #0a0a0a;
+  background: #fff;
+}
+.ws-share {
+  padding: 14px 18px;
+  font: 700 13px/1 "Silkscreen", monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #0a0a0a;
+  background: #fff;
+}
+.ws-hint {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + 18px);
+  left: 0;
+  right: 0;
+  text-align: center;
+  font: 10px var(--font-label);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+}
+/* the stamp row on the stamps slide and card */
+.ws-stamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ws-stamps .px-stamp {
+  width: auto;
+  padding: 0;
+}
+.ws-stamps .px-stamp-disc {
+  width: 44px;
+  height: 44px;
+}
+.ws-stamps .px-stamp-disc svg {
+  width: 20px;
+  height: 20px;
+}
+.ws-stamps .px-stamp:nth-child(n) .px-stamp-disc {
+  animation: ws-pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+.ws-stamps .px-stamp:nth-child(2) .px-stamp-disc { animation-delay: 0.7s; }
+.ws-stamps .px-stamp:nth-child(3) .px-stamp-disc { animation-delay: 0.8s; }
+.ws-stamps .px-stamp:nth-child(4) .px-stamp-disc { animation-delay: 0.9s; }
+.ws-stamps .px-stamp:nth-child(5) .px-stamp-disc { animation-delay: 1s; }
+.ws-stamps .px-stamp:nth-child(6) .px-stamp-disc { animation-delay: 1.1s; }
+.ws-stamps .px-stamp:nth-child(1) .px-stamp-disc { animation-delay: 0.6s; }
+/* the full badge: gold, with falling pixel confetti */
+.ws-slide.is-party .ws-big {
+  color: #ffd84a;
+}
+.ws-confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ws-confetti i {
+  position: absolute;
+  top: -12px;
+  width: 9px;
+  height: 9px;
+  background: #ffd84a;
+  animation: ws-fall 2.6s linear infinite;
+}
+.ws-confetti i:nth-child(3n) { background: #fff; }
+.ws-confetti i:nth-child(3n + 1) { background: #ff4d6d; }
+.ws-confetti i:nth-child(4n) { background: #3fa9ff; }
+.ws-confetti i:nth-child(1) { left: 6%; animation-delay: 0s; }
+.ws-confetti i:nth-child(2) { left: 14%; animation-delay: 1.1s; }
+.ws-confetti i:nth-child(3) { left: 22%; animation-delay: 0.4s; }
+.ws-confetti i:nth-child(4) { left: 29%; animation-delay: 1.8s; }
+.ws-confetti i:nth-child(5) { left: 36%; animation-delay: 0.9s; }
+.ws-confetti i:nth-child(6) { left: 43%; animation-delay: 2.2s; }
+.ws-confetti i:nth-child(7) { left: 50%; animation-delay: 0.2s; }
+.ws-confetti i:nth-child(8) { left: 57%; animation-delay: 1.5s; }
+.ws-confetti i:nth-child(9) { left: 63%; animation-delay: 0.7s; }
+.ws-confetti i:nth-child(10) { left: 70%; animation-delay: 2s; }
+.ws-confetti i:nth-child(11) { left: 76%; animation-delay: 0.3s; }
+.ws-confetti i:nth-child(12) { left: 82%; animation-delay: 1.3s; }
+.ws-confetti i:nth-child(13) { left: 88%; animation-delay: 0.6s; }
+.ws-confetti i:nth-child(14) { left: 94%; animation-delay: 1.9s; }
+.ws-confetti i:nth-child(15) { left: 10%; animation-delay: 2.4s; }
+.ws-confetti i:nth-child(16) { left: 47%; animation-delay: 1.2s; }
+.ws-confetti i:nth-child(17) { left: 66%; animation-delay: 2.5s; }
+.ws-confetti i:nth-child(18) { left: 85%; animation-delay: 0.8s; }
+@keyframes ws-fall {
+  to {
+    transform: translateY(110vh) rotate(360deg);
+  }
+}
+@keyframes ws-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6) translateY(12px);
+  }
+}
+@keyframes ws-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-cover-play,
+  .ws-slide::before,
+  .ws-slide::after,
+  .ws-kicker,
+  .ws-big,
+  .ws-line,
+  .ws-extra,
+  .ws-stamps .px-stamp .px-stamp-disc,
+  .ws-confetti i,
+  .ws-bar.now i {
+    animation: none;
+  }
+}
+/* dashboard: every stamp collected */
+.px-stamps-full {
+  box-shadow: 0 0 0 2px #ffd84a, 0 0 18px rgba(255, 216, 74, 0.35);
 }
 .px-wrap-canvas {
   display: block;
@@ -2626,6 +3043,55 @@ a.px-pill:active {
   }
   to {
     transform: translate(-50%, 3px);
+  }
+}
+/* "more below": a bobbing arrow at the bottom of the screen until the page is scrolled */
+.ck-more {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 72px;
+  padding-bottom: 10px;
+  pointer-events: none;
+  color: #bff4ff;
+  font: 700 10px/1 "Silkscreen", monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-shadow:
+    0 0 2px #000,
+    0 0 6px rgba(120, 230, 255, 0.55);
+  background: linear-gradient(transparent, rgba(3, 8, 9, 0.92) 70%);
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.ck-screen[data-more] .ck-more {
+  opacity: 1;
+}
+.ck-more svg {
+  width: 21px;
+  height: 12px;
+  fill: currentColor;
+  filter: drop-shadow(0 0 4px rgba(120, 230, 255, 0.6));
+  animation: ck-nudge 0.9s steps(2, jump-none) infinite alternate;
+}
+@keyframes ck-nudge {
+  from {
+    transform: translateY(-3px);
+  }
+  to {
+    transform: translateY(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ck-more svg {
+    animation: none;
   }
 }
 

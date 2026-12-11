@@ -13,6 +13,7 @@ export function CockpitRoom({ children }: { children: ReactNode }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
   const flickerRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   // Runs only while the page is on screen: Cache Components hides the page
   // after navigating away, which runs this cleanup.
@@ -24,6 +25,27 @@ export function CockpitRoom({ children }: { children: ReactNode }) {
     if (!room || !canvas || !screen || !flicker) return;
     const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     return startCockpit({ room, canvas, screen, flicker, reduceMotion });
+  }, []);
+
+  // "Scroll" hint: shown while the page is at the top and more of it is below
+  // (the content loads in after the room, so it is re-checked when it grows).
+  useEffect(() => {
+    const screen = screenRef.current,
+      scroller = scrollRef.current;
+    if (!screen || !scroller) return;
+    const update = () => {
+      const below = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
+      screen.toggleAttribute("data-more", below > 40 && scroller.scrollTop < 40);
+    };
+    update();
+    scroller.addEventListener("scroll", update, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(scroller);
+    if (scroller.firstElementChild) observer.observe(scroller.firstElementChild);
+    return () => {
+      scroller.removeEventListener("scroll", update);
+      observer.disconnect();
+    };
   }, []);
 
   return (
@@ -39,10 +61,18 @@ export function CockpitRoom({ children }: { children: ReactNode }) {
       />
       <canvas ref={canvasRef} className="ck-canvas" aria-hidden="true" />
       <div ref={screenRef} className="ck-screen">
-        <div className="ck-scroll">{children}</div>
+        <div ref={scrollRef} className="ck-scroll">
+          {children}
+        </div>
         <div className="ck-glass" aria-hidden="true" />
         <div ref={flickerRef} className="ck-flicker" aria-hidden="true" />
         <div className="ck-boot" aria-hidden="true" />
+        <div className="ck-more" aria-hidden="true">
+          Scroll
+          <svg viewBox="0 0 7 4" shapeRendering="crispEdges">
+            <path d="M0 0h7v1H0zM1 1h5v1H1zM2 2h3v1H2zM3 3h1v1H3z" />
+          </svg>
+        </div>
       </div>
       {/* The way out: back to the launch pad, where the astronaut steps out of this door. */}
       <Link href="/launchpad" className="ck-exit">

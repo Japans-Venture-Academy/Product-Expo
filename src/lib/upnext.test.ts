@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { TIMELINE } from "@/content/timeline";
 
-import { flightProgress, formatCountdown, upNext, venueClock } from "./upnext";
+import { cueIndex, flightLive, flightProgress, formatCountdown, upNext, upNextLive, venueClock } from "./upnext";
 
 const DAY = "2026-12-15";
 const at = (hhmm: string, date = DAY) => {
@@ -56,5 +56,32 @@ describe("flightProgress (the /timeline rocket)", () => {
   it("stays on the last item once it starts, and is done on later days", () => {
     expect(flightProgress(TIMELINE, DAY, at("21:30"))).toEqual({ kind: "live", index: TIMELINE.length - 1, fraction: 0 });
     expect(flightProgress(TIMELINE, DAY, at("10:00", "2026-12-16"))).toEqual({ kind: "done" });
+  });
+});
+
+describe("the organizers' timeline (event_state.timeline_now)", () => {
+  it("has every Host remote cue, once, in the order of the evening", () => {
+    const cues = ["doors", "opening", "pitches", "invest", "networking", "results"] as const;
+    const at = cues.map((c) => cueIndex(TIMELINE, c));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(new Set(TIMELINE.map((i) => i.cue)).size).toBe(TIMELINE.length);
+  });
+  it("not started: the first item, with a countdown only on event day before doors", () => {
+    expect(upNextLive(TIMELINE, null, DAY, at("18:00"))).toEqual({ kind: "soon", item: TIMELINE[0], index: 0, seconds: 45 * 60 });
+    expect(upNextLive(TIMELINE, null, DAY, at("19:30"))).toMatchObject({ kind: "before", index: 0 });
+    expect(upNextLive(TIMELINE, null, DAY, at("12:00", "2026-12-14"))).toMatchObject({ kind: "before", index: 0 });
+  });
+  it("follows the organizers, not the clock, once started", () => {
+    // running late: 20:30 by the clock, still pitching
+    expect(upNextLive(TIMELINE, 2, DAY, at("20:30"))).toEqual({ kind: "now", item: TIMELINE[2], index: 2, next: TIMELINE[3] });
+    expect(upNextLive(TIMELINE, TIMELINE.length - 1, DAY, at("20:55"))).toMatchObject({ kind: "now", next: null });
+    expect(upNextLive(TIMELINE, TIMELINE.length, DAY, at("21:30"))).toMatchObject({ kind: "done" });
+  });
+  it("puts the rocket on the dot of the item happening now", () => {
+    expect(flightLive(TIMELINE, null, DAY, at("18:40"))).toEqual({ kind: "before", seconds: 5 * 60 });
+    expect(flightLive(TIMELINE, null, "2026-12-15", at("10:00", "2026-12-14"))).toEqual({ kind: "before", seconds: null });
+    expect(flightLive(TIMELINE, 3, DAY, at("19:00"))).toEqual({ kind: "live", index: 3, fraction: 0 });
+    expect(flightLive(TIMELINE, TIMELINE.length, DAY, at("21:00"))).toEqual({ kind: "done" });
   });
 });

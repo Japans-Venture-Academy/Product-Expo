@@ -1,12 +1,13 @@
 "use client";
 
-import { closeRecallRound, openRecallRound, postAnnouncement, setCurrentPitch, setPhase } from "@/actions/admin";
+import { closeRecallRound, openRecallRound, postAnnouncement, setCurrentPitch, setPhase, setTimeline } from "@/actions/admin";
 import { buttonClass, Card, faintClass, mutedClass, secondaryButtonClass } from "@/components/ui";
 import { STARTUPS } from "@/content/startups";
+import { TIMELINE } from "@/content/timeline";
 import { remoteStepIndex, remoteSteps, type Op } from "@/lib/remote";
 import { ok, type ActionResult, type EventState } from "@/lib/types";
 
-const STEPS = remoteSteps(STARTUPS);
+const STEPS = remoteSteps(STARTUPS, TIMELINE);
 
 // Each Op is one existing admin action (each checks the admin cookie and the
 // phase rules on the server). A step stops at the first refusal.
@@ -22,6 +23,8 @@ function runOp(op: Op): Promise<ActionResult<unknown>> {
       return closeRecallRound();
     case "announce":
       return postAnnouncement(op.text);
+    case "timeline":
+      return setTimeline(op.index);
   }
 }
 
@@ -42,7 +45,7 @@ export function HostRemote({
   busy: boolean;
   run: (fn: () => Promise<ActionResult<unknown>>, success?: string) => Promise<void>;
 }) {
-  const index = remoteStepIndex(state, STARTUPS);
+  const index = remoteStepIndex(state, STARTUPS, TIMELINE);
   const now = STEPS[index];
   const next = STEPS[index + 1];
   const previous = STEPS[index - 1];
