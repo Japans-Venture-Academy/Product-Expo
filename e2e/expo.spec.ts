@@ -91,34 +91,43 @@ test("the whole event, end to end", async ({ browser }) => {
     await expect(aiko).toHaveURL(/\/guess$/, { timeout: 15_000 });
   });
 
-  await test.step("Aiko answers the quiz (all right except one)", async () => {
-    await expect(aiko.getByText(/Pick the true description/)).toBeVisible(LIVE);
+  await test.step("stamp office: Aiko files every crate (all right except one) and gets the Screener stamp", async () => {
+    const all = STARTUPS.length * 2;
+    await expect(aiko.getByTestId("screening-status")).toHaveText(/^Pick the true description/, LIVE);
+    await expect(aiko.getByTestId("filed-count")).toHaveText(`0 of ${all} answered`);
+    await expect(aiko.getByRole("img", { name: "Screener stamp" })).toHaveCount(0);
     const numbers = readRecallAnswers(); // the quoted keys hold the number answers too ("aeruba-n": 1)
+    // One startup at a time: tap its crate, then its two questions.
     for (const startup of STARTUPS) {
       const pick = startup.id === "weare" ? (answers.weare + 1) % 3 : answers[startup.id];
-      // The description options come first in the startup's group.
+      await aiko.getByRole("button", { name: `${startup.name} crate` }).click();
       await aiko.getByRole("group", { name: startup.name }).getByRole("radio").nth(pick).check();
       await expect(aiko.getByText("Saving…")).toHaveCount(0);
+      await expect(aiko.getByTestId(`crate-status-${startup.id}`)).toHaveText("1 of 2");
       // "Guess the number" (2026-12-11): its own group, named by the question.
       await aiko.getByRole("group", { name: startup.number.question }).getByRole("radio").nth(numbers[startup.number.id]).check();
       await expect(aiko.getByText("Saving…")).toHaveCount(0);
+      await expect(aiko.getByTestId(`crate-status-${startup.id}`)).toHaveText("Filed");
     }
-    const all = STARTUPS.length * 2;
-    await expect(aiko.getByText(`(${all}/${all} answered)`)).toBeVisible();
+    await expect(aiko.getByTestId("filed-count")).toHaveText(`${all} of ${all} answered`);
+    // The astronaut flies up and slams it on (a few seconds), right or wrong.
+    await expect(aiko.getByRole("img", { name: "Screener stamp" })).toBeVisible();
+    await expect(aiko.getByText("Stamped on your badge")).toBeVisible();
     await shot(aiko, "02-guess");
   });
 
   await test.step("admin closes guessing → Aiko's phone updates within 5s", async () => {
     const started = Date.now();
     await adminToggle(host, "Close guessing", "Open guessing");
-    await expect(aiko.getByText("Deal Screening is closed right now")).toBeVisible(LIVE);
+    await expect(aiko.getByTestId("screening-status")).toHaveText(`Deal Screening is closed. All ${STARTUPS.length * 2} answers are in.`, LIVE);
     console.log(`  phone saw "guessing closed" ${Date.now() - started}ms after the admin click`);
     await expect(aiko.getByRole("radio").first()).toBeDisabled();
   });
 
-  await test.step("the Home tab goes back to the launch pad, and the astronaut steps out", async () => {
-    // Keyboard, not a click: in dev mode Next's "N" badge sits over the Home tab.
-    await aiko.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).press("Enter");
+  await test.step("no tab bar in the stamp office: its Exit goes back to the launch pad, and the astronaut steps out", async () => {
+    await expect(aiko.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+    // Keyboard, not a click: in dev mode Next's "N" badge sits over the Exit arrow.
+    await aiko.getByRole("link", { name: "Exit", exact: true }).press("Enter");
     await expect(aiko).toHaveURL(/\/launchpad$/);
     await expect(aiko.getByRole("navigation", { name: "Main" })).toHaveCount(0);
     // Guessing is closed now: no "live" mark on the Screening section any more.
@@ -153,7 +162,7 @@ test("the whole event, end to end", async ({ browser }) => {
   await test.step("Q&A: Aiko asks the pitching startup, the question shows up in admin", async () => {
     await host.getByLabel("Current pitch").selectOption({ label: "Aeruba" });
     await host.getByRole("button", { name: "Set pitch" }).click();
-    await expect(host.getByRole("heading", { name: "Current pitch: Aeruba" })).toBeVisible();
+    await expect(host.getByRole("heading", { name: "On stage: Aeruba" })).toBeVisible();
     await adminToggle(host, "Open Q&A", "Close Q&A");
     // The remote follows switches flipped by hand.
     await expect(host.getByTestId("remote-now")).toHaveText("Aeruba Q&A");
@@ -277,6 +286,15 @@ test("the whole event, end to end", async ({ browser }) => {
 
   await test.step("reveal quiz and investing results", async () => {
     await adminToggle(host, "Reveal quiz", "Hide quiz results");
+    // The stamp office lights each crate: green for 2/2, yellow-green for 1/2.
+    // The Screener stamp stays: it was for answering everything.
+    await aiko.goto("/guess");
+    await expect(aiko.getByTestId("crate-status-weare")).toHaveText("1/2 right", LIVE);
+    for (const startup of STARTUPS.filter((s) => s.id !== "weare")) {
+      await expect(aiko.getByTestId(`crate-status-${startup.id}`)).toHaveText("2/2 right");
+    }
+    await expect(aiko.getByRole("img", { name: "Screener stamp" })).toBeVisible();
+    await shot(aiko, "06b-guess-revealed");
     await aiko.goto("/results");
     // Screening 7/8 (2 questions per startup) + recall 3/3 = 10 of 20.
     await expect(aiko.getByTestId("quiz-score")).toHaveText(`${STARTUPS.length * 2 - 1 + 3}/20`, LIVE);

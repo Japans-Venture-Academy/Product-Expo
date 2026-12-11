@@ -30,20 +30,40 @@ const GLYPH_OF: Record<StampId, string> = {
   invested: "chart",
 };
 
-/** One stamp disc on its own (Exit Day Wrapped shows the row). */
-export function StampDisc({ id, got, color }: { id: StampId; got: boolean; color: string }) {
+/** One stamp disc on its own (Exit Day Wrapped shows the row; the Deal
+ *  Screening room slams the Screener one onto its card). With a `label` it is
+ *  an image for screen readers. */
+export function StampDisc({
+  id,
+  got,
+  color,
+  size,
+  className = "",
+  label,
+}: {
+  id: StampId;
+  got: boolean;
+  color: string;
+  size?: number;
+  className?: string;
+  label?: string;
+}) {
   return (
-    <span className={`px-stamp ${got ? "got" : ""}`} style={{ "--c": color } as CSSProperties}>
+    <span
+      className={`px-stamp ${got ? "got" : ""} ${className}`}
+      style={{ "--c": color } as CSSProperties}
+      {...(label ? { role: "img", "aria-label": label } : {})}
+    >
       <span className="px-stamp-disc">
-        <Glyph rows={got ? GLYPHS[GLYPH_OF[id]] : LOCK} />
+        <Glyph rows={got ? GLYPHS[GLYPH_OF[id]] : LOCK} size={size} />
       </span>
     </span>
   );
 }
 
-function Glyph({ rows }: { rows: string[] }) {
+function Glyph({ rows, size = 28 }: { rows: string[]; size?: number }) {
   return (
-    <svg viewBox="0 0 7 7" width="28" height="28" shapeRendering="crispEdges" fill="currentColor" aria-hidden="true">
+    <svg viewBox="0 0 7 7" width={size} height={size} shapeRendering="crispEdges" fill="currentColor" aria-hidden="true">
       {rows.flatMap((row, y) => [...row].map((c, x) => (c === "#" ? <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" /> : null)))}
     </svg>
   );
