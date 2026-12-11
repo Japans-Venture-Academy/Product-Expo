@@ -2,17 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { mutedClass } from "@/components/ui";
+import { PLANETS, PlanetArt } from "@/components/timeline/planets";
 import { EVENT_DATE, EVENT_TZ, TIMELINE } from "@/content/timeline";
 import { type Flight, flightLive, flightProgress, formatCountdown, venueClock } from "@/lib/upnext";
 import { useEventState } from "@/lib/useEventState";
 
-// The /timeline list with a pixel rocket flying down its line, nose first.
-// The rocket sits where the evening is right now, as the organizers move it
-// (Host remote → event_state.timeline_now): parked above the first item before
-// the event, then on the dot of the item happening now.
-// Each time the page opens it slides there from the top; the line behind it
-// turns into a gold trail and the dots it passes light up.
+// The /timeline list inside the hologram: each item is a planet on the
+// rocket's trajectory, a dotted path that swings from planet to planet. A
+// hologram rocket flies along it, nose first, to where the evening is right
+// now, as the organizers move it (Host remote → event_state.timeline_now):
+// parked at the top before the event, then at the planet of the item happening
+// now. Each time the page opens it flies there from the top; the path behind
+// it turns solid and the planets it passes light up.
 //
 // `/timeline?at=19:30` shows the flight by the clock at that time on event
 // day instead (rehearsals).
@@ -35,7 +36,8 @@ const EVENT_DAY = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 }).format(new Date(`${EVENT_DATE}T00:00:00Z`));
 
-// 9 x 13 sprite, nose up ("." = transparent); drawn upside down so it flies nose first.
+// 9 x 13 sprite, nose up ("." = transparent). Drawn on its side, nose to the
+// right, so CSS motion along the path (offset-rotate: auto) points it where it flies.
 const SPRITE = [
   "....d....",
   "...hRr...",
@@ -51,47 +53,53 @@ const SPRITE = [
   "hR.KGK.rr",
   "...KkK...",
 ];
-// two flame frames, swapped by CSS, under the nozzle
+// two flame frames, swapped by CSS, behind the nozzle
 const FLAMES = [
   ["...YOY...", "...lOl...", "....Y....", "....E...."],
   ["...YOY...", "....O....", "...lYl...", "........."],
 ];
+// the hologram's greens and white (the rocket on the pad is red and white)
 const COLORS: Record<string, string> = {
-  d: "#760c13",
-  h: "#ff5f4d",
-  R: "#ec2424",
-  r: "#b5141b",
-  o: "#82819e",
+  d: "#2ee07a",
+  h: "#d4ffe6",
+  R: "#5dffa0",
+  r: "#16a052",
+  o: "#2a8f57",
   w: "#ffffff",
-  W: "#efeef9",
-  M: "#d8d7ec",
-  B: "#52b2ff",
-  K: "#363641",
-  G: "#a0a0ae",
-  k: "#61616f",
-  l: "#fff6c0",
-  Y: "#ffd23a",
-  O: "#ff9a1a",
-  E: "#ff5a1f",
+  W: "#e6fff0",
+  M: "#a8f5c9",
+  B: "#0b5c30",
+  K: "#1d7444",
+  G: "#8fdcb0",
+  k: "#2a8f57",
+  l: "#ffffff",
+  Y: "#d4ffe6",
+  O: "#7dffb5",
+  E: "#2ee07a",
 };
-const PX = 3; // screen pixels per sprite pixel
+const PX = 2; // screen pixels per sprite pixel
 const ROWS = SPRITE.length + FLAMES[0].length;
-const W = SPRITE[0].length * PX; // 27
-const H = ROWS * PX; // 51
-const PARK = 6; // while parked, the nose hovers this far above the first dot
-const FLY_MS = 2200; // the slide when the page opens
+const LEN = ROWS * PX; // 34: nose to flame tip
+const WIDE = SPRITE[0].length * PX; // 18
+const FLY_MS = 2200; // the flight when the page opens
 
-// One row of the sprite as rects; `row` counts from the nose-up top, drawn flipped.
+// The trajectory, in the track's own pixels.
+const COL = 64; // the column left of the text where the planets sit
+const START = LEN + 4; // the parked nose, above the first planet
+const SWING = 22; // how far the path swings out between two planets
+const GAP = 3; // the nose stops this far short of a planet's edge
+
+// One row of the sprite as rects; `row` counts from the nose, drawn nose right.
 function pixels(rows: string[], firstRow: number) {
   return rows.flatMap((line, r) =>
-    [...line].flatMap((ch, x) =>
+    [...line].flatMap((ch, y) =>
       ch === "."
         ? []
         : [
             <rect
-              key={`${r}-${x}`}
-              x={x * PX}
-              y={(ROWS - 1 - (firstRow + r)) * PX}
+              key={`${r}-${y}`}
+              x={(ROWS - 1 - (firstRow + r)) * PX}
+              y={y * PX}
               width={PX}
               height={PX}
               fill={COLORS[ch]}
@@ -103,7 +111,7 @@ function pixels(rows: string[], firstRow: number) {
 
 function RocketSprite() {
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} shapeRendering="crispEdges">
+    <svg viewBox={`0 0 ${LEN} ${WIDE}`} width={LEN} height={WIDE} shapeRendering="crispEdges">
       <g className="tlf-flame">{pixels(FLAMES[0], SPRITE.length)}</g>
       <g className="tlf-flame tlf-flame-b">{pixels(FLAMES[1], SPRITE.length)}</g>
       {pixels(SPRITE, 0)}
@@ -111,8 +119,52 @@ function RocketSprite() {
   );
 }
 
+type Pt = { x: number; y: number };
+// The path through the planets, its length, and how far along it the nose
+// stops for each planet (just short of its edge).
+type Course = { d: string; total: number; stops: number[] };
+
+const round = (n: number) => Math.round(n * 10) / 10;
+
+function curveLength(a: Pt, b: Pt, c: Pt, d: Pt): number {
+  let len = 0,
+    prev = a;
+  for (let i = 1; i <= 32; i++) {
+    const t = i / 32,
+      u = 1 - t;
+    const p = {
+      x: u * u * u * a.x + 3 * u * u * t * b.x + 3 * u * t * t * c.x + t * t * t * d.x,
+      y: u * u * u * a.y + 3 * u * u * t * b.y + 3 * u * t * t * c.y + t * t * t * d.y,
+    };
+    len += Math.hypot(p.x - prev.x, p.y - prev.y);
+    prev = p;
+  }
+  return len;
+}
+
+// From the parking spot, a curve to each planet in turn, swinging out to
+// alternate sides, like a rocket slinging from world to world.
+function plot(planets: Pt[]): Course {
+  const start = { x: planets[0].x, y: START };
+  let d = `M${round(start.x)} ${round(start.y)}`,
+    total = 0,
+    from = start;
+  const stops: number[] = [];
+  planets.forEach((to, i) => {
+    const dy = to.y - from.y;
+    const b = Math.min(SWING, dy * 0.6) * (i % 2 ? -1 : 1);
+    const c1 = { x: from.x + b, y: from.y + dy * 0.35 },
+      c2 = { x: to.x + b, y: to.y - dy * 0.35 };
+    d += ` C${round(c1.x)} ${round(c1.y)} ${round(c2.x)} ${round(c2.y)} ${round(to.x)} ${round(to.y)}`;
+    total += curveLength(from, c1, c2, to);
+    stops.push(Math.max(stops.at(-1) ?? 0, total - PLANETS[i % PLANETS.length].radius - GAP));
+    from = to;
+  });
+  return { d, total, stops };
+}
+
 function statusText(flight: Flight | null): string {
-  if (!flight) return " ";
+  if (!flight) return " ";
   if (flight.kind === "before")
     return flight.seconds === null
       ? `Lift-off ${EVENT_DAY} · ${TIMELINE[0].time}`
@@ -124,9 +176,11 @@ function statusText(flight: Flight | null): string {
 export function TimelineFlight() {
   const { state } = useEventState();
   const trackRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLOListElement>(null);
+  const scrolledRef = useRef(-1); // the item last scrolled into view
   // The clock only starts after mount, so the server and the phone render the same thing first.
   const [clock, setClock] = useState<Clock | null>(null);
-  const [dots, setDots] = useState<number[]>([]); // y of each dot's centre in the track
+  const [course, setCourse] = useState<Course | null>(null);
   const [flying, setFlying] = useState(false);
 
   useEffect(() => {
@@ -143,16 +197,15 @@ export function TimelineFlight() {
     const measure = () => {
       cancelAnimationFrame(raf);
       // Hidden while another page shows (Next keeps visited pages mounted):
-      // back to the pad, so it slides in again when the page comes back.
+      // back to the start, so it flies in again when the page comes back.
       if (track.offsetHeight === 0) return setFlying(false);
-      const top = track.getBoundingClientRect().top;
-      setDots(
-        [...track.querySelectorAll<HTMLElement>("[data-dot]")].map((dot) => {
-          const r = dot.getBoundingClientRect();
-          return r.top - top + r.height / 2;
-        }),
-      );
-      // two frames: the parked position is painted first, then the slide starts
+      const box = track.getBoundingClientRect();
+      const planets = [...track.querySelectorAll<HTMLElement>("[data-planet]")].map((el) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.left - box.left, y: r.top - box.top };
+      });
+      if (planets.length) setCourse(plot(planets));
+      // two frames: the parked position is painted first, then the flight starts
       raf = requestAnimationFrame(() => (raf = requestAnimationFrame(() => setFlying(true))));
     };
     const observer = new ResizeObserver(measure);
@@ -168,15 +221,15 @@ export function TimelineFlight() {
     : clock.preview
       ? flightProgress(TIMELINE, EVENT_DATE, clock)
       : state && flightLive(TIMELINE, state.timeline_now, EVENT_DATE, clock);
-  const ready = !!flight && dots.length === TIMELINE.length;
-  const park = ready ? dots[0] - PARK : 0;
-  let nose = park;
+  const ready = !!flight && course?.stops.length === TIMELINE.length;
+  const stops = course?.stops ?? [];
+  let nose = 0; // how far along the path the nose is
   if (ready && flying && flight?.kind === "live") {
-    const from = dots[flight.index],
-      to = dots[flight.index + 1] ?? from;
+    const from = stops[flight.index],
+      to = stops[flight.index + 1] ?? from;
     nose = from + (to - from) * flight.fraction;
-  } else if (ready && flying && flight?.kind === "done") nose = dots[dots.length - 1];
-  // items that have started (their dot is lit) and the one under way now
+  } else if (ready && flying && flight?.kind === "done") nose = stops[stops.length - 1];
+  // items that have started (their planet is lit) and the one under way now
   const started =
     !flight || flight.kind === "before"
       ? 0
@@ -184,61 +237,85 @@ export function TimelineFlight() {
         ? TIMELINE.length
         : flight.index + 1;
   const current = flight?.kind === "live" ? flight.index : -1;
-  const travel = Math.max(1, nose - park);
+  const focus = flight?.kind === "done" ? TIMELINE.length - 1 : current;
+  const total = course?.total ?? 1;
+  const travel = Math.max(1, nose);
+
+  // Once the rocket sets off, and whenever it moves on to another item,
+  // bring the item it flies to into view.
+  useEffect(() => {
+    if (!flying) {
+      scrolledRef.current = -1;
+      return;
+    }
+    if (focus < 0 || scrolledRef.current === focus) return;
+    scrolledRef.current = focus;
+    const item = listRef.current?.children[focus];
+    if (!(item instanceof HTMLElement)) return;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    item.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+  }, [flying, focus]);
 
   return (
     <>
-      <p className={`eyebrow mb-4 ${flight && flight.kind !== "before" ? "!text-[#ffd84a]" : ""}`}>
-        {statusText(flight)}
-      </p>
-      <div
-        ref={trackRef}
-        className="relative ml-2 border-l border-transparent pt-12 [border-image:linear-gradient(to_bottom,var(--color-jva),rgba(233,29,29,0.25),rgba(255,255,255,0.08))_1]"
-      >
-        <span
-          aria-hidden="true"
-          className={`tlf-trail ${flying ? "is-flying" : ""}`}
-          style={{ height: flying && started > 0 ? nose : 0 }}
-        />
-        <span
-          aria-hidden="true"
-          className={`tlf-rocket ${flying ? "is-flying" : ""}`}
-          style={{ transform: `translate3d(0, ${nose - H}px, 0)`, opacity: ready ? 1 : 0 }}
-        >
-          <RocketSprite />
-        </span>
-        <ol>
-          {TIMELINE.map((item, i) => {
-            const lit = flying && i < started;
-            return (
-              <li
-                key={`${item.time}-${item.title}`}
-                aria-current={i === current ? "step" : undefined}
-                className={`relative mb-6 ml-5 last:mb-0 ${current > i ? "opacity-60" : ""}`}
-              >
-                <span
-                  aria-hidden="true"
-                  data-dot
-                  className={`tlf-dot absolute -left-[26.5px] top-1.5 h-3 w-3 rounded-full border-2 border-canvas bg-jva-hi shadow-[0_0_10px_rgba(255,40,30,0.8)] ${lit ? "is-lit" : ""} ${lit && i === current ? "is-now" : ""}`}
-                  // light up roughly when the sliding rocket reaches this dot
-                  style={{
-                    transitionDelay: lit
-                      ? `${Math.round((((dots[i] ?? park) - park) / travel) * FLY_MS * 0.75)}ms`
-                      : "0ms",
-                  }}
-                />
-                <p className="flex items-center gap-2 font-mono text-xs font-medium tracking-wide text-jva-text">
-                  {item.time}
-                  {i === current && <span className="tlf-now">Now</span>}
-                </p>
-                <p className="mt-0.5 font-bold">{item.title}</p>
-                {item.description && (
-                  <p className={`mt-0.5 text-sm ${mutedClass}`}>{item.description}</p>
-                )}
-              </li>
-            );
-          })}
-        </ol>
+      <p className={`tlf-status ${flight && flight.kind !== "before" ? "is-on" : ""}`}>{statusText(flight)}</p>
+      <div className="tlf-scroll">
+        <div ref={trackRef} className="tlf-track" style={{ paddingTop: START + 26 }}>
+          {course && (
+            <svg aria-hidden="true" className="tlf-path">
+              <path className="tlf-path-ahead" d={course.d} />
+              <path
+                className={`tlf-path-trail ${flying ? "is-flying" : ""}`}
+                d={course.d}
+                pathLength={course.total}
+                strokeDasharray={`${course.total} ${course.total}`}
+                strokeDashoffset={course.total - (started > 0 ? nose : 0)}
+              />
+            </svg>
+          )}
+          <span
+            aria-hidden="true"
+            className={`tlf-rocket ${flying ? "is-flying" : ""}`}
+            style={{
+              offsetPath: course ? `path("${course.d}")` : undefined,
+              offsetDistance: `${(nose / total) * 100}%`,
+              opacity: ready ? 1 : 0,
+            }}
+          >
+            <RocketSprite />
+          </span>
+          <ol ref={listRef} className="tlf-list" style={{ paddingLeft: COL }}>
+            {TIMELINE.map((item, i) => {
+              const lit = flying && i < started;
+              return (
+                <li
+                  key={`${item.time}-${item.title}`}
+                  aria-current={i === current ? "step" : undefined}
+                  className={`tlf-item ${current > i ? "is-past" : ""}`}
+                >
+                  <span
+                    aria-hidden="true"
+                    data-planet
+                    className={`tlf-planet ${lit ? "is-lit" : ""} ${lit && i === current ? "is-now" : ""}`}
+                    style={{
+                      left: -COL / 2,
+                      // light up roughly when the flying rocket reaches this planet
+                      transitionDelay: lit ? `${Math.round(((stops[i] ?? 0) / travel) * FLY_MS * 0.75)}ms` : "0ms",
+                    }}
+                  >
+                    <PlanetArt planet={PLANETS[i % PLANETS.length]} />
+                  </span>
+                  <p className="tlf-time">
+                    {item.time}
+                    {i === current && <span className="tlf-now">Now</span>}
+                  </p>
+                  <p className="tlf-title">{item.title}</p>
+                  {item.description && <p className="tlf-desc">{item.description}</p>}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       </div>
     </>
   );
