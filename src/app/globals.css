@@ -4886,12 +4886,537 @@ a.px-pill:active {
   }
 }
 
+/* ==========================================================================
+   Pitch Meeting (/pitch): the comms deck, a room inside the rocket
+   src/components/comms/ (room.ts paints the lit room behind the whole page,
+   3 CSS px per art pixel; CommsRoom.tsx puts the page in a column on top).
+   Unlike the cockpit and the fuel bay the page scrolls like a normal page,
+   so a phone keyboard can bring the question box and Send into view.
+   ========================================================================== */
+.cd-room {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  overflow: clip;
+  background: #050507;
+  color: #ecfbff;
+}
+.cd-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  image-rendering: pixelated;
+}
+/* 15px sides = the 4-pixel bezel and one pixel of wall, as in the cockpit */
+.cd-col {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: calc(18px + env(safe-area-inset-top)) 15px 0;
+}
+.cd-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cd-title {
+  margin-top: 6px;
+}
+/* the ON AIR sign: a lightbox, red and glowing while questions can be sent */
+.cd-onair {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px 6px;
+  border: 3px solid #0d0e11;
+  background: #24262c;
+  box-shadow: inset 0 0 0 2px #3a3d45;
+  font: 700 12px/1 var(--font-label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7d828c;
+}
+.cd-onair-lamp {
+  width: 6px;
+  height: 6px;
+  background: #4a4d55;
+}
+.cd-onair-on {
+  background: #d4142a;
+  box-shadow:
+    inset 0 0 0 2px #ff5a68,
+    0 0 16px rgba(255, 40, 60, 0.55);
+  color: #fff;
+  text-shadow: 0 0 6px rgba(255, 220, 220, 0.8);
+}
+.cd-onair-on .cd-onair-lamp {
+  background: #fff;
+  box-shadow: 0 0 6px #fff;
+  animation: cd-blink 1.6s steps(1) infinite;
+}
+
+/* the two screens: the page itself, inside bezels room.ts draws */
+.cd-screen {
+  position: relative;
+  overflow: hidden;
+  /* one-pixel stepped corners, matching the bezel */
+  clip-path: polygon(
+    0 3px, 3px 3px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px,
+    100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%,
+    3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px)
+  );
+  background: radial-gradient(ellipse 120% 90% at 50% 38%, #0d2630 0%, #071519 55%, #030809 100%);
+  font-family: var(--font-pixel);
+  text-shadow: 0 0 6px rgba(120, 230, 255, 0.22);
+}
+/* glass: scanlines on the 3px pixel grid, dark curved edges */
+.cd-glass {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0, 0, 0, 0.13) 2px 3px),
+    radial-gradient(ellipse 110% 105% at 50% 50%, transparent 62%, rgba(0, 0, 0, 0.45) 100%);
+}
+.cd-eyebrow {
+  font: 11px/1 var(--font-label);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ffd84a;
+}
+
+/* Command Center's live feed, on the wall */
+.cd-feed {
+  margin-top: 27px;
+  padding: 12px 12px 0;
+}
+.cd-feed-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.cd-live {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 10px/1 var(--font-label);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ff8a8a;
+}
+.cd-rec {
+  width: 6px;
+  height: 6px;
+  background: #ff3b4a;
+  box-shadow: 0 0 6px #ff3b4a;
+  animation: cd-blink 1.2s steps(1) infinite;
+}
+.cd-feed-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cd-cam {
+  flex: none;
+  border: 2px solid rgba(120, 225, 255, 0.3);
+  background: #06161c;
+}
+.cd-officer {
+  display: block;
+  width: 96px;
+  height: 96px;
+}
+.cd-officer-lid {
+  opacity: 0;
+  animation: cd-lid 5.5s steps(1) infinite;
+}
+.cd-officer-led {
+  animation: cd-blink 2.4s steps(1) infinite;
+}
+.cd-feed-info {
+  min-width: 0;
+}
+.cd-onstage {
+  font: 10px/1 var(--font-label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #ff6b81;
+}
+.cd-startup {
+  margin: 6px 0 8px;
+  font: 600 32px/1 var(--font-pixel);
+  color: #fff;
+  overflow-wrap: anywhere;
+  text-shadow: 0 0 10px rgba(120, 230, 255, 0.35);
+}
+.cd-sectors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.cd-sectors li {
+  padding: 2px 5px 1px;
+  font: 10px/1.2 var(--font-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #bff4ff;
+}
+/* what the officer says, as captions along the bottom of the feed */
+.cd-caption {
+  margin: 12px -12px 0;
+  padding: 8px 12px 11px;
+  border-top: 2px solid rgba(120, 225, 255, 0.15);
+  background: rgba(0, 0, 0, 0.55);
+  font: 15px/1.35 var(--font-pixel);
+  color: #fff;
+}
+.cd-caption-who {
+  margin-right: 8px;
+  padding: 2px 4px 1px;
+  background: #ffd84a;
+  color: #1a1400;
+  font: 700 8px/1 var(--font-label);
+  letter-spacing: 0.04em;
+  text-shadow: none;
+  vertical-align: 2px;
+}
+/* after a send: the picture jolts and he answers */
+.cd-feed-rx .cd-cam {
+  animation: cd-jolt 0.5s steps(1) 1;
+}
+.cd-feed-rx .cd-officer-mouth {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: cd-talk 0.5s steps(1) 3;
+}
+/* nobody on stage (and while loading): test-card colour bars */
+.cd-bars {
+  display: grid;
+  place-items: center;
+  min-height: 150px;
+  margin: 0 -12px;
+  background: linear-gradient(90deg, #7a7a7a 0 14.3%, #7a7a22 0 28.6%, #227a7a 0 42.9%, #227a22 0 57.2%, #7a227a 0 71.5%, #7a2222 0 85.8%, #22227a 0);
+}
+.cd-bars-box {
+  margin: 14px;
+  padding: 10px 14px 11px;
+  border: 3px solid #0d0e11;
+  background: #05080a;
+  box-shadow: inset 0 0 0 2px rgba(120, 225, 255, 0.25);
+  text-align: center;
+}
+.cd-bars-title {
+  font: 600 19px/1.2 var(--font-pixel);
+  color: #fff;
+}
+.cd-bars-sub {
+  margin-top: 4px;
+  font: 14px/1.3 var(--font-pixel);
+  color: #9fd8dd;
+}
+
+/* the terminal on his desk: the question box */
+.cd-term {
+  margin-top: 36px;
+  padding: 12px 12px 15px;
+}
+.cd-term-top {
+  margin-bottom: 12px;
+  color: #7fe3f0;
+}
+.cd-term-dot {
+  color: #ff2a2a;
+}
+.cd-term-title {
+  display: block;
+  font: 600 22px/1.1 var(--font-pixel);
+  color: #fff;
+}
+.cd-term-sub {
+  margin-top: 5px;
+  font: 15px/1.35 var(--font-pixel);
+  color: rgba(236, 251, 255, 0.7);
+}
+/* 16px text, or iPhones zoom the page in when the box gets focus */
+.cd-field {
+  display: block;
+  width: 100%;
+  height: 96px;
+  margin-top: 12px;
+  padding: 9px 11px;
+  border: 3px solid rgba(120, 225, 255, 0.28);
+  border-radius: 0;
+  background: rgba(0, 6, 8, 0.78);
+  color: #ecfbff;
+  font: 16px/1.35 var(--font-pixel);
+  caret-color: #7dffb5;
+  resize: none;
+  outline: none;
+}
+.cd-field::placeholder {
+  color: rgba(160, 230, 240, 0.35);
+}
+.cd-field:focus {
+  border-color: #5fe0f0;
+  box-shadow: 0 0 12px rgba(95, 224, 240, 0.3);
+}
+.cd-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 9px 0 11px;
+}
+.cd-status,
+.cd-count {
+  font: 10px/1 var(--font-label);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(191, 244, 255, 0.7);
+}
+.cd-status-sent {
+  color: #7dffb5;
+}
+.cd-count-high {
+  color: #ffb35c;
+}
+.cd-error {
+  margin-top: 12px;
+  padding: 8px 10px;
+  border-left: 4px solid #ff3b3b;
+  background: rgba(70, 6, 8, 0.85);
+  color: #ffd0d0;
+  font: 14px/1.35 var(--font-pixel);
+}
+.cd-closed-sent {
+  margin-top: 12px;
+}
+.cd-prompt {
+  margin-top: 20px;
+  font: 11px/1 var(--font-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #7dffb5;
+}
+.cd-cursor {
+  display: inline-block;
+  width: 7px;
+  height: 11px;
+  margin-left: 4px;
+  vertical-align: -1px;
+  background: currentColor;
+  animation: cd-blink 1s steps(1) infinite;
+}
+/* a recall round: the red alert, and the room pulses red */
+.cd-alert {
+  margin-bottom: 14px;
+  padding: 10px 12px 12px;
+  border: 3px solid #ff3b2f;
+  background: rgba(70, 6, 8, 0.9);
+  box-shadow: 0 0 16px rgba(255, 59, 47, 0.35);
+}
+.cd-alert-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 10px/1 var(--font-label);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ff9a8f;
+}
+.cd-alert-lamp {
+  width: 7px;
+  height: 7px;
+  background: #ff3b2f;
+  box-shadow: 0 0 6px #ff3b2f;
+  animation: cd-blink 0.9s steps(1) infinite;
+}
+.cd-alert-text {
+  margin-top: 8px;
+  font: 600 18px/1.25 var(--font-pixel);
+  color: #fff;
+}
+.cd-alert-link {
+  display: inline-block;
+  margin-top: 8px;
+  font: 16px/1.3 var(--font-pixel);
+  color: #ff9a8a;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.cd-alarm {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(ellipse 120% 90% at 50% 50%, transparent 55%, rgba(255, 30, 30, 0.28) 100%);
+  animation: cd-alarm 1s steps(2, jump-none) infinite alternate;
+}
+
+/* the desk: room.ts draws it; here are the mic's tap area and the Exit */
+.cd-desk {
+  position: relative;
+  flex: none;
+  height: calc(252px + env(safe-area-inset-bottom));
+  margin-top: auto;
+}
+.cd-exit {
+  position: absolute;
+  left: -6px;
+  bottom: max(4px, env(safe-area-inset-bottom));
+  z-index: 2;
+}
+/* placed by room.ts over the microphone it draws */
+.cd-mic {
+  position: absolute;
+  z-index: 2;
+  left: var(--cd-mic-x, -999px);
+  top: var(--cd-mic-y, 0);
+  width: var(--cd-mic-w, 0);
+  height: var(--cd-mic-h, 0);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cd-mic:disabled {
+  cursor: default;
+}
+/* the studio sign set into the desk's front edge under the mic (room.ts draws its
+   housing), like the ON AIR sign over a recording booth: green while you can
+   talk, red CLOSED while you can't */
+.cd-sign {
+  position: absolute;
+  z-index: 2;
+  left: var(--cd-sign-x, -999px);
+  top: var(--cd-sign-y, 0);
+  width: var(--cd-sign-w, 0);
+  height: var(--cd-sign-h, 0);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 2px;
+  border: 0;
+  background: #0f6b3a;
+  box-shadow:
+    inset 0 0 0 1px #4dff96,
+    0 0 14px rgba(61, 255, 122, 0.45);
+  color: #eafff1;
+  font: 700 9px/1 var(--font-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: 0 0 6px rgba(200, 255, 220, 0.85);
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cd-sign::before {
+  content: "";
+  flex: none;
+  width: 3px;
+  height: 3px;
+  background: #fff;
+  box-shadow: 0 0 4px #fff;
+}
+.cd-sign:active:not(:disabled) {
+  filter: brightness(1.25);
+}
+.cd-sign:disabled {
+  background: #d4142a;
+  box-shadow:
+    inset 0 0 0 1px #ff5a68,
+    0 0 16px rgba(255, 40, 60, 0.55);
+  color: #fff;
+  text-shadow: 0 0 6px rgba(255, 220, 220, 0.8);
+  cursor: default;
+}
+
+.cd-pilot {
+  z-index: 2;
+  pointer-events: none;
+}
+.cd-sign:focus-visible,
+.cd-alert-link:focus-visible {
+  outline: 2px solid #5fe0f0;
+  outline-offset: 2px;
+}
+
+@keyframes cd-blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+@keyframes cd-lid {
+  92% {
+    opacity: 1;
+  }
+  96% {
+    opacity: 0;
+  }
+}
+@keyframes cd-talk {
+  50% {
+    transform: scaleY(2);
+  }
+}
+@keyframes cd-jolt {
+  20% {
+    transform: translateX(3px);
+    filter: brightness(1.7);
+  }
+  40% {
+    transform: translateX(-3px);
+  }
+  60% {
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes cd-alarm {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cd-onair-on .cd-onair-lamp,
+  .cd-rec,
+  .cd-officer-lid,
+  .cd-officer-led,
+  .cd-feed-rx .cd-cam,
+  .cd-feed-rx .cd-officer-mouth,
+  .cd-cursor,
+  .cd-alert-lamp,
+  .cd-alarm {
+    animation: none;
+  }
+}
+
 /* Pixelify Sans draws "fi" as one broken glyph ("filed" read "Aled"). Last in
    the file, so it beats each rule above: their `font` shorthand resets it. */
 .so-room,
 .so-room *,
 .tl-scene,
-.tl-scene * {
+.tl-scene *,
+.cd-room,
+.cd-room * {
   font-feature-settings:
     "liga" 0,
     "clig" 0;
