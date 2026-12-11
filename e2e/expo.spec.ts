@@ -162,7 +162,7 @@ test("the whole event, end to end", async ({ browser }) => {
   await test.step("Q&A: Aiko asks the pitching startup, the question shows up in admin", async () => {
     await host.getByLabel("Current pitch").selectOption({ label: "Aeruba" });
     await host.getByRole("button", { name: "Set pitch" }).click();
-    await expect(host.getByRole("heading", { name: "Current pitch: Aeruba" })).toBeVisible();
+    await expect(host.getByRole("heading", { name: "On stage: Aeruba" })).toBeVisible();
     await adminToggle(host, "Open Q&A", "Close Q&A");
     // The remote follows switches flipped by hand.
     await expect(host.getByTestId("remote-now")).toHaveText("Aeruba Q&A");
