@@ -6,7 +6,7 @@ import { getQuizResults } from "@/actions/guess";
 import { getInvestingResults, type InvestingResults } from "@/actions/invest";
 import { Bar, Card, Loading, mutedClass, Notice, Page, Waiting } from "@/components/ui";
 import { Wrapped } from "@/components/Wrapped";
-import { RECALL_QUESTIONS, STARTUPS } from "@/content/startups";
+import { RECALL_QUESTIONS, SCREENING_IDS, STARTUPS } from "@/content/startups";
 import { formatYen } from "@/lib/constants";
 import { useAttendeeQuery } from "@/lib/identity";
 import { useEventState } from "@/lib/useEventState";
@@ -37,7 +37,7 @@ function QuizSection({ revealed }: { revealed: boolean }) {
           <span className="text-white/35">/{quiz.maxScore}</span>
         </p>
         <p className={`mt-2 text-sm tabular-nums ${mutedClass}`}>
-          Deal Screening {quiz.myScreeningScore}/{STARTUPS.length} · Recall {quiz.myRecallScore}/{RECALL_QUESTIONS.length}
+          Deal Screening {quiz.myScreeningScore}/{SCREENING_IDS.length} · Recall {quiz.myRecallScore}/{RECALL_QUESTIONS.length}
         </p>
         {quiz.myRank && (
           <p className={`mt-2 text-sm ${mutedClass}`}>
@@ -51,12 +51,17 @@ function QuizSection({ revealed }: { revealed: boolean }) {
           {STARTUPS.map((s) => {
             const correct = quiz.answers[s.id];
             const mine = quiz.myGuesses[s.id];
+            const number = quiz.answers[s.number.id];
+            const myNumber = quiz.myGuesses[s.number.id];
             return (
               <li key={s.id}>
                 <p className="font-bold">
                   {mine === correct ? "✅" : "❌"} {s.name}
                 </p>
                 <p className="mt-0.5 text-white/70">{s.quizOptions[correct]}</p>
+                <p className="mt-1 text-white/70">
+                  {myNumber === number ? "✅" : "❌"} {s.number.question} <b className="text-white">{s.number.options[number]}</b>
+                </p>
               </li>
             );
           })}

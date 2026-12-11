@@ -1,7 +1,7 @@
 "use server";
 
-import { ANSWERS } from "@/content/answers.server";
-import { RECALL_QUESTIONS, STARTUPS } from "@/content/startups";
+import { SCREENING_ANSWERS } from "@/content/answers.server";
+import { RECALL_QUESTIONS, SCREENING_IDS } from "@/content/startups";
 import { findAttendee, getEventState, guarded, selectAll } from "@/lib/attendee.server";
 import { closedRecallKey } from "@/lib/recall.server";
 import { rankQuiz, scoreGuesses } from "@/lib/scoring";
@@ -21,11 +21,14 @@ export async function getMyGuesses(token: string): Promise<ActionResult<Record<s
   });
 }
 
-export async function submitGuess(token: string, startupId: string, optionIndex: number): Promise<ActionResult> {
+// questionId is a Deal Screening question id (SCREENING_IDS): a startup id for
+// its description pick, or its "Guess the number" id ("aeruba-n"). The guesses
+// table keeps it in its startup_id column.
+export async function submitGuess(token: string, questionId: string, optionIndex: number): Promise<ActionResult> {
   return guarded(async () => {
     const me = await findAttendee(token);
     if (!me) return fail("UNKNOWN_ATTENDEE");
-    if (!STARTUPS.some((s) => s.id === startupId) || ![0, 1, 2].includes(optionIndex)) {
+    if (!SCREENING_IDS.includes(questionId) || ![0, 1, 2].includes(optionIndex)) {
       return fail("INVALID_INPUT");
     }
     const state = await getEventState();
@@ -34,7 +37,7 @@ export async function submitGuess(token: string, startupId: string, optionIndex:
     // updated_at is set by a database trigger, not here (quiz tie-break).
     const { error } = await serviceClient()
       .from("guesses")
-      .upsert({ attendee_id: me.id, startup_id: startupId, option_index: optionIndex });
+      .upsert({ attendee_id: me.id, startup_id: questionId, option_index: optionIndex });
     if (error) throw error;
     return ok(null);
   });
@@ -46,8 +49,8 @@ export type QuizResults =
       revealed: true;
       answers: Record<string, number>;
       myGuesses: Record<string, number>;
-      // Total = Deal Screening (1 per startup) + recall (1 per question of a
-      // closed round). maxScore = 4 + 12 = 16.
+      // Total = Deal Screening (2 per startup: the description and the number)
+      // + recall (1 per question of a closed round). maxScore = 8 + 12 = 20.
       myScore: number;
       myScreeningScore: number;
       myRecallScore: number;
@@ -93,7 +96,7 @@ export async function getQuizResults(token: string): Promise<ActionResult<QuizRe
     // is the key, and the key only covers closed rounds (F3), so answers to a
     // round that is still open neither score nor move the tie-break.
     const recallKey = closedRecallKey(state.recall_closed);
-    const key: Record<string, number> = { ...ANSWERS, ...recallKey };
+    const key: Record<string, number> = { ...SCREENING_ANSWERS, ...recallKey };
     const byAttendee = new Map<string, { startupId: string; optionIndex: number; updatedAt: string }[]>();
     const add = (attendeeId: string, itemId: string, optionIndex: number, updatedAt: string) => {
       const list = byAttendee.get(attendeeId) ?? [];
@@ -111,15 +114,15 @@ export async function getQuizResults(token: string): Promise<ActionResult<QuizRe
     );
 
     const mine = byAttendee.get(me.id) ?? [];
-    const myScreening = mine.filter((g) => g.startupId in ANSWERS);
+    const myScreening = mine.filter((g) => g.startupId in SCREENING_ANSWERS);
     return ok({
       revealed: true,
-      answers: { ...ANSWERS },
+      answers: { ...SCREENING_ANSWERS },
       myGuesses: Object.fromEntries(myScreening.map((g) => [g.startupId, g.optionIndex])),
       myScore: scoreGuesses(mine, key),
-      myScreeningScore: scoreGuesses(myScreening, ANSWERS),
+      myScreeningScore: scoreGuesses(myScreening, SCREENING_ANSWERS),
       myRecallScore: scoreGuesses(mine, recallKey),
-      maxScore: STARTUPS.length + RECALL_QUESTIONS.length,
+      maxScore: SCREENING_IDS.length + RECALL_QUESTIONS.length,
       myRank: ranking.find((r) => r.attendeeId === me.id)?.rank ?? null,
       entrants: ranking.length,
       leaderboard: ranking.slice(0, LEADERBOARD_SIZE).map((r) => ({

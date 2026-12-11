@@ -3216,6 +3216,49 @@ a.px-pill:active {
   font: 600 18px/1 var(--font-pixel);
   color: #1f8a4c;
 }
+
+/* Investment brief (2026-12-11): the same paper as the term sheet, 7 lines,
+   a stripe of the startup's colour on top. Opened from a tank's info card. */
+.fb-brief {
+  border-top: 6px solid var(--c);
+}
+.fb-brief-list {
+  margin-top: 10px;
+  display: grid;
+  gap: 9px;
+}
+.fb-brief-list > div + div {
+  padding-top: 9px;
+  border-top: 2px dashed #d6cdb9;
+}
+.fb-brief-list dt {
+  font: 700 9px/1 var(--font-label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8a7f6a;
+}
+.fb-brief-list dd {
+  margin-top: 4px;
+  font: 400 14px/1.35 var(--font-pixel);
+  color: #1b1d22;
+}
+.fb-brief-open {
+  margin-top: 10px;
+  width: 100%;
+  height: 40px;
+  background: #f3efe6;
+  box-shadow:
+    inset 0 2px 0 #fffdf7,
+    inset 0 -3px 0 #d9d1bf,
+    0 0 0 2px #0d0e11;
+  font: 700 11px/1 var(--font-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #1b1d22;
+}
+.fb-brief-open:active {
+  transform: translateY(1px);
+}
 .fb-stamp {
   position: absolute;
   top: 44%;

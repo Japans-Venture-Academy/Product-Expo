@@ -93,12 +93,18 @@ test("the whole event, end to end", async ({ browser }) => {
 
   await test.step("Aiko answers the quiz (all right except one)", async () => {
     await expect(aiko.getByText(/Pick the true description/)).toBeVisible(LIVE);
+    const numbers = readRecallAnswers(); // the quoted keys hold the number answers too ("aeruba-n": 1)
     for (const startup of STARTUPS) {
       const pick = startup.id === "weare" ? (answers.weare + 1) % 3 : answers[startup.id];
+      // The description options come first in the startup's group.
       await aiko.getByRole("group", { name: startup.name }).getByRole("radio").nth(pick).check();
       await expect(aiko.getByText("Saving…")).toHaveCount(0);
+      // "Guess the number" (2026-12-11): its own group, named by the question.
+      await aiko.getByRole("group", { name: startup.number.question }).getByRole("radio").nth(numbers[startup.number.id]).check();
+      await expect(aiko.getByText("Saving…")).toHaveCount(0);
     }
-    await expect(aiko.getByText(`(${STARTUPS.length}/${STARTUPS.length} answered)`)).toBeVisible();
+    const all = STARTUPS.length * 2;
+    await expect(aiko.getByText(`(${all}/${all} answered)`)).toBeVisible();
     await shot(aiko, "02-guess");
   });
 
@@ -218,6 +224,14 @@ test("the whole event, end to end", async ({ browser }) => {
     await expect(aiko.getByTestId("fund-breakdown")).toHaveText("¥1M + ¥200k due-diligence bonus");
     await aiko.getByRole("button", { name: "About CommuMate" }).click();
     await expect(aiko.getByText(STARTUPS.find((s) => s.id === "commumate")!.hook)).toBeVisible(); // shown once investing is open
+    // The investment brief (2026-12-11): sent only now that guessing is closed and investing is open.
+    await aiko.getByRole("button", { name: "Read the brief" }).click();
+    const brief = aiko.getByRole("dialog", { name: "CommuMate brief" });
+    await expect(brief).toContainText("Next milestone");
+    await expect(brief).toContainText("Open question");
+    await shot(aiko, "05a-brief");
+    await brief.getByRole("button", { name: "Back to the bay" }).click();
+    await expect(brief).toHaveCount(0);
     await aiko.getByRole("button", { name: "Close" }).click();
     await addSteps(aiko, "CommuMate", 16); // ¥800,000
     await expect(aiko.getByTestId("amount-commumate")).toHaveText("¥800,000");
@@ -264,8 +278,8 @@ test("the whole event, end to end", async ({ browser }) => {
   await test.step("reveal quiz and investing results", async () => {
     await adminToggle(host, "Reveal quiz", "Hide quiz results");
     await aiko.goto("/results");
-    // Screening 3/4 + recall 3/3 = 6 of 16.
-    await expect(aiko.getByTestId("quiz-score")).toHaveText(`${STARTUPS.length - 1 + 3}/16`, LIVE);
+    // Screening 7/8 (2 questions per startup) + recall 3/3 = 10 of 20.
+    await expect(aiko.getByTestId("quiz-score")).toHaveText(`${STARTUPS.length * 2 - 1 + 3}/20`, LIVE);
     await expect(aiko.getByText("The investment ranking is revealed after investing closes.")).toBeVisible();
 
     await adminToggle(host, "Close investing", "Open investing");

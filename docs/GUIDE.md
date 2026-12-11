@@ -14,11 +14,11 @@ At the Product Expo (Tue 15 Dec 2026), 4 startups pitch on stage. Everyone in th
 | 2 | Lands on the **launch pad**: a pixel rocket on its tower. Each part of the rocket is a door, from the bottom up: Invest, Badge, Screening, Pitch, Exit (the green Timeline hologram is a door too, and the General in green beside the rocket calls you over to the Internship Board). Tapping one walks the astronaut inside and opens that page. A red **LIVE** badge marks whatever is open right now. | `/launchpad` |
 | 2b | **Badge** (or "My badge"): sees their profile, QR card and a recommended internship (and where its booth is). When another attendee scans their QR card, that person also sees a few questions to ask them, picked from their profile. The question wording lives in `src/content/questions.ts`. | `/dashboard` |
 | 2c | **Internship Board** (tap the General on the launch pad and talk to him, or the button in the Badge page's internship card): a 1-minute "what kind of intern are you?" quiz. The result is a flip card (type, strengths, a startup match) and a button to the JVA Internship Board website. Nothing is saved on the server. The questions and types live in `src/content/interntype.ts`. | `/internships` |
-| 3 | **Deal Screening**: guesses what each startup really does | `/guess` |
+| 3 | **Deal Screening**: guesses what each startup really does, and one number from its pitch ("Guess the number") | `/guess` |
 | 4 | **Pitch Meeting**: sends questions to the startup on stage ("Ask the Founder") | `/pitch` |
 | 5 | **Recall round** after each pitch: 3 quick questions about the team that just pitched. Right answers add bonus money to their fund (up to +¥200,000 per round). | top of `/guess` |
-| 6 | **Term Sheet**: invests their fund (¥1,000,000 + recall bonus, clearly marked "not real money") with the sliders, or with −/+ (¥50,000 steps) and "Fill the rest" in each tank's card. They must place the whole fund before pressing Invest; a line says how much is left. Invest brings up a **term sheet** with their name and split, which they **sign with a finger** (the signature stays on their phone); signing saves. Right after, an optional card asks **why** they backed each startup (one tap: Team, Market, Product, Traction or Impact). Organizers see the counts under "Why they invested" in `/admin`, to pass on to the founders. While it's open they only see how many people have invested, not who's winning. | `/invest` |
-| 7 | **Exit Day**: sees their score (Deal Screening + recall, out of 16) and which startup won the Audience Award | `/results` |
+| 6 | **Term Sheet**: invests their fund (¥1,000,000 + recall bonus, clearly marked "not real money") with the sliders, or with −/+ (¥50,000 steps) and "Fill the rest" in each tank's card. Each tank's card also has **Read the brief**: the same 7 lines for every startup (Problem, Solution, Customer, Evidence, Ask, Next milestone, Open question). They must place the whole fund before pressing Invest; a line says how much is left. Invest brings up a **term sheet** with their name and split, which they **sign with a finger** (the signature stays on their phone); signing saves. Right after, an optional card asks **why** they backed each startup (one tap: Team, Market, Product, Traction or Impact). Organizers see the counts under "Why they invested" in `/admin`, to pass on to the founders. While it's open they only see how many people have invested, not who's winning. | `/invest` |
+| 7 | **Exit Day**: sees their score (Deal Screening + recall, out of 20) and which startup won the Audience Award | `/results` |
 
 The networking-group page (`/group`) still exists but is hidden from the menu: groups are not used on the night.
 
@@ -89,8 +89,9 @@ All event content lives in `src/content/`. You can ask Claude, for example: *"Re
 
 | File | What's inside |
 |---|---|
-| `startups.ts` | The 4 startups: name, color, sector tag, a one-line hook, 3 facts, 3 Deal Screening options (1 true + 2 fake) and 3 recall questions. |
-| `answers.server.ts` | Which option is true for each startup (`ANSWERS`) and for each recall question (`RECALL_ANSWERS`). **Counting starts at 0**: 0 = first, 1 = second, 2 = third. |
+| `startups.ts` | The 4 startups: name, color, sector tag, a one-line hook, 3 facts, 3 Deal Screening options (1 true + 2 fake, all from the same field), a "Guess the number" question (`number`) and 3 recall questions. |
+| `answers.server.ts` | Which option is true for each startup (`ANSWERS`), each number question (`NUMBER_ANSWERS`) and each recall question (`RECALL_ANSWERS`). **Counting starts at 0**: 0 = first, 1 = second, 2 = third. |
+| `briefs.server.ts` | The investment brief of each startup: Problem, Solution, Customer, Evidence, Ask, Next milestone, Open question. Phones see it in the Term Sheet (tap a tank, then "Read the brief") only once investing opens. |
 | `internships.ts` | The internship board (used for recommendations); `booth` marks companies with a booth |
 | `sectors.ts` | Interest sectors people can pick |
 | `starters.ts` | Conversation starters for groups |

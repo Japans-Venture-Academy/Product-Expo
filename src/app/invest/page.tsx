@@ -3,14 +3,16 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
-import { getMyInvestments, setInvestReason, submitInvestments } from "@/actions/invest";
+import { getBriefs, getMyInvestments, setInvestReason, submitInvestments } from "@/actions/invest";
 import { FuelBay } from "@/components/fuelbay/FuelBay";
+import { BriefSheet } from "@/components/fuelbay/BriefSheet";
 import { TermSheet } from "@/components/fuelbay/TermSheet";
 import { Loading, Notice, Page } from "@/components/ui";
 import { INVEST_REASONS, type InvestReason } from "@/content/reasons";
 import { TIMELINE } from "@/content/timeline";
 import { STARTUPS } from "@/content/startups";
 import { formatYen, INVEST_STEP, PROGRESS_POLL_MS } from "@/lib/constants";
+import { briefsAvailable } from "@/lib/brief";
 import { useAttendeeQuery, useResultHandler } from "@/lib/identity";
 import { investedKey, signatureKey, writeStored } from "@/lib/storage";
 import { browserClient } from "@/lib/supabase/browser";
@@ -71,6 +73,13 @@ export default function InvestPage() {
   const [sheetError, setSheetError] = useState<string | null>(null);
   const [celebrate, setCelebrate] = useState(0);
   const [infoId, setInfoId] = useState<string | null>(null);
+  // The investment brief open on top of the info card (approved 2026-12-11).
+  const [briefId, setBriefId] = useState<string | null>(null);
+  // Briefs say what each startup does: the server sends them only once
+  // guessing is closed and investing is open or revealed.
+  const canBrief = state ? briefsAvailable(state) : null;
+  const { result: briefResult } = useAttendeeQuery(getBriefs, canBrief);
+  const briefs = canBrief && briefResult?.ok && briefResult.data.available ? briefResult.data.briefs : null;
   const [activeId, setActiveId] = useState<string | null>(null);
   // The −/+ buttons in the info card make the astronaut reach for that fader
   // for a moment, like dragging it does.
@@ -89,18 +98,19 @@ export default function InvestPage() {
     const timer = setTimeout(() => setNotice((n) => (n?.id === notice.id ? null : n)), TOAST_MS);
     return () => clearTimeout(timer);
   }, [notice]);
-  // Escape closes the info card (or the reasons card).
-  const overlayOpen = !!infoId || reasonsFor !== null;
+  // Escape closes the brief first, then the info card (or the reasons card).
+  const overlayOpen = !!infoId || reasonsFor !== null || !!briefId;
   useEffect(() => {
     if (!overlayOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
+      if (briefId) return setBriefId(null);
       setInfoId(null);
       setReasonsFor(null);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [overlayOpen]);
+  }, [overlayOpen, briefId]);
 
   if (!result || !state) return <Page title="Term Sheet"><Loading /></Page>;
   if (!result.ok) return <Page title="Term Sheet"><Notice tone="error">{result.message}</Notice></Page>;
@@ -306,6 +316,7 @@ export default function InvestPage() {
   );
 
   const shown = STARTUPS.find((s) => s.id === infoId);
+  const briefShown = STARTUPS.find((s) => s.id === briefId);
   const info = shown && (
     <div className="fb-info" role="dialog" aria-label={shown.name} style={{ "--c": shown.color } as CSSProperties}>
       <div className="flex items-start justify-between gap-3">
@@ -328,6 +339,11 @@ export default function InvestPage() {
               </li>
             ))}
           </ul>
+          {briefs?.[shown.id] && (
+            <button type="button" className="fb-brief-open" onClick={() => setBriefId(shown.id)}>
+              Read the brief
+            </button>
+          )}
         </>
       ) : (
         <p className="fb-info-hook">What they do is a secret until investing opens.</p>
@@ -448,6 +464,15 @@ export default function InvestPage() {
         hud={hud}
         bar={bar}
       />
+      {briefShown && briefs?.[briefShown.id] && (
+        <BriefSheet
+          name={briefShown.name}
+          tag={briefShown.tag}
+          color={briefShown.color}
+          brief={briefs[briefShown.id]}
+          onClose={() => setBriefId(null)}
+        />
+      )}
       {open && sheet && (
         <TermSheet
           investor={result.data.name}

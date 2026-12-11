@@ -6,7 +6,7 @@ import { useState } from "react";
 import { getMyGuesses, submitGuess } from "@/actions/guess";
 import { getMyRecallResults, submitRecallAnswer, type RecallRoundResult } from "@/actions/recall";
 import { Card, faintClass, linkClass, Loading, Notice, Page, Waiting } from "@/components/ui";
-import { STARTUPS } from "@/content/startups";
+import { SCREENING_IDS, STARTUPS } from "@/content/startups";
 import { formatYen } from "@/lib/constants";
 import { useAttendeeQuery, useResultHandler } from "@/lib/identity";
 import type { EventState } from "@/lib/types";
@@ -179,26 +179,27 @@ export default function GuessPage() {
   const guesses = { ...result.data, ...picked };
   const open = state.guessing_open;
 
-  async function choose(startupId: string, optionIndex: number) {
+  // questionId: a startup id (its description pick) or its number question id.
+  async function choose(questionId: string, optionIndex: number) {
     if (!token) return;
-    setSaving(startupId);
+    setSaving(questionId);
     setError(null);
-    const previous = picked[startupId];
-    setPicked((p) => ({ ...p, [startupId]: optionIndex }));
+    const previous = picked[questionId];
+    setPicked((p) => ({ ...p, [questionId]: optionIndex }));
     try {
-      const r = handle(await submitGuess(token, startupId, optionIndex));
+      const r = handle(await submitGuess(token, questionId, optionIndex));
       if (!r.ok) {
         setError(r.message);
-        setPicked((p) => ({ ...p, [startupId]: previous }));
+        setPicked((p) => ({ ...p, [questionId]: previous }));
       }
     } catch {
       setError("Couldn't save. Please try again.");
-      setPicked((p) => ({ ...p, [startupId]: previous }));
+      setPicked((p) => ({ ...p, [questionId]: previous }));
     }
     setSaving(null);
   }
 
-  const answered = STARTUPS.filter((s) => guesses[s.id] !== undefined).length;
+  const answered = SCREENING_IDS.filter((id) => guesses[id] !== undefined).length;
 
   return (
     <Page title="Deal Screening">
@@ -206,7 +207,7 @@ export default function GuessPage() {
 
       {open ? (
         <Notice>
-          Pick the true description for each startup. You can change your answers until Deal Screening closes. ({answered}/{STARTUPS.length} answered)
+          Pick the true description for each startup, then guess its number. You can change your answers until Deal Screening closes. ({answered}/{SCREENING_IDS.length} answered)
         </Notice>
       ) : state.quiz_revealed ? (
         <Notice tone="success">
@@ -217,12 +218,12 @@ export default function GuessPage() {
       )}
       {error && <Notice tone="error">{error}</Notice>}
 
-      {/* progress through the startups */}
+      {/* progress through the questions (2 per startup) */}
       <div className="mb-4 flex gap-1.5" aria-hidden="true">
-        {STARTUPS.map((s) => (
+        {SCREENING_IDS.map((id) => (
           <span
-            key={s.id}
-            className={`h-1 flex-1 rounded-full transition-colors duration-500 ${guesses[s.id] !== undefined ? "bg-gradient-to-r from-orange to-jva shadow-[0_0_8px_rgba(255,60,40,0.6)]" : "bg-white/10"}`}
+            key={id}
+            className={`h-1 flex-1 rounded-full transition-colors duration-500 ${guesses[id] !== undefined ? "bg-gradient-to-r from-orange to-jva shadow-[0_0_8px_rgba(255,60,40,0.6)]" : "bg-white/10"}`}
           />
         ))}
       </div>
@@ -236,7 +237,8 @@ export default function GuessPage() {
               </span>
               {startup.name}
             </legend>
-            <div className="mt-3 space-y-2">
+            <p className="eyebrow mt-3">What do they do?</p>
+            <div className="mt-2 space-y-2">
               {startup.quizOptions.map((option, index) => {
                 const selected = guesses[startup.id] === index;
                 return (
@@ -254,6 +256,31 @@ export default function GuessPage() {
               })}
             </div>
             {saving === startup.id && <p className={`mt-2 text-xs ${faintClass}`}>Saving…</p>}
+            {/* "Guess the number" (2026-12-11): a number from the deck, shown on stage. */}
+            <fieldset className="mt-5">
+              <legend className="text-sm font-bold leading-snug text-white">
+                <span className="eyebrow block">Guess the number · {startup.number.lens}</span>
+                <span className="mt-1 block">{startup.number.question}</span>
+              </legend>
+              <div className="mt-2 space-y-2">
+                {startup.number.options.map((option, index) => {
+                  const selected = guesses[startup.number.id] === index;
+                  return (
+                    <label key={index} className={optionClass(selected, open)}>
+                      <input
+                        type="radio"
+                        name={startup.number.id}
+                        className={radioClass}
+                        checked={selected}
+                        onChange={() => choose(startup.number.id, index)}
+                      />
+                      <span>{option}</span>
+                    </label>
+                  );
+                })}
+              </div>
+              {saving === startup.number.id && <p className={`mt-2 text-xs ${faintClass}`}>Saving…</p>}
+            </fieldset>
           </fieldset>
         </Card>
       ))}
