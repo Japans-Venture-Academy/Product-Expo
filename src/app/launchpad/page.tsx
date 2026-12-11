@@ -79,13 +79,13 @@ export default function LaunchpadPage() {
   }, [live]);
 
   // Doors light up as the evening reaches each part (whole room, not per phone):
-  // badge from the start, then Screening, Pitch, Invest, and Exit at the reveal.
+  // Screening, Pitch, Invest, and Exit at the reveal.
   const revealed = !!state?.investing_revealed;
   const screeningLit = !!state && (state.guessing_open || state.quiz_revealed || state.current_pitch !== null || state.recall_closed.length > 0 || state.investing_open || revealed);
   const pitchLit = !!state && (state.current_pitch !== null || state.recall_closed.length > 0 || state.investing_open || revealed);
   const investLit = !!state && (state.investing_open || revealed);
   const lit = useMemo(() => {
-    const ids = new Set<TargetId>(["badge"]);
+    const ids = new Set<TargetId>();
     if (screeningLit) ids.add("quiz");
     if (pitchLit) ids.add("pitch");
     if (investLit) ids.add("invest");
