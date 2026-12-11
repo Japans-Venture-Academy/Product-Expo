@@ -110,6 +110,24 @@ export async function addSteps(page: Page, startup: string, n: number): Promise<
   for (let i = 0; i < n; i++) await fader.press("ArrowUp");
 }
 
+// On the open term sheet (after pressing Invest): sign with a drawn stroke,
+// like a finger on the pad, press "Sign & invest" and wait for the stamp.
+export async function signSheet(page: Page): Promise<void> {
+  const sheet = page.getByRole("dialog", { name: "Term sheet" });
+  const sign = sheet.getByRole("button", { name: "Sign & invest" });
+  await expect(sign).toBeDisabled(); // nothing signed yet
+  const box = await sheet.getByTestId("signature-pad").boundingBox();
+  if (!box) throw new Error("signature pad is not on screen");
+  const x = box.x + 24;
+  const y = box.y + box.height * 0.6;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (const [dx, dy] of [[40, -18], [80, 8], [120, -14], [160, 6]]) await page.mouse.move(x + dx, y + dy, { steps: 4 });
+  await page.mouse.up();
+  await sign.click();
+  await expect(sheet.getByRole("status")).toHaveText("Deal closed!");
+}
+
 export async function shot(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: `test-results/screens/${name}.png`, fullPage: true });
 }

@@ -21,6 +21,8 @@ export type MyInvestments = {
   bonuses: RoundResult[];
   /** My one-tap reason per startup I backed (only my own). */
   reasons: Record<string, InvestReason>;
+  /** My own display name, for the term sheet I sign. */
+  name: string;
 };
 
 export async function getMyInvestments(token: string): Promise<ActionResult<MyInvestments>> {
@@ -37,6 +39,7 @@ export async function getMyInvestments(token: string): Promise<ActionResult<MyIn
     if (error) throw error;
     if (reasons.error) throw reasons.error;
     return ok({
+      name: me.name,
       reasons: Object.fromEntries(reasons.data.filter((r) => isInvestReason(r.reason)).map((r) => [r.startup_id, r.reason as InvestReason])),
       allocations: Object.fromEntries(data.map((i) => [i.startup_id, i.amount])),
       ownStartupId: me.startup_id,

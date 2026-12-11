@@ -5,13 +5,14 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 
 import { getMyInvestments, setInvestReason, submitInvestments } from "@/actions/invest";
 import { FuelBay } from "@/components/fuelbay/FuelBay";
+import { TermSheet } from "@/components/fuelbay/TermSheet";
 import { Loading, Notice, Page } from "@/components/ui";
 import { INVEST_REASONS, type InvestReason } from "@/content/reasons";
 import { TIMELINE } from "@/content/timeline";
 import { STARTUPS } from "@/content/startups";
 import { formatYen, INVEST_STEP, PROGRESS_POLL_MS } from "@/lib/constants";
 import { useAttendeeQuery, useResultHandler } from "@/lib/identity";
-import { investedKey, writeStored } from "@/lib/storage";
+import { investedKey, signatureKey, writeStored } from "@/lib/storage";
 import { browserClient } from "@/lib/supabase/browser";
 import { useEventState, useVisiblePolling } from "@/lib/useEventState";
 
@@ -41,11 +42,15 @@ function useInvestorCount(enabled: boolean): number | null {
 // How long the "saved" toast stays up. Matches the .toast-pop animation.
 const TOAST_MS = 2600;
 
-// An error notice (stays until the next change). Built out here so the
-// React Compiler's purity check doesn't mistake the reason-chip handler,
-// which only runs on a tap, for render code.
-function errorNotice(text: string) {
-  return { tone: "error" as const, text, id: Date.now() };
+// A notice for the bar. Built out here so the React Compiler's purity check
+// doesn't mistake tap handlers (reason chips, the term sheet) for render code.
+function noticeOf(tone: "success" | "error", text: string) {
+  return { tone, text, id: Date.now() };
+}
+
+// The date on the term sheet, e.g. "15 Dec 2026".
+function todayLabel(): string {
+  return new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
 // The Term Sheet is the rocket's fuel bay: each startup is a glass tank of
@@ -59,7 +64,11 @@ export default function InvestPage() {
   const investors = useInvestorCount(!!state?.investing_open);
   const [draft, setDraft] = useState<Record<string, number> | null>(null);
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string; id: number } | null>(null);
-  const [saving, setSaving] = useState(false);
+  // The term sheet (2026-12-11): the red button brings it up with the split
+  // as it stood; signing it saves. null while it is closed.
+  const [sheet, setSheet] = useState<{ amounts: Record<string, number>; date: string } | null>(null);
+  const [sheetStatus, setSheetStatus] = useState<"idle" | "saving" | "signed">("idle");
+  const [sheetError, setSheetError] = useState<string | null>(null);
   const [celebrate, setCelebrate] = useState(0);
   const [infoId, setInfoId] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -130,30 +139,54 @@ export default function InvestPage() {
     releaseRef.current = setTimeout(() => setActiveId(null), 900);
   }
 
-  async function invest() {
-    if (!token || remaining !== 0 || saving) return;
-    setSaving(true);
+  // The red button: bring up the term sheet with the split as it is now.
+  function openSheet() {
+    if (remaining !== 0 || sheet) return;
+    setInfoId(null);
+    setReasonsFor(null);
     setNotice(null);
+    setSheetError(null);
+    setSheetStatus("idle");
+    setSheet({ amounts, date: todayLabel() });
+  }
+
+  // "Sign & invest": save the split on the sheet. The stamp lands on success;
+  // on failure the sheet stays up with the reason, so they can try again.
+  async function signAndInvest() {
+    if (!token || !sheet || sheetStatus !== "idle") return;
+    setSheetStatus("saving");
+    setSheetError(null);
     try {
-      const r = handle(await submitInvestments(token, amounts));
+      const r = handle(await submitInvestments(token, sheet.amounts));
       if (r.ok) {
-        setNotice({ tone: "success", text: "Investments saved. Edit until investing closes.", id: Date.now() });
-        // Right after investing, ask why (optional, one tap per startup).
-        const backed = Object.fromEntries(STARTUPS.filter((s) => s.id !== ownStartupId && (amounts[s.id] ?? 0) > 0).map((s) => [s.id, amounts[s.id]]));
-        setInfoId(null);
-        setReasonsFor(Object.keys(backed).length > 0 ? backed : null);
+        setSheetStatus("signed");
         setDraft(null);
-        setCelebrate((n) => n + 1);
         // tells the bottom nav to stop pulsing the Invest tab
         writeStored(investedKey(state!.event_epoch), "1");
         reload();
-      } else {
-        setNotice({ tone: "error", text: r.message, id: Date.now() });
+        return;
       }
+      setSheetError(r.message);
     } catch {
-      setNotice({ tone: "error", text: "Couldn't save. Please try again.", id: Date.now() });
+      setSheetError("Couldn't save. Please try again.");
     }
-    setSaving(false);
+    setSheetStatus("idle");
+  }
+
+  // After the stamp: back to the bay, the tanks light up, and the
+  // "Why did you back them?" card asks (optional, one tap per startup).
+  function closeSheet() {
+    const signed = sheetStatus === "signed";
+    const backed = sheet
+      ? Object.fromEntries(STARTUPS.filter((s) => s.id !== ownStartupId && (sheet.amounts[s.id] ?? 0) > 0).map((s) => [s.id, sheet.amounts[s.id]]))
+      : {};
+    setSheet(null);
+    setSheetStatus("idle");
+    setSheetError(null);
+    if (!signed) return;
+    setNotice(noticeOf("success", "Investments saved. Edit until investing closes."));
+    setCelebrate((n) => n + 1);
+    setReasonsFor(Object.keys(backed).length > 0 ? backed : null);
   }
 
   // One tap saves at once (like a Deal Screening pick); tapping the chosen
@@ -166,11 +199,11 @@ export default function InvestPage() {
       const r = handle(await setInvestReason(token, startupId, reason));
       if (!r.ok) {
         setReasonEdits((e) => ({ ...e, [startupId]: before }));
-        setNotice(errorNotice(r.message));
+        setNotice(noticeOf("error", r.message));
       }
     } catch {
       setReasonEdits((e) => ({ ...e, [startupId]: before }));
-      setNotice(errorNotice("Couldn't save. Please try again."));
+      setNotice(noticeOf("error", "Couldn't save. Please try again."));
     }
   }
 
@@ -381,38 +414,54 @@ export default function InvestPage() {
   );
 
   return (
-    <FuelBay
-      startups={STARTUPS.map((s) => ({
-        id: s.id,
-        name: s.name,
-        color: s.color,
-        amount: amounts[s.id] ?? 0,
-        max: (amounts[s.id] ?? 0) + Math.max(0, remaining),
-        locked: s.id === ownStartupId,
-      }))}
-      budget={budget}
-      step={INVEST_STEP}
-      enabled={open}
-      onChange={setAmount}
-      onOpenInfo={(id) => {
-        setReasonsFor(null);
-        setInfoId((cur) => (cur === id ? null : id));
-      }}
-      infoId={infoId}
-      info={why || info}
-      invest={{
-        shown: open,
-        disabled: saving || remaining !== 0,
-        ready: remaining === 0 && !saving,
-        label: saving ? "Saving…" : "Invest",
-        ariaLabel: !saving && remaining !== 0 ? "Allocate your whole fund to invest" : undefined,
-        onPress: () => void invest(),
-      }}
-      celebrate={celebrate}
-      activeId={activeId}
-      onActive={setActiveId}
-      hud={hud}
-      bar={bar}
-    />
+    <>
+      <FuelBay
+        startups={STARTUPS.map((s) => ({
+          id: s.id,
+          name: s.name,
+          color: s.color,
+          amount: amounts[s.id] ?? 0,
+          max: (amounts[s.id] ?? 0) + Math.max(0, remaining),
+          locked: s.id === ownStartupId,
+        }))}
+        budget={budget}
+        step={INVEST_STEP}
+        enabled={open}
+        onChange={setAmount}
+        onOpenInfo={(id) => {
+          setReasonsFor(null);
+          setInfoId((cur) => (cur === id ? null : id));
+        }}
+        infoId={infoId}
+        info={why || info}
+        invest={{
+          shown: open,
+          disabled: remaining !== 0 || sheet !== null,
+          ready: remaining === 0,
+          label: "Invest",
+          ariaLabel: remaining !== 0 ? "Allocate your whole fund to invest" : undefined,
+          onPress: openSheet,
+        }}
+        celebrate={celebrate}
+        activeId={activeId}
+        onActive={setActiveId}
+        hud={hud}
+        bar={bar}
+      />
+      {open && sheet && (
+        <TermSheet
+          investor={result.data.name}
+          date={sheet.date}
+          budget={budget}
+          lines={STARTUPS.filter((s) => (sheet.amounts[s.id] ?? 0) > 0).map((s) => ({ id: s.id, name: s.name, color: s.color, amount: sheet.amounts[s.id] }))}
+          storageKey={signatureKey(state.event_epoch)}
+          status={sheetStatus}
+          error={sheetError}
+          onSign={() => void signAndInvest()}
+          onCancel={closeSheet}
+          onContinue={closeSheet}
+        />
+      )}
+    </>
   );
 }
