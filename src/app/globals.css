@@ -2856,6 +2856,192 @@ a.px-pill:active {
   box-shadow: inset 0 2px 0 #15171b;
 }
 
+/* The info card's amount and its −/+ / "Fill the rest" buttons: big thumb
+   targets, so nobody has to hit a few-pixel fader step. */
+.fb-info-amount {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fb-info-amount b {
+  font: 700 15px/1 var(--font-label);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  color: #fff;
+}
+.fb-steps {
+  margin-top: 9px;
+  display: flex;
+  gap: 6px;
+}
+.fb-step,
+.fb-fill {
+  height: 40px;
+  border: 2px solid #0d0e11;
+  -webkit-tap-highlight-color: transparent;
+}
+.fb-step {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  background: #23262d;
+  box-shadow:
+    inset 0 2px 0 #4a4f58,
+    inset 0 -2px 0 #15171b;
+  color: #fff;
+}
+.fb-step svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+.fb-fill {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+  background: var(--c);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.28);
+  font: 700 11px/1.1 var(--font-label);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #1a1205;
+}
+.fb-step:active:not(:disabled),
+.fb-fill:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+.fb-step:disabled,
+.fb-fill:disabled {
+  opacity: 0.4;
+}
+.fb-steps-note {
+  margin-top: 7px;
+  font: 400 12px/1.2 var(--font-pixel);
+  letter-spacing: 0;
+  text-transform: none;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* "Why did you back them?": one-tap reasons after investing (2026-12-11). */
+.fb-why .fb-info-name {
+  font-size: 21px;
+}
+.fb-why-note {
+  margin-top: 6px;
+  font: 400 12px/1.3 var(--font-pixel);
+  color: rgba(255, 255, 255, 0.6);
+}
+.fb-why-list {
+  margin-top: 10px;
+  display: grid;
+  gap: 10px;
+}
+.fb-why-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font: 600 15px/1.2 var(--font-pixel);
+  color: var(--c);
+}
+.fb-why-amount {
+  font: 400 11px/1 var(--font-label);
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.6);
+}
+.fb-chips {
+  margin-top: 5px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+.fb-chip {
+  height: 34px;
+  min-width: 0;
+  padding: 0 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  border: 2px solid #0d0e11;
+  background: #23262d;
+  box-shadow:
+    inset 0 2px 0 #4a4f58,
+    inset 0 -2px 0 #15171b;
+  /* Five chips share one row: "Traction" must fit a 320px-wide phone. */
+  font: 600 clamp(10px, 3.1vw, 13px) / 1 var(--font-pixel);
+  color: rgba(255, 255, 255, 0.85);
+  -webkit-tap-highlight-color: transparent;
+}
+.fb-chip[aria-pressed="true"] {
+  background: var(--c);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.28);
+  color: #120f08;
+}
+.fb-chip:active {
+  transform: translateY(1px);
+}
+.fb-done {
+  margin-top: 12px;
+  width: 100%;
+  height: 40px;
+  border: 2px solid #0d0e11;
+  background: #23262d;
+  box-shadow:
+    inset 0 2px 0 #4a4f58,
+    inset 0 -2px 0 #15171b;
+  font: 700 12px/1 var(--font-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+/* "not real money" after the fund breakdown */
+.fb-play {
+  color: #ffd34d;
+}
+
+/* Above the bar while money is left: why the red button is still locked.
+   Sits where the "saved" toast does (it never shows at the same time). */
+.fb-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 12px 8px 16px;
+  border: 3px solid #0d0e11;
+  background: rgba(12, 13, 17, 0.95);
+  box-shadow:
+    inset 0 0 0 3px #343840,
+    inset 7px 0 0 #ff3b3b;
+  font: 400 13px/1.3 var(--font-pixel);
+  color: rgba(255, 255, 255, 0.85);
+}
+.fb-hint svg {
+  flex-shrink: 0;
+  width: 14px;
+  height: 16px;
+  fill: #ff5a5a;
+}
+.fb-hint b {
+  font-weight: 600;
+  color: #ffd34d;
+}
+.fb-hint-key {
+  font: 700 11px/1 var(--font-label);
+  text-transform: uppercase;
+  color: #ff5a5a;
+}
+
 /* each tank is one big tap area (the art shows through) */
 .fb-tank {
   position: absolute;

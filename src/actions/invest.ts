@@ -1,8 +1,10 @@
 "use server";
 
+import type { InvestReason } from "@/content/reasons";
 import { STARTUPS } from "@/content/startups";
 import { findAttendee, getEventState, guarded, selectAll } from "@/lib/attendee.server";
 import { BUDGET } from "@/lib/constants";
+import { isInvestReason } from "@/lib/reasons";
 import { personalBudget, type RoundResult } from "@/lib/recall";
 import { myRecallResults } from "@/lib/recall.server";
 import { rankStartups } from "@/lib/scoring";
@@ -17,6 +19,8 @@ export type MyInvestments = {
   budget: number;
   baseBudget: number;
   bonuses: RoundResult[];
+  /** My one-tap reason per startup I backed (only my own). */
+  reasons: Record<string, InvestReason>;
 };
 
 export async function getMyInvestments(token: string): Promise<ActionResult<MyInvestments>> {
@@ -24,12 +28,16 @@ export async function getMyInvestments(token: string): Promise<ActionResult<MyIn
     const me = await findAttendee(token);
     if (!me) return fail("UNKNOWN_ATTENDEE");
     const state = await getEventState();
-    const [{ data, error }, { results }] = await Promise.all([
-      serviceClient().from("investments").select("startup_id, amount").eq("attendee_id", me.id),
+    const db = serviceClient();
+    const [{ data, error }, { results }, reasons] = await Promise.all([
+      db.from("investments").select("startup_id, amount").eq("attendee_id", me.id),
       myRecallResults(me.id, state.recall_closed),
+      db.from("investment_reasons").select("startup_id, reason").eq("attendee_id", me.id),
     ]);
     if (error) throw error;
+    if (reasons.error) throw reasons.error;
     return ok({
+      reasons: Object.fromEntries(reasons.data.filter((r) => isInvestReason(r.reason)).map((r) => [r.startup_id, r.reason as InvestReason])),
       allocations: Object.fromEntries(data.map((i) => [i.startup_id, i.amount])),
       ownStartupId: me.startup_id,
       budget: personalBudget(results),
@@ -88,6 +96,39 @@ export async function submitInvestments(token: string, allocations: Record<strin
       if (code) return fail(code);
       throw error;
     }
+    return ok(null);
+  });
+}
+
+// One-tap reason for a startup I backed (approved 2026-12-11): set, change, or
+// clear it (null). Only while investing is open, never for my own startup,
+// and only for a startup I have money in. Organizers see counts only
+// (getAdminOverview → reasons).
+export async function setInvestReason(token: string, startupId: string, reason: InvestReason | null): Promise<ActionResult> {
+  return guarded(async () => {
+    const me = await findAttendee(token);
+    if (!me) return fail("UNKNOWN_ATTENDEE");
+    if (!STARTUPS.some((s) => s.id === startupId) || (reason !== null && !isInvestReason(reason))) return fail("INVALID_INPUT");
+    if (startupId === me.startup_id) return fail("SELF_INVEST");
+    const state = await getEventState();
+    if (!state.investing_open) return fail("INVESTING_CLOSED");
+
+    const db = serviceClient();
+    if (reason === null) {
+      const { error } = await db.from("investment_reasons").delete().eq("attendee_id", me.id).eq("startup_id", startupId);
+      if (error) throw error;
+      return ok(null);
+    }
+    const { data: investment, error: readError } = await db
+      .from("investments")
+      .select("amount")
+      .eq("attendee_id", me.id)
+      .eq("startup_id", startupId)
+      .maybeSingle();
+    if (readError) throw readError;
+    if (!investment || investment.amount <= 0) return fail("NOT_INVESTED");
+    const { error } = await db.from("investment_reasons").upsert({ attendee_id: me.id, startup_id: startupId, reason });
+    if (error) throw error;
     return ok(null);
   });
 }

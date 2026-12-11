@@ -15,7 +15,7 @@ import {
   setShowInMatches,
 } from "@/actions/attendee";
 import { getMyGuesses, getQuizResults, submitGuess } from "@/actions/guess";
-import { getInvestingResults, getMyInvestments, getMyWrap, submitInvestments } from "@/actions/invest";
+import { getInvestingResults, getMyInvestments, getMyWrap, setInvestReason, submitInvestments } from "@/actions/invest";
 import { askQuestion } from "@/actions/qa";
 import { getMyRecallResults, submitRecallAnswer } from "@/actions/recall";
 import { ANSWERS, RECALL_ANSWERS } from "@/content/answers.server";
@@ -199,7 +199,7 @@ describe("investing", () => {
     expect(await submitInvestments(founder, amounts({ aeruba: 0, commumate: BUDGET }))).toEqual({ ok: true, data: null });
     expect(await getMyInvestments(founder)).toEqual({
       ok: true,
-      data: { allocations: { commumate: BUDGET }, ownStartupId: "aeruba", budget: BUDGET, baseBudget: BUDGET, bonuses: [] },
+      data: { allocations: { commumate: BUDGET }, ownStartupId: "aeruba", budget: BUDGET, baseBudget: BUDGET, bonuses: [], reasons: {} },
     });
   });
 
@@ -232,6 +232,75 @@ describe("investing", () => {
       ["folio", 100_000, 1],
     ]);
     expect(r.ok && r.data.revealed && r.data.ranking).toHaveLength(STARTUPS.length);
+  });
+});
+
+describe("investment reasons (one tap, 2026-12-11)", () => {
+  const myReasons = async (token: string) => {
+    const r = await getMyInvestments(token);
+    return r.ok ? r.data.reasons : null;
+  };
+
+  it("sets, changes and clears one reason per backed startup", async () => {
+    const token = await register();
+    await setState({ investing_open: true });
+    expect(await setInvestReason(token, "commumate", "team")).toMatchObject({ ok: false, code: "NOT_INVESTED" });
+    expect(await submitInvestments(token, { commumate: 600_000, folio: 400_000 })).toEqual({ ok: true, data: null });
+
+    expect(await setInvestReason(token, "commumate", "team")).toEqual({ ok: true, data: null });
+    expect(await setInvestReason(token, "folio", "traction")).toEqual({ ok: true, data: null });
+    expect(await setInvestReason(token, "commumate", "market")).toEqual({ ok: true, data: null }); // changes, no second row
+    expect(await myReasons(token)).toEqual({ commumate: "market", folio: "traction" });
+    expect(await setInvestReason(token, "folio", null)).toEqual({ ok: true, data: null });
+    expect(await myReasons(token)).toEqual({ commumate: "market" });
+    expect((await admin.from("investment_reasons").select("*")).data).toHaveLength(1);
+  });
+
+  it("is rejected while closed, for your own startup, and with bad input", async () => {
+    const founder = await register({ role: "founder", startupId: "aeruba" });
+    await setState({ investing_open: true });
+    await submitInvestments(founder, { commumate: BUDGET });
+    expect(await setInvestReason(founder, "aeruba", "team")).toMatchObject({ code: "SELF_INVEST" });
+    expect(await setInvestReason(founder, "commumate", "vibes" as never)).toMatchObject({ code: "INVALID_INPUT" });
+    expect(await setInvestReason(founder, "nope", "team")).toMatchObject({ code: "INVALID_INPUT" });
+    expect(await setInvestReason(randomUUID(), "commumate", "team")).toMatchObject({ code: "UNKNOWN_ATTENDEE" });
+    await setState({ investing_open: false });
+    expect(await setInvestReason(founder, "commumate", "team")).toMatchObject({ code: "INVESTING_CLOSED" });
+    expect((await admin.from("investment_reasons").select("*")).data).toEqual([]);
+  });
+
+  it("admin sees counts only, and only for money still in that startup; reset clears them", async () => {
+    const aiko = await register();
+    const ken = await register({ name: "Ken" });
+    const mei = await register({ name: "Mei" });
+    await setState({ investing_open: true });
+    await submitInvestments(aiko, { commumate: 500_000, folio: 500_000 });
+    await submitInvestments(ken, { commumate: BUDGET });
+    await submitInvestments(mei, { folio: BUDGET });
+    await setInvestReason(aiko, "commumate", "team");
+    await setInvestReason(aiko, "folio", "product");
+    await setInvestReason(ken, "commumate", "team");
+    await setInvestReason(mei, "folio", "impact");
+    // Mei moves her money after tagging Folio: her reason no longer counts.
+    await submitInvestments(mei, { weare: BUDGET });
+
+    await loginAdmin();
+    const r = await adminActions.getAdminOverview();
+    const reasons = r.ok ? r.data.reasons : [];
+    expect(reasons.find((x) => x.startupId === "commumate")).toEqual({
+      startupId: "commumate",
+      backers: 2,
+      answered: 2,
+      counts: { team: 2, market: 0, product: 0, traction: 0, impact: 0 },
+    });
+    expect(reasons.find((x) => x.startupId === "folio")).toMatchObject({ backers: 1, answered: 1, counts: { product: 1, impact: 0 } });
+    expect(reasons.find((x) => x.startupId === "weare")).toMatchObject({ backers: 1, answered: 0 });
+    // counts only: no names or tokens in the summary
+    const summary = JSON.stringify(reasons);
+    for (const s of [aiko, ken, mei, "Aiko", "Ken", "Mei"]) expect(summary).not.toContain(s);
+
+    await resetDb();
+    expect((await admin.from("investment_reasons").select("*")).data).toEqual([]);
   });
 });
 

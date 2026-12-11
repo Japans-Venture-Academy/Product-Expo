@@ -166,6 +166,33 @@ export type Database = {
           },
         ];
       };
+      investment_reasons: {
+        Row: {
+          attendee_id: string;
+          reason: string;
+          startup_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attendee_id: string;
+          reason: string;
+          startup_id: string;
+        };
+        Update: {
+          attendee_id?: string;
+          reason?: string;
+          startup_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "investment_reasons_attendee_id_fkey";
+            columns: ["attendee_id"];
+            isOneToOne: false;
+            referencedRelation: "attendees";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       investments: {
         Row: {
           amount: number;

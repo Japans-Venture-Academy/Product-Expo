@@ -18,6 +18,7 @@ export type ErrorCode =
   | "NO_RECALL_ROUND"
   | "OVER_BUDGET"
   | "SELF_INVEST"
+  | "NOT_INVESTED"
   | "QA_CLOSED"
   | "UNAUTHORIZED"
   | "GROUPS_LOCKED"
@@ -40,6 +41,7 @@ const MESSAGES: Record<ErrorCode, string> = {
   NO_RECALL_ROUND: "No recall round is open.",
   OVER_BUDGET: "That's more than your budget.",
   SELF_INVEST: "You can't invest in your own startup.",
+  NOT_INVESTED: "Invest in this startup first, then tell us why.",
   QA_CLOSED: "Questions are closed right now.",
   UNAUTHORIZED: "Admin login required.",
   GROUPS_LOCKED: "Groups are already revealed and can't be re-formed.",

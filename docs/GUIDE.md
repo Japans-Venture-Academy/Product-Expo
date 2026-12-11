@@ -17,7 +17,7 @@ At the Product Expo (Tue 15 Dec 2026), 4 startups pitch on stage. Everyone in th
 | 3 | **Deal Screening**: guesses what each startup really does | `/guess` |
 | 4 | **Pitch Meeting**: sends questions to the startup on stage ("Ask the Founder") | `/pitch` |
 | 5 | **Recall round** after each pitch: 3 quick questions about the team that just pitched. Right answers add bonus money to their fund (up to +¥200,000 per round). | top of `/guess` |
-| 6 | **Term Sheet**: invests their fund (¥1,000,000 + recall bonus) with −/+ buttons (¥50,000 steps). They must place the whole fund before pressing Invest. While it's open they only see how many people have invested, not who's winning. | `/invest` |
+| 6 | **Term Sheet**: invests their fund (¥1,000,000 + recall bonus, clearly marked "not real money") with the sliders, or with −/+ (¥50,000 steps) and "Fill the rest" in each tank's card. They must place the whole fund before pressing Invest; a line says how much is left. Right after, an optional card asks **why** they backed each startup (one tap: Team, Market, Product, Traction or Impact). Organizers see the counts under "Why they invested" in `/admin`, to pass on to the founders. While it's open they only see how many people have invested, not who's winning. | `/invest` |
 | 7 | **Exit Day**: sees their score (Deal Screening + recall, out of 16) and which startup won the Audience Award | `/results` |
 
 The networking-group page (`/group`) still exists but is hidden from the menu: groups are not used on the night.
