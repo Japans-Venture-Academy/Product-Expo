@@ -50,8 +50,8 @@ const LINKS: { href: string; label: string; icon: string; color: string; live?: 
 ];
 
 // The launch pad is its own full-screen navigation (the rocket); /stage is the projector.
-// The badge page is a room in the rocket with its own Exit arrow.
-const HIDDEN_ON = ["/", "/register", "/admin", "/launchpad", "/stage", "/dashboard"];
+// The badge page and the fuel bay (Invest) are rooms in the rocket with their own Exit.
+const HIDDEN_ON = ["/", "/register", "/admin", "/launchpad", "/stage", "/dashboard", "/invest"];
 
 export function BottomNav() {
   const pathname = usePathname();

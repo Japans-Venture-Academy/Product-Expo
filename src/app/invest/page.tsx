@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 
 import { getMyInvestments, submitInvestments } from "@/actions/invest";
-import { FuelRocket } from "@/components/FuelRocket";
-import { buttonClass, Card, linkClass, Loading, mutedClass, Notice, Page, secondaryButtonClass, Waiting } from "@/components/ui";
+import { FuelBay } from "@/components/fuelbay/FuelBay";
+import { Loading, Notice, Page } from "@/components/ui";
 import { TIMELINE } from "@/content/timeline";
 import { STARTUPS } from "@/content/startups";
 import { formatYen, INVEST_STEP, PROGRESS_POLL_MS } from "@/lib/constants";
@@ -40,6 +40,9 @@ function useInvestorCount(enabled: boolean): number | null {
 // How long the "saved" toast stays up. Matches the .toast-pop animation.
 const TOAST_MS = 2600;
 
+// The Term Sheet is the rocket's fuel bay: each startup is a glass tank of
+// its own colour of fuel. Tap a tank to read about the startup; the faders
+// fill the tanks; the big red button invests.
 export default function InvestPage() {
   const { state } = useEventState();
   // Refetch when a recall round closes: the personal budget grows (F3).
@@ -49,7 +52,9 @@ export default function InvestPage() {
   const [draft, setDraft] = useState<Record<string, number> | null>(null);
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string; id: number } | null>(null);
   const [saving, setSaving] = useState(false);
-  const [launching, setLaunching] = useState(false);
+  const [celebrate, setCelebrate] = useState(0);
+  const [infoId, setInfoId] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
 
   // "Saved" is a short toast: it fades out on its own. Errors stay until the
   // next change so people can read them.
@@ -58,6 +63,13 @@ export default function InvestPage() {
     const timer = setTimeout(() => setNotice((n) => (n?.id === notice.id ? null : n)), TOAST_MS);
     return () => clearTimeout(timer);
   }, [notice]);
+  // Escape closes the info card.
+  useEffect(() => {
+    if (!infoId) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setInfoId(null);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [infoId]);
 
   if (!result || !state) return <Page title="Term Sheet"><Loading /></Page>;
   if (!result.ok) return <Page title="Term Sheet"><Notice tone="error">{result.message}</Notice></Page>;
@@ -69,20 +81,18 @@ export default function InvestPage() {
   const total = STARTUPS.reduce((sum, s) => sum + (amounts[s.id] ?? 0), 0);
   const remaining = budget - total;
   const open = state.investing_open;
+  const revealed = state.investing_revealed;
   // The hook and facts would spoil Deal Screening, so they appear only once
   // investing opens.
-  const showDetails = state.investing_open || state.investing_revealed;
+  const showDetails = open || revealed;
 
-  function change(startupId: string, delta: number) {
-    const current = amounts[startupId] ?? 0;
-    const next = Math.max(0, Math.min(current + delta, current + remaining));
-    setDraft({ ...amounts, [startupId]: next });
+  function setAmount(startupId: string, amount: number) {
+    setDraft({ ...amounts, [startupId]: amount });
     setNotice(null);
   }
 
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    if (!token || remaining !== 0) return;
+  async function invest() {
+    if (!token || remaining !== 0 || saving) return;
     setSaving(true);
     setNotice(null);
     try {
@@ -90,7 +100,7 @@ export default function InvestPage() {
       if (r.ok) {
         setNotice({ tone: "success", text: "Investments saved. Edit until investing closes.", id: Date.now() });
         setDraft(null);
-        setLaunching(true);
+        setCelebrate((n) => n + 1);
         // tells the bottom nav to stop pulsing the Invest tab
         writeStored(investedKey(state!.event_epoch), "1");
         reload();
@@ -103,158 +113,134 @@ export default function InvestPage() {
     setSaving(false);
   }
 
-  return (
-    <Page
-      title="Term Sheet"
-      subtitle={
-        open ? (
-          `Allocate your whole fund in steps of ${formatYen(INVEST_STEP)}, then press Invest. You can change it until investing closes.`
-        ) : state.investing_revealed ? (
-          <>
-            Investing is closed and the ranking is out! <Link href="/results" className={linkClass}>See results</Link>
-          </>
-        ) : (
-          "Investing is closed right now."
-        )
-      }
-    >
-      {!open && !state.investing_revealed && (
-        <Waiting
-          title={
-            <>
-              Investing opens at <span className="text-[#3dff8a]">{INVEST_TIME}</span>, after the pitches.
-            </>
-          }
-        >
-          Your fund grows with every recall round you get right.
-        </Waiting>
-      )}
-      <Card live={open} className="text-center">
-        <p className="eyebrow">Your fund</p>
-        <p className="mt-2 text-5xl font-black tabular-nums tracking-[-0.04em]" data-testid="fund-total">
-          {formatYen(budget)}
-        </p>
-        <p className={`mt-2 text-sm ${mutedClass}`} data-testid="fund-breakdown">
-          {bonus > 0 ? `${shortYen(baseBudget)} + ${shortYen(bonus)} due-diligence bonus` : `${shortYen(baseBudget)} starting capital`}
+  const hud = (
+    <div className="fb-panel">
+      <div className="flex items-center justify-between gap-2">
+        <p className="fb-eyebrow">
+          JVA <span className="text-jva-text">·</span> Fuel bay
         </p>
         {open && investors !== null && (
-          <p className="mt-3 flex items-center justify-center gap-2.5 text-sm font-semibold" data-testid="investor-count">
+          <p className="fb-live" data-testid="investor-count">
             <span className="live-dot" aria-hidden="true" />
             {investors === 1 ? "1 person has invested" : `${investors} people have invested`}
           </p>
         )}
-      </Card>
+      </div>
+      <div className="mt-1 flex items-baseline justify-between gap-2">
+        <h1 className="title-dot fb-title">Term Sheet</h1>
+        <p className="fb-fund" data-testid="fund-total">
+          {formatYen(budget)}
+        </p>
+      </div>
+      <p className="fb-small text-right" data-testid="fund-breakdown">
+        {bonus > 0 ? `${shortYen(baseBudget)} + ${shortYen(bonus)} due-diligence bonus` : `${shortYen(baseBudget)} starting capital`}
+      </p>
+      {open ? (
+        <p className="fb-small">Tap a tank to read about it. Slide to fuel it.</p>
+      ) : revealed ? (
+        <p className="fb-small">
+          Investing is closed and the ranking is out!{" "}
+          <Link href="/results" className="fb-link">
+            See results
+          </Link>
+        </p>
+      ) : (
+        <p className="fb-small">
+          Investing opens at <span className="text-[#3dff8a]">{INVEST_TIME}</span>, after the pitches. Your fund grows with every recall round you get right.
+        </p>
+      )}
+    </div>
+  );
 
-      <form onSubmit={onSubmit}>
-        <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            {STARTUPS.map((startup) => {
-              const own = startup.id === ownStartupId;
-              const amount = amounts[startup.id] ?? 0;
-              return (
-                <Card key={startup.id} className="!px-3.5">
-                  <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5" style={{ backgroundColor: startup.color }} />
-                  <div role="group" aria-label={startup.name} className="pl-1.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-[11px] font-bold uppercase tracking-[0.25em]" style={{ color: startup.color }}>
-                          {startup.tag}
-                        </p>
-                        <h2 className="mt-1 truncate text-lg font-bold tracking-tight">{startup.name}</h2>
-                      </div>
-                      {own && (
-                        <span className="shrink-0 rounded-full border border-white/15 px-2 py-0.5 text-[11px] font-medium text-white/60">Your startup</span>
-                      )}
-                    </div>
-                    {showDetails && (
-                      <>
-                        <p className="mt-2 text-sm font-medium text-white/90">{startup.hook}</p>
-                        <ul className={`mt-2 space-y-1 text-sm ${mutedClass}`}>
-                          {startup.facts.map((fact) => (
-                            <li key={fact} className="flex gap-2">
-                              <span aria-hidden="true" style={{ color: startup.color }}>
-                                •
-                              </span>
-                              {fact}
-                            </li>
-                          ))}
-                        </ul>
-                      </>
-                    )}
-                    {own ? (
-                      <p className={`mt-3 text-sm ${mutedClass}`}>You can&apos;t invest in your own startup.</p>
-                    ) : (
-                      <>
-                        <div className="mt-3 flex items-center gap-2">
-                          <button
-                            type="button"
-                            aria-label={`Remove ${formatYen(INVEST_STEP)} from ${startup.name}`}
-                            className={`${secondaryButtonClass} size-11 !p-0 text-xl`}
-                            disabled={!open || amount <= 0}
-                            onClick={() => change(startup.id, -INVEST_STEP)}
-                          >
-                            −
-                          </button>
-                          <output
-                            className={`min-w-0 flex-1 text-center text-xl font-black tabular-nums tracking-[-0.02em] ${amount > 0 ? "text-white" : "text-white/40"}`}
-                            data-testid={`amount-${startup.id}`}
-                            aria-live="polite"
-                          >
-                            {formatYen(amount)}
-                          </output>
-                          <button
-                            type="button"
-                            aria-label={`Add ${formatYen(INVEST_STEP)} to ${startup.name}`}
-                            className={`${secondaryButtonClass} size-11 !p-0 text-xl`}
-                            disabled={!open || remaining < INVEST_STEP}
-                            onClick={() => change(startup.id, INVEST_STEP)}
-                          >
-                            +
-                          </button>
-                        </div>
-                        <div className="mt-3 h-[3px] rounded-full bg-white/[0.07]" aria-hidden="true">
-                          <div
-                            className="h-full rounded-full transition-all duration-300"
-                            style={{ width: `${budget > 0 ? (amount / budget) * 100 : 0}%`, backgroundColor: startup.color }}
-                          />
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
-
-          {/* the budget gauge rides along the side while you scroll */}
-          <aside className="sticky top-5 w-[68px] shrink-0 pt-1">
-            <FuelRocket used={total} budget={budget} launching={launching} onLaunched={() => setLaunching(false)} />
-          </aside>
+  const shown = STARTUPS.find((s) => s.id === infoId);
+  const info = shown && (
+    <div className="fb-info" role="dialog" aria-label={shown.name} style={{ "--c": shown.color } as CSSProperties}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="fb-tag">{shown.tag}</p>
+          <h2 className="fb-info-name">{shown.name}</h2>
         </div>
+        <button type="button" className="fb-close" aria-label="Close" onClick={() => setInfoId(null)}>
+          <svg viewBox="0 0 7 7" aria-hidden="true" shapeRendering="crispEdges">
+            <path d="M0 0h1v1H0zM1 1h1v1H1zM2 2h1v1H2zM3 3h1v1H3zM4 4h1v1H4zM5 5h1v1H5zM6 6h1v1H6zM6 0h1v1H6zM5 1h1v1H5zM4 2h1v1H4zM2 4h1v1H2zM1 5h1v1H1zM0 6h1v1H0z" />
+          </svg>
+        </button>
+      </div>
+      {showDetails ? (
+        <>
+          <p className="fb-info-hook">{shown.hook}</p>
+          <ul className="fb-info-facts">
+            {shown.facts.map((fact) => (
+              <li key={fact}>
+                <span aria-hidden="true" className="fb-info-bullet" />
+                {fact}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="fb-info-hook">What they do is a secret until investing opens.</p>
+      )}
+      <p className="fb-info-foot">
+        {shown.id === ownStartupId ? "You can't invest in your own startup." : `In this tank: ${formatYen(amounts[shown.id] ?? 0)}`}
+      </p>
+    </div>
+  );
 
-        {open && (
-          <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 pt-2">
-            {/* Floats just above the button so it never pushes the button around.
-                Solid backing keeps it readable over the cards behind it. */}
-            {notice && (
-              <div
-                key={notice.id}
-                className={`absolute inset-x-0 bottom-full mb-1 rounded-2xl bg-[#0c0a10] [&>p]:mb-0 ${
-                  notice.tone === "success" ? "toast-pop [&>p]:truncate [&>p]:whitespace-nowrap [&>p]:text-[13px]" : ""
-                }`}
-              >
-                <Notice tone={notice.tone}>{notice.text}</Notice>
-              </div>
-            )}
-            <p className="mb-2 rounded-xl bg-[#0c0a10]/90 px-3 py-1.5 text-center text-sm tabular-nums text-white/70" data-testid="left-to-invest">
-              Left to invest <span className="font-bold text-white">{formatYen(remaining)}</span>
-            </p>
-            <button type="submit" className={`${buttonClass} shadow-[0_12px_30px_-8px_rgba(0,0,0,0.9)]`} disabled={saving || remaining !== 0}>
-              {saving ? "Saving…" : remaining !== 0 ? "Allocate your whole fund to invest" : "Invest"}
-            </button>
-          </div>
-        )}
-      </form>
-    </Page>
+  const bar = (
+    <div className="fb-bar-row">
+      {notice && (
+        <div key={notice.id} className={`fb-toast ${notice.tone === "success" ? "toast-pop [&>p]:truncate [&>p]:whitespace-nowrap [&>p]:text-[13px]" : ""}`}>
+          <Notice tone={notice.tone}>{notice.text}</Notice>
+        </div>
+      )}
+      {/* The way out: back to the launch pad, where the astronaut steps out of this door. */}
+      <Link href="/launchpad" className="fb-exit">
+        <svg className="fb-exit-arrow" viewBox="0 0 4 7" aria-hidden="true" shapeRendering="crispEdges">
+          <path d="M3 0h1v1H3zM2 1h2v1H2zM1 2h3v1H1zM0 3h4v1H0zM1 4h3v1H1zM2 5h2v1H2zM3 6h1v1H3z" />
+        </svg>
+        Exit
+      </Link>
+      {open ? (
+        <p className="fb-left" data-testid="left-to-invest">
+          Left to invest <b>{formatYen(remaining)}</b>
+        </p>
+      ) : (
+        <p className="fb-left">Investing is closed{revealed ? "" : " right now"}.</p>
+      )}
+    </div>
+  );
+
+  return (
+    <FuelBay
+      startups={STARTUPS.map((s) => ({
+        id: s.id,
+        name: s.name,
+        color: s.color,
+        amount: amounts[s.id] ?? 0,
+        max: (amounts[s.id] ?? 0) + Math.max(0, remaining),
+        locked: s.id === ownStartupId,
+      }))}
+      budget={budget}
+      step={INVEST_STEP}
+      enabled={open}
+      onChange={setAmount}
+      onOpenInfo={(id) => setInfoId((cur) => (cur === id ? null : id))}
+      infoId={infoId}
+      info={info}
+      invest={{
+        shown: open,
+        disabled: saving || remaining !== 0,
+        ready: remaining === 0 && !saving,
+        label: saving ? "Saving…" : "Invest",
+        ariaLabel: !saving && remaining !== 0 ? "Allocate your whole fund to invest" : undefined,
+        onPress: () => void invest(),
+      }}
+      celebrate={celebrate}
+      activeId={activeId}
+      onActive={setActiveId}
+      hud={hud}
+      bar={bar}
+    />
   );
 }
