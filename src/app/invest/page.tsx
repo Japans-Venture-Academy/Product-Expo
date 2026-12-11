@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
-import { getMyInvestments, submitInvestments } from "@/actions/invest";
+import { getMyInvestments, setInvestReason, submitInvestments } from "@/actions/invest";
 import { FuelBay } from "@/components/fuelbay/FuelBay";
 import { Loading, Notice, Page } from "@/components/ui";
+import { INVEST_REASONS, type InvestReason } from "@/content/reasons";
 import { TIMELINE } from "@/content/timeline";
 import { STARTUPS } from "@/content/startups";
 import { formatYen, INVEST_STEP, PROGRESS_POLL_MS } from "@/lib/constants";
@@ -40,6 +41,13 @@ function useInvestorCount(enabled: boolean): number | null {
 // How long the "saved" toast stays up. Matches the .toast-pop animation.
 const TOAST_MS = 2600;
 
+// An error notice (stays until the next change). Built out here so the
+// React Compiler's purity check doesn't mistake the reason-chip handler,
+// which only runs on a tap, for render code.
+function errorNotice(text: string) {
+  return { tone: "error" as const, text, id: Date.now() };
+}
+
 // The Term Sheet is the rocket's fuel bay: each startup is a glass tank of
 // its own colour of fuel. Tap a tank to read about the startup; the faders
 // fill the tanks; the big red button invests.
@@ -55,6 +63,15 @@ export default function InvestPage() {
   const [celebrate, setCelebrate] = useState(0);
   const [infoId, setInfoId] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
+  // The −/+ buttons in the info card make the astronaut reach for that fader
+  // for a moment, like dragging it does.
+  const releaseRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(releaseRef.current), []);
+  // "Why did you back them?" (one-tap reasons, approved 2026-12-11): the
+  // startups it lists, with the amount put in, or null while it is closed.
+  const [reasonsFor, setReasonsFor] = useState<Record<string, number> | null>(null);
+  // Taps not yet reflected in the server's copy (null = cleared).
+  const [reasonEdits, setReasonEdits] = useState<Record<string, InvestReason | null>>({});
 
   // "Saved" is a short toast: it fades out on its own. Errors stay until the
   // next change so people can read them.
@@ -63,13 +80,18 @@ export default function InvestPage() {
     const timer = setTimeout(() => setNotice((n) => (n?.id === notice.id ? null : n)), TOAST_MS);
     return () => clearTimeout(timer);
   }, [notice]);
-  // Escape closes the info card.
+  // Escape closes the info card (or the reasons card).
+  const overlayOpen = !!infoId || reasonsFor !== null;
   useEffect(() => {
-    if (!infoId) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setInfoId(null);
+    if (!overlayOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setInfoId(null);
+      setReasonsFor(null);
+    };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [infoId]);
+  }, [overlayOpen]);
 
   if (!result || !state) return <Page title="Term Sheet"><Loading /></Page>;
   if (!result.ok) return <Page title="Term Sheet"><Notice tone="error">{result.message}</Notice></Page>;
@@ -85,10 +107,27 @@ export default function InvestPage() {
   // The hook and facts would spoil Deal Screening, so they appear only once
   // investing opens.
   const showDetails = open || revealed;
+  // My reasons: the server's copy plus taps still on their way.
+  const myReasons: Record<string, InvestReason> = { ...result.data.reasons };
+  for (const [id, reason] of Object.entries(reasonEdits)) {
+    if (reason) myReasons[id] = reason;
+    else delete myReasons[id];
+  }
+  // Startups I have saved money in (the reasons card lists these).
+  const backedSaved = STARTUPS.filter((s) => s.id !== ownStartupId && (allocations[s.id] ?? 0) > 0);
 
   function setAmount(startupId: string, amount: number) {
     setDraft({ ...amounts, [startupId]: amount });
     setNotice(null);
+  }
+
+  // −/+ and "Fill the rest" in a tank's info card: the same change a fader
+  // makes, without having to hit a few-pixel step with a thumb.
+  function nudge(startupId: string, amount: number) {
+    setAmount(startupId, Math.max(0, amount));
+    setActiveId(startupId);
+    clearTimeout(releaseRef.current);
+    releaseRef.current = setTimeout(() => setActiveId(null), 900);
   }
 
   async function invest() {
@@ -99,6 +138,10 @@ export default function InvestPage() {
       const r = handle(await submitInvestments(token, amounts));
       if (r.ok) {
         setNotice({ tone: "success", text: "Investments saved. Edit until investing closes.", id: Date.now() });
+        // Right after investing, ask why (optional, one tap per startup).
+        const backed = Object.fromEntries(STARTUPS.filter((s) => s.id !== ownStartupId && (amounts[s.id] ?? 0) > 0).map((s) => [s.id, amounts[s.id]]));
+        setInfoId(null);
+        setReasonsFor(Object.keys(backed).length > 0 ? backed : null);
         setDraft(null);
         setCelebrate((n) => n + 1);
         // tells the bottom nav to stop pulsing the Invest tab
@@ -111,6 +154,29 @@ export default function InvestPage() {
       setNotice({ tone: "error", text: "Couldn't save. Please try again.", id: Date.now() });
     }
     setSaving(false);
+  }
+
+  // One tap saves at once (like a Deal Screening pick); tapping the chosen
+  // reason again clears it. On failure the chip goes back.
+  async function pickReason(startupId: string, reason: InvestReason | null) {
+    if (!token) return;
+    const before = myReasons[startupId] ?? null;
+    setReasonEdits((e) => ({ ...e, [startupId]: reason }));
+    try {
+      const r = handle(await setInvestReason(token, startupId, reason));
+      if (!r.ok) {
+        setReasonEdits((e) => ({ ...e, [startupId]: before }));
+        setNotice(errorNotice(r.message));
+      }
+    } catch {
+      setReasonEdits((e) => ({ ...e, [startupId]: before }));
+      setNotice(errorNotice("Couldn't save. Please try again."));
+    }
+  }
+
+  function openReasons() {
+    setInfoId(null);
+    setReasonsFor(Object.fromEntries(backedSaved.map((s) => [s.id, allocations[s.id]])));
   }
 
   const hud = (
@@ -132,11 +198,21 @@ export default function InvestPage() {
           {formatYen(budget)}
         </p>
       </div>
-      <p className="fb-small text-right" data-testid="fund-breakdown">
-        {bonus > 0 ? `${shortYen(baseBudget)} + ${shortYen(bonus)} due-diligence bonus` : `${shortYen(baseBudget)} starting capital`}
+      <p className="fb-small text-right">
+        <span data-testid="fund-breakdown">
+          {bonus > 0 ? `${shortYen(baseBudget)} + ${shortYen(bonus)} due-diligence bonus` : `${shortYen(baseBudget)} simulated capital`}
+        </span>
+        <span className="fb-play"> · not real money</span>
       </p>
-      {open ? (
-        <p className="fb-small">Tap a tank to read about it. Slide to fuel it.</p>
+      {open && backedSaved.length > 0 ? (
+        <p className="fb-small">
+          Tap a tank to change.{" "}
+          <button type="button" className="fb-link" onClick={openReasons}>
+            Why did you back them? ({backedSaved.filter((s) => myReasons[s.id]).length}/{backedSaved.length})
+          </button>
+        </p>
+      ) : open ? (
+        <p className="fb-small">Tap a tank for info and −/+ buttons, or slide.</p>
       ) : revealed ? (
         <p className="fb-small">
           Investing is closed and the ranking is out!{" "}
@@ -152,6 +228,50 @@ export default function InvestPage() {
     </div>
   );
 
+  // "Why did you back them?": one row of reason chips per startup backed.
+  const closeIcon = (
+    <svg viewBox="0 0 7 7" aria-hidden="true" shapeRendering="crispEdges">
+      <path d="M0 0h1v1H0zM1 1h1v1H1zM2 2h1v1H2zM3 3h1v1H3zM4 4h1v1H4zM5 5h1v1H5zM6 6h1v1H6zM6 0h1v1H6zM5 1h1v1H5zM4 2h1v1H4zM2 4h1v1H2zM1 5h1v1H1zM0 6h1v1H0z" />
+    </svg>
+  );
+  const why = open && reasonsFor !== null && (
+    <div className="fb-info fb-why" role="dialog" aria-label="Why did you back them?" style={{ "--c": "#ffd34d" } as CSSProperties}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="fb-tag">Optional · one tap each</p>
+          <h2 className="fb-info-name">Why did you back them?</h2>
+        </div>
+        <button type="button" className="fb-close" aria-label="Close" onClick={() => setReasonsFor(null)}>
+          {closeIcon}
+        </button>
+      </div>
+      <p className="fb-why-note">The founders get the totals after the event, never your name.</p>
+      <ul className="fb-why-list">
+        {STARTUPS.filter((s) => s.id in reasonsFor).map((s) => (
+          <li key={s.id} style={{ "--c": s.color } as CSSProperties}>
+            <p className="fb-why-name">
+              <span>{s.name}</span>
+              <span className="fb-why-amount">{formatYen(reasonsFor[s.id])}</span>
+            </p>
+            <div className="fb-chips" role="group" aria-label={`Why ${s.name}`}>
+              {INVEST_REASONS.map((r) => {
+                const on = myReasons[s.id] === r.id;
+                return (
+                  <button key={r.id} type="button" className="fb-chip" aria-pressed={on} onClick={() => pickReason(s.id, on ? null : r.id)}>
+                    {r.label}
+                  </button>
+                );
+              })}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="fb-done" onClick={() => setReasonsFor(null)}>
+        Done
+      </button>
+    </div>
+  );
+
   const shown = STARTUPS.find((s) => s.id === infoId);
   const info = shown && (
     <div className="fb-info" role="dialog" aria-label={shown.name} style={{ "--c": shown.color } as CSSProperties}>
@@ -161,9 +281,7 @@ export default function InvestPage() {
           <h2 className="fb-info-name">{shown.name}</h2>
         </div>
         <button type="button" className="fb-close" aria-label="Close" onClick={() => setInfoId(null)}>
-          <svg viewBox="0 0 7 7" aria-hidden="true" shapeRendering="crispEdges">
-            <path d="M0 0h1v1H0zM1 1h1v1H1zM2 2h1v1H2zM3 3h1v1H3zM4 4h1v1H4zM5 5h1v1H5zM6 6h1v1H6zM6 0h1v1H6zM5 1h1v1H5zM4 2h1v1H4zM2 4h1v1H2zM1 5h1v1H1zM0 6h1v1H0z" />
-          </svg>
+          {closeIcon}
         </button>
       </div>
       {showDetails ? (
@@ -181,9 +299,48 @@ export default function InvestPage() {
       ) : (
         <p className="fb-info-hook">What they do is a secret until investing opens.</p>
       )}
-      <p className="fb-info-foot">
-        {shown.id === ownStartupId ? "You can't invest in your own startup." : `In this tank: ${formatYen(amounts[shown.id] ?? 0)}`}
-      </p>
+      {shown.id === ownStartupId ? (
+        <p className="fb-info-foot">You can&apos;t invest in your own startup.</p>
+      ) : (
+        <div className="fb-info-foot">
+          <p className="fb-info-amount">
+            <span>In this tank</span>
+            <b data-testid="info-amount">{formatYen(amounts[shown.id] ?? 0)}</b>
+          </p>
+          {open && (
+            <>
+              <div className="fb-steps">
+                <button
+                  type="button"
+                  className="fb-step"
+                  aria-label={`Take ${formatYen(INVEST_STEP)} out of ${shown.name}`}
+                  disabled={(amounts[shown.id] ?? 0) <= 0}
+                  onClick={() => nudge(shown.id, (amounts[shown.id] ?? 0) - INVEST_STEP)}
+                >
+                  <svg viewBox="0 0 7 7" aria-hidden="true" shapeRendering="crispEdges">
+                    <path d="M0 3h7v1H0z" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className="fb-step"
+                  aria-label={`Add ${formatYen(INVEST_STEP)} to ${shown.name}`}
+                  disabled={remaining <= 0}
+                  onClick={() => nudge(shown.id, (amounts[shown.id] ?? 0) + Math.min(INVEST_STEP, remaining))}
+                >
+                  <svg viewBox="0 0 7 7" aria-hidden="true" shapeRendering="crispEdges">
+                    <path d="M3 0h1v3h3v1H4v3H3V4H0V3h3z" />
+                  </svg>
+                </button>
+                <button type="button" className="fb-fill" disabled={remaining <= 0} onClick={() => nudge(shown.id, (amounts[shown.id] ?? 0) + remaining)}>
+                  {remaining > 0 ? `Fill the rest · ${shortYen(remaining)}` : "Whole fund used"}
+                </button>
+              </div>
+              <p className="fb-steps-note">Each −/+ tap moves {formatYen(INVEST_STEP)}.</p>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 
@@ -193,6 +350,18 @@ export default function InvestPage() {
         <div key={notice.id} className={`fb-toast ${notice.tone === "success" ? "toast-pop [&>p]:truncate [&>p]:whitespace-nowrap [&>p]:text-[13px]" : ""}`}>
           <Notice tone={notice.tone}>{notice.text}</Notice>
         </div>
+      )}
+      {/* Why the red button is still locked, in words (it used to only look dimmed). */}
+      {open && remaining > 0 && !notice && (
+        <p className="fb-hint" data-testid="unlock-hint">
+          <svg viewBox="0 0 7 8" aria-hidden="true" shapeRendering="crispEdges">
+            <path d="M2 0h3v1H2zM1 1h1v2H1zM5 1h1v2H5zM0 3h7v5H0z" />
+          </svg>
+          <span>
+            {total === 0 ? "Put all " : "Put the last "}
+            <b>{formatYen(remaining)}</b> in the tanks to unlock <span className="fb-hint-key">Invest</span>
+          </span>
+        </p>
       )}
       {/* The way out: back to the launch pad, where the astronaut steps out of this door. */}
       <Link href="/launchpad" className="fb-exit">
@@ -225,9 +394,12 @@ export default function InvestPage() {
       step={INVEST_STEP}
       enabled={open}
       onChange={setAmount}
-      onOpenInfo={(id) => setInfoId((cur) => (cur === id ? null : id))}
+      onOpenInfo={(id) => {
+        setReasonsFor(null);
+        setInfoId((cur) => (cur === id ? null : id));
+      }}
       infoId={infoId}
-      info={info}
+      info={why || info}
       invest={{
         shown: open,
         disabled: saving || remaining !== 0,

@@ -6,6 +6,7 @@ import { endAdminSession, isAdmin, passwordMatches, startAdminSession } from "@/
 import { getEventState, guarded, selectAll } from "@/lib/attendee.server";
 import { eventCode } from "@/lib/event-code.server";
 import { formGroups } from "@/lib/grouping";
+import { summarizeReasons, type ReasonSummary } from "@/lib/reasons";
 import { serviceClient } from "@/lib/supabase/server";
 import { fail, ok, type ActionResult, type ErrorCode, type EventState } from "@/lib/types";
 
@@ -42,13 +43,15 @@ export type AdminOverview = {
   investors: number;
   // How many people answered at least one question of the open recall round.
   recallAnswerers: number;
+  // One-tap investment reasons per startup: counts only, for the founders.
+  reasons: ReasonSummary[];
 };
 
 export async function getAdminOverview(): Promise<ActionResult<AdminOverview>> {
   if (!(await isAdmin())) return fail("UNAUTHORIZED");
   return guarded(async () => {
     const db = serviceClient();
-    const [state, attendees, questions, guesses, investments, recallAnswers] = await Promise.all([
+    const [state, attendees, questions, guesses, investments, recallAnswers, reasons] = await Promise.all([
       getEventState(),
       selectAll((from, to) =>
         db
@@ -63,9 +66,14 @@ export async function getAdminOverview(): Promise<ActionResult<AdminOverview>> {
         .order("created_at", { ascending: false })
         .limit(200),
       selectAll((from, to) => db.from("guesses").select("attendee_id").order("attendee_id").range(from, to)),
-      selectAll((from, to) => db.from("investments").select("attendee_id").order("attendee_id").range(from, to)),
+      selectAll((from, to) =>
+        db.from("investments").select("attendee_id, startup_id, amount").order("attendee_id").order("startup_id").range(from, to),
+      ),
       selectAll((from, to) =>
         db.from("recall_answers").select("attendee_id, question_id").order("attendee_id").order("question_id").range(from, to),
+      ),
+      selectAll((from, to) =>
+        db.from("investment_reasons").select("attendee_id, startup_id, reason").order("attendee_id").order("startup_id").range(from, to),
       ),
     ]);
     const openRound = STARTUPS.find((s) => s.id === state.recall_round);
@@ -95,6 +103,11 @@ export async function getAdminOverview(): Promise<ActionResult<AdminOverview>> {
       guessers: new Set(guesses.map((g) => g.attendee_id)).size,
       investors: new Set(investments.map((i) => i.attendee_id)).size,
       recallAnswerers: new Set(recallAnswers.filter((a) => openQuestionIds.has(a.question_id)).map((a) => a.attendee_id)).size,
+      reasons: summarizeReasons(
+        STARTUPS.map((s) => s.id),
+        investments,
+        reasons,
+      ),
     });
   });
 }

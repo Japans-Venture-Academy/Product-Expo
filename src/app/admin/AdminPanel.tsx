@@ -20,6 +20,7 @@ import {
   type PhaseFlag,
 } from "@/actions/admin";
 import { Card, faintClass, inputClass, labelClass, Loading, mutedClass, Notice, Page, secondaryButtonClass } from "@/components/ui";
+import { INVEST_REASONS } from "@/content/reasons";
 import { STARTUPS } from "@/content/startups";
 import { groupColor } from "@/lib/grouping";
 import type { ActionResult } from "@/lib/types";
@@ -243,6 +244,25 @@ export function AdminPanel() {
               <button type="button" className={secondaryButtonClass} disabled={busy} onClick={() => run(() => setQuestionStarred(q.id, !q.starred))}>
                 {q.starred ? "★ Unstar" : "☆ Star"}
               </button>
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      {/* One-tap reasons from the Term Sheet (approved 2026-12-11): counts only, for the founders after the event. */}
+      <Card>
+        <h2 className="mb-1 text-lg font-bold">Why they invested</h2>
+        <p className={`mb-2 text-xs ${faintClass}`}>Optional, one reason per startup. Counts only people who still have money in that startup.</p>
+        <ul className="divide-y divide-white/[0.07]" aria-label="Why they invested">
+          {overview.reasons.map((r) => (
+            <li key={r.startupId} className="py-2 text-sm" data-testid={`reasons-${r.startupId}`}>
+              <p className="font-bold">
+                {startupName(r.startupId)}{" "}
+                <span className={`text-xs font-normal ${mutedClass}`}>
+                  {r.answered} of {r.backers} backers answered
+                </span>
+              </p>
+              <p className="tabular-nums">{INVEST_REASONS.map((x) => `${x.label} ${r.counts[x.id]}`).join(" · ")}</p>
             </li>
           ))}
         </ul>

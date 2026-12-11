@@ -230,6 +230,18 @@ test("the whole event, end to end", async ({ browser }) => {
     await expect(aiko.getByText(/Investments saved/)).toBeVisible();
     await shot(aiko, "05-term-sheet");
 
+    // One-tap reasons (2026-12-11): asked right after investing, optional;
+    // organizers see the counts in /admin.
+    const why = aiko.getByRole("dialog", { name: "Why did you back them?" });
+    await expect(why).toBeVisible();
+    const team = why.getByRole("group", { name: "Why CommuMate" }).getByRole("button", { name: "Team" });
+    await team.click();
+    await expect(team).toHaveAttribute("aria-pressed", "true");
+    await shot(aiko, "05b-why");
+    await why.getByRole("button", { name: "Done" }).click();
+    await expect(aiko.getByRole("button", { name: "Why did you back them? (1/2)" })).toBeVisible();
+    await expect(host.getByTestId("reasons-commumate")).toContainText("Team 1", LIVE);
+
     // Kenji sees how many people invested, never per-startup amounts.
     await expect(kenji.getByTestId("investor-count")).toHaveText("1 person has invested", PROGRESS);
     await expect(kenji.getByTestId("fund-total")).toHaveText("¥1,000,000");

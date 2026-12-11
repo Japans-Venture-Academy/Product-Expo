@@ -48,6 +48,7 @@ Approved by the owner (komeno) on 2026-12-07, relayed by Tuan.
 | 6 | A **`/stage` projector page** (admin-only) | D7 "no projector page" | [x] |
 | 7 | New anon-readable **aggregate** views (counts and percentages only, no personal data) | "anon may only SELECT event_state and investment_totals" | [x] |
 | 8 | The lucky-draw winner's display name is stored in `event_state` (public on purpose: it is read out on stage) | none | [x] |
+| 9 | **One-tap investment reasons** (2026-12-11): after investing, each attendee may tag every startup they backed with one reason (Team / Market / Product / Traction / Impact). New private table `investment_reasons`; organizers see counts only in `/admin`, to share with the founders after the event | none | [x] |
 
 ---
 

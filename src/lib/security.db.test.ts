@@ -7,7 +7,7 @@ import { admin, anon, insertAttendee, resetDb, setState } from "@/test/db";
 // event_state and investment_totals, and that replace_investments enforces its
 // rules inside the database (R1/D13).
 
-const TABLES = ["attendees", "guesses", "investments", "questions", "recall_answers", "recall_key"] as const;
+const TABLES = ["attendees", "guesses", "investments", "questions", "recall_answers", "recall_key", "investment_reasons"] as const;
 const ALL = ["aeruba", "commumate", "folio", "weare"];
 
 beforeEach(resetDb);
@@ -44,6 +44,7 @@ describe("anon key", () => {
       questions: { attendee_id: id, startup_id: "aeruba", body: "hi" },
       recall_answers: { attendee_id: id, question_id: "aeruba-q1", option_index: 0 },
       recall_key: { question_id: "aeruba-q1", startup_id: "aeruba", correct_index: 0 },
+      investment_reasons: { attendee_id: id, startup_id: "aeruba", reason: "team" },
     } as const;
     const { error } = await anon.from(table).insert(rows[table] as never);
     expect(error?.code).toBe("42501");
