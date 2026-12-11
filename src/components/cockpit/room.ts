@@ -432,7 +432,7 @@ export function startCockpit({ room, canvas, screen, flicker, reduceMotion }: Co
         const mid = !rim && SIDE_RIM.has(id) && y > 1 && mask[i - 2 * W] === 0;
         let c = rim ? MAT[id][1] : mid ? MID[id] : MAT[id][0];
         if (id === 6 && !rim && (y - cy0) % 6 === 3) c = "#08090b"; // chair seams
-        if (id === 3 && !rim && (x * 3 + y * 5) % 7 === 0) c = "#3a2818"; // hair strands
+        if (id === 3 && !rim && (x * 3 + y * 5) % 7 === 0) c = "#1d1e24"; // hair strands
         P(x, y, rgb(c));
       }
   }

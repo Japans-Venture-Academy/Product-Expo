@@ -63,11 +63,15 @@ export const STAMPS: readonly StampInfo[] = [
   },
 ];
 
+/** Screener: every Deal Screening question answered, right or wrong. The
+ *  Deal Screening room (/guess) slams the same stamp onto its card. */
+export const hasScreenerStamp = (screened: number) => screened >= SCREENING_IDS.length;
+
 /** Which stamps this progress has earned (Joined: always). */
 export function earnedStamps(p: StampProgress): Record<StampId, boolean> {
   return {
     joined: true,
-    screener: p.screened >= SCREENING_IDS.length,
+    screener: hasScreenerStamp(p.screened),
     diligence: p.recallBonus > 0,
     perfect: p.perfectRounds > 0,
     asked: p.asked > 0,
