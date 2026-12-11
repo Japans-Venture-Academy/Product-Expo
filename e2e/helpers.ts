@@ -103,10 +103,11 @@ export async function adminToggle(host: Page, name: string, flippedTo: string): 
   await expect(host.getByRole("button", { name: flippedTo, exact: true })).toBeVisible();
 }
 
-// Press a startup's "+ ¥50,000" button on the Term Sheet n times.
+// Push a startup's fader on the Term Sheet (fuel bay) up n steps of ¥50,000,
+// with the keyboard: each Arrow Up is one step.
 export async function addSteps(page: Page, startup: string, n: number): Promise<void> {
-  const plus = page.getByRole("button", { name: `Add ¥50,000 to ${startup}` });
-  for (let i = 0; i < n; i++) await plus.click();
+  const fader = page.getByRole("slider", { name: startup, exact: true });
+  for (let i = 0; i < n; i++) await fader.press("ArrowUp");
 }
 
 export async function shot(page: Page, name: string): Promise<void> {

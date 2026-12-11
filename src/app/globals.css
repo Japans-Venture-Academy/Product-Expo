@@ -2690,3 +2690,362 @@ a.px-pill:active {
     display: none;
   }
 }
+
+/* ==========================================================================
+   Term Sheet (/invest): the fuel bay, a room inside the rocket
+   src/components/fuelbay/ (bay.ts draws the tanks, console and astronaut;
+   FuelBay.tsx lays the HUD, name plates, faders and button bar over the
+   art where bay.ts says, 3 CSS px per art pixel).
+   ========================================================================== */
+.fb-room {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  background: #050507;
+  color: #f1f5f9;
+}
+.fb-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  image-rendering: pixelated;
+}
+.fb-hud {
+  position: absolute;
+  top: 0;
+  left: 9px;
+  right: 9px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: calc(8px + env(safe-area-inset-top)) 0 6px;
+}
+.fb-panel {
+  position: relative;
+  padding: 8px 11px;
+  border: 3px solid #0d0e11;
+  background: rgba(12, 13, 17, 0.9);
+  box-shadow: inset 0 0 0 3px #343840;
+}
+.fb-eyebrow {
+  font: 11px/1 var(--font-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+.fb-live {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 12px/1 var(--font-pixel);
+}
+.fb-title {
+  font: 600 22px/1 var(--font-pixel);
+}
+/* money is set in Silkscreen: Pixelify's 5 reads as an 8 at small sizes */
+.fb-fund {
+  font: 700 19px/1 var(--font-label);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: #ffd84a;
+  text-shadow: 0 0 8px rgba(255, 216, 74, 0.35);
+}
+.fb-small {
+  margin-top: 3px;
+  font: 400 13px/1.3 var(--font-pixel);
+  color: rgba(255, 255, 255, 0.62);
+}
+.fb-tag {
+  font: 10px/1 var(--font-label);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--c);
+}
+.fb-link {
+  color: #ff6b6b;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* a startup's info card: opened by tapping its tank, all in pixel type */
+.fb-info-wrap {
+  position: absolute;
+  z-index: 7;
+  padding: 0 2px;
+}
+.fb-info {
+  position: relative;
+  padding: 12px 14px 12px 20px;
+  border: 3px solid #0d0e11;
+  background: rgba(12, 13, 17, 0.97);
+  box-shadow:
+    inset 0 0 0 3px #343840,
+    inset 9px 0 0 var(--c),
+    0 14px 30px -6px rgba(0, 0, 0, 0.85);
+  font-family: var(--font-pixel);
+  animation: fb-info-in 0.18s steps(3) both;
+}
+@keyframes fb-info-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.fb-info-name {
+  margin-top: 5px;
+  font: 600 24px/1.05 var(--font-pixel);
+  color: #fff;
+}
+.fb-info-hook {
+  margin-top: 8px;
+  font: 600 16px/1.3 var(--font-pixel);
+  color: #fff;
+}
+.fb-info-facts {
+  margin-top: 8px;
+  display: grid;
+  gap: 6px;
+  font: 400 14px/1.35 var(--font-pixel);
+  color: rgba(255, 255, 255, 0.78);
+}
+.fb-info-facts li {
+  display: flex;
+  gap: 8px;
+}
+/* a square pixel bullet in the startup's colour */
+.fb-info-bullet {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  margin-top: 6px;
+  background: var(--c);
+}
+.fb-info-foot {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 2px dashed rgba(255, 255, 255, 0.14);
+  font: 11px/1.3 var(--font-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--c);
+}
+.fb-close {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: -4px -6px 0 0;
+  border: 2px solid #0d0e11;
+  background: #23262d;
+  box-shadow:
+    inset 0 2px 0 #4a4f58,
+    inset 0 -2px 0 #15171b;
+  color: #fff;
+}
+.fb-close svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+.fb-close:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 0 #15171b;
+}
+
+/* each tank is one big tap area (the art shows through) */
+.fb-tank {
+  position: absolute;
+  z-index: 2;
+  background: transparent;
+  -webkit-tap-highlight-color: transparent;
+}
+.fb-tank:focus-visible {
+  outline: 2px dashed rgba(255, 255, 255, 0.6);
+  outline-offset: -2px;
+}
+
+/* a name plate under each tank: its name and how much fuel is in it */
+.fb-plate {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 2px 3px;
+  overflow: hidden;
+  border: 2px solid #0b0c0f;
+  background: #15171c;
+  box-shadow:
+    inset 0 2px 0 #343840,
+    inset 0 -3px 0 var(--c);
+  -webkit-tap-highlight-color: transparent;
+}
+.fb-plate-on {
+  background: #20232b;
+  box-shadow:
+    inset 0 0 0 2px var(--c),
+    inset 0 -3px 0 var(--c);
+}
+.fb-plate-name {
+  max-width: 100%;
+  overflow: hidden;
+  font: 10px/1 var(--font-label);
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--c);
+}
+.fb-plate-amount {
+  font: 400 11px/1 var(--font-label);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #fff;
+}
+.fb-plate-zero {
+  color: rgba(255, 255, 255, 0.4);
+}
+.fb-plate-own {
+  font: 9px/1 var(--font-label);
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+/* the faders are drawn on the canvas; these are their touch areas */
+.fb-fader {
+  position: absolute;
+  z-index: 3;
+  cursor: ns-resize;
+  outline: none;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.fb-fader:focus-visible {
+  outline: 2px dashed rgba(255, 255, 255, 0.6);
+  outline-offset: -2px;
+}
+.fb-fader[aria-disabled="true"] {
+  cursor: default;
+}
+
+/* the bottom bar: Exit and what's left to invest */
+.fb-bar {
+  position: absolute;
+  bottom: 0;
+  left: 9px;
+  right: 9px;
+  z-index: 4;
+  padding: 6px 0 calc(8px + env(safe-area-inset-bottom));
+}
+.fb-bar::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -100vw;
+  right: -100vw;
+  z-index: -1;
+  background: linear-gradient(rgba(5, 5, 7, 0.35), rgba(5, 5, 7, 0.8) 60%);
+  pointer-events: none;
+}
+.fb-bar-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fb-toast {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  margin-bottom: 8px;
+  background: #0c0a10;
+}
+.fb-toast > p {
+  margin-bottom: 0;
+}
+.fb-exit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 6px;
+  font: 700 12px/1 var(--font-label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #bff4ff;
+  text-shadow:
+    0 0 2px #000,
+    0 0 6px rgba(120, 230, 255, 0.55);
+  -webkit-tap-highlight-color: transparent;
+}
+.fb-exit-arrow {
+  width: 8px;
+  height: 14px;
+  fill: currentColor;
+}
+.fb-left {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  font: 10px/1.2 var(--font-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.65);
+}
+.fb-left b {
+  display: block;
+  margin-top: 2px;
+  font: 700 15px/1.15 var(--font-label);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #fff;
+}
+/* the big red button: drawn on the canvas, this is its touch area and label */
+.fb-redbtn {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  -webkit-tap-highlight-color: transparent;
+}
+.fb-redbtn-label {
+  font: 700 9px/1 var(--font-label);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: rgba(255, 210, 205, 0.45);
+  text-shadow: 0 1px 0 rgba(60, 0, 0, 0.8);
+}
+.fb-redbtn-ready .fb-redbtn-label {
+  color: #fff;
+  text-shadow:
+    0 1px 0 #7a0008,
+    0 0 6px rgba(255, 255, 255, 0.5);
+}
+/* pressed: the label sinks with the dome and hides under his glove */
+.fb-redbtn-hit .fb-redbtn-label {
+  animation: fb-press 0.65s steps(1) both;
+}
+@keyframes fb-press {
+  20% {
+    transform: translateY(3px);
+    opacity: 0;
+  }
+  80% {
+    transform: none;
+    opacity: 1;
+  }
+}
+.fb-redbtn:focus-visible {
+  outline: 2px dashed rgba(255, 255, 255, 0.6);
+}

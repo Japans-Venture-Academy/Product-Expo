@@ -200,24 +200,32 @@ test("the whole event, end to end", async ({ browser }) => {
     await shot(stage, "stage-02-recall-results");
   });
 
-  await test.step("Term Sheet: personal fund, −/+ in ¥50k steps, invest only when fully allocated, only a count while open (F4)", async () => {
+  await test.step("Term Sheet (fuel bay): personal fund, faders in ¥50k steps, invest only when fully allocated, only a count while open (F4)", async () => {
     await adminToggle(host, "Open investing", "Close investing");
 
+    // A founder's own tank is locked: no fader, and its info card says why.
     await kenji.goto("/invest");
-    await expect(kenji.getByText("You can't invest in your own startup.")).toBeVisible(LIVE);
-    await expect(kenji.getByRole("button", { name: "Add ¥50,000 to Aeruba" })).toHaveCount(0);
+    await expect(kenji.getByRole("button", { name: "About Aeruba (your startup)" })).toBeVisible(LIVE);
+    await expect(kenji.getByRole("slider", { name: "Aeruba" })).toHaveCount(0);
+    await kenji.getByRole("button", { name: "About Aeruba (your startup)" }).click();
+    await expect(kenji.getByText("You can't invest in your own startup.")).toBeVisible();
+    await kenji.getByRole("button", { name: "Close" }).click();
+    await expect(kenji.getByText("You can't invest in your own startup.")).toHaveCount(0);
 
     // Aiko's fund is ¥1,200,000 after a perfect recall round.
     await aiko.goto("/invest");
     await expect(aiko.getByTestId("fund-total")).toHaveText("¥1,200,000", LIVE);
     await expect(aiko.getByTestId("fund-breakdown")).toHaveText("¥1M + ¥200k due-diligence bonus");
+    await aiko.getByRole("button", { name: "About CommuMate" }).click();
     await expect(aiko.getByText(STARTUPS.find((s) => s.id === "commumate")!.hook)).toBeVisible(); // shown once investing is open
+    await aiko.getByRole("button", { name: "Close" }).click();
     await addSteps(aiko, "CommuMate", 16); // ¥800,000
     await expect(aiko.getByTestId("amount-commumate")).toHaveText("¥800,000");
     await expect(aiko.getByTestId("left-to-invest")).toHaveText("Left to invest ¥400,000");
     await expect(aiko.getByRole("button", { name: "Allocate your whole fund to invest" })).toBeDisabled();
     await addSteps(aiko, "Folio", 8); // ¥400,000: fully allocated
-    await expect(aiko.getByRole("button", { name: "Add ¥50,000 to WEARÉ" })).toBeDisabled();
+    await addSteps(aiko, "WEARÉ", 1); // nothing left: the fader can't go up
+    await expect(aiko.getByTestId("amount-weare")).toHaveText("¥0");
     await aiko.getByRole("button", { name: "Invest", exact: true }).click();
     await expect(aiko.getByText(/Investments saved/)).toBeVisible();
     await shot(aiko, "05-term-sheet");

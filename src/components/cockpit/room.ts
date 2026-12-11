@@ -8,7 +8,7 @@
 // that fades with distance from the screen, times the screen's brightness.
 // When the screen flickers, the whole room flickers with it.
 
-type RGB = readonly [number, number, number];
+import { MAT, MID, rgb, seeded, SIDE_RIM, type RGB } from "@/components/cockpit/pixel";
 
 /** CSS pixels per art pixel. */
 const PX = 3;
@@ -17,26 +17,6 @@ const TOP = 12; // ceiling strip above the bezel
 const MAX_SCREEN_W = 160; // art px (480 CSS px); wider windows show more room
 const FPS = 30;
 
-const colors = new Map<string, RGB>();
-function rgb(hex: string): RGB {
-  let c = colors.get(hex);
-  if (!c) {
-    const n = parseInt(hex.slice(1), 16);
-    c = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-    colors.set(hex, c);
-  }
-  return c;
-}
-
-// Same room every visit: panels come from a seeded random sequence.
-function seeded(seed: number) {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 const rand = Math.random;
 
 type Monitor = { x: number; y: number; w: number; h: number; tint: number; rows: number[]; next: number };
@@ -58,26 +38,6 @@ const PLATES: [string, string][] = [
   ["#b3a68a", "#d4c7a8"],
 ];
 
-// Astronaut materials: [in shadow, rim lit by the screen]. His back faces
-// away from the light, so only his edges catch it.
-const MAT: Record<number, readonly [string, string]> = {
-  1: ["#394050", "#e9eef9"], // suit
-  2: ["#333a4a", "#c9d1e2"], // sleeves
-  3: ["#24180f", "#a07e60"], // hair
-  4: ["#3a241d", "#d99f80"], // skin
-  5: ["#3d414b", "#c3c8d2"], // suit neck ring
-  6: ["#0f1013", "#3a3e47"], // chair
-  7: ["#4a0c0c", "#ff4a3a"], // JVA patch
-  8: ["#3b3f4d", "#f4f6ff"], // gloves
-};
-const SIDE_RIM = new Set([1, 3]);
-// Halfway between shadow and rim: a second, softer row of light on top edges.
-const MID: Record<number, string> = {};
-for (const [id, [a, b]] of Object.entries(MAT)) {
-  const x = rgb(a),
-    y = rgb(b);
-  MID[Number(id)] = "#" + x.map((v, i) => Math.round((v + y[i]) / 2).toString(16).padStart(2, "0")).join("");
-}
 /** The astronaut never goes fully black: light bouncing off the desk. */
 const PILOT_LIGHT = 0.32;
 
