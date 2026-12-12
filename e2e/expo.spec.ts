@@ -91,16 +91,16 @@ test("the whole event, end to end", async ({ browser }) => {
     await expect(aiko).toHaveURL(/\/guess$/, { timeout: 15_000 });
   });
 
-  await test.step("stamp office: Aiko files every crate (all right except one) and gets the Screener stamp", async () => {
+  await test.step("stamp office: Aiko files every cassette (all right except one) and gets the Screener stamp", async () => {
     const all = STARTUPS.length * 2;
     await expect(aiko.getByTestId("screening-status")).toHaveText(/^Pick the true description/, LIVE);
     await expect(aiko.getByTestId("filed-count")).toHaveText(`0 of ${all} answered`);
     await expect(aiko.getByRole("img", { name: "Screener stamp" })).toHaveCount(0);
     const numbers = readRecallAnswers(); // the quoted keys hold the number answers too ("aeruba-n": 1)
-    // One startup at a time: tap its crate, then its two questions.
+    // One startup at a time: tap its cassette, then its two questions.
     for (const startup of STARTUPS) {
       const pick = startup.id === "weare" ? (answers.weare + 1) % 3 : answers[startup.id];
-      await aiko.getByRole("button", { name: `${startup.name} crate` }).click();
+      await aiko.getByRole("button", { name: `${startup.name} cassette` }).click();
       await aiko.getByRole("group", { name: startup.name }).getByRole("radio").nth(pick).check();
       await expect(aiko.getByText("Saving…")).toHaveCount(0);
       await expect(aiko.getByTestId(`crate-status-${startup.id}`)).toHaveText("1 of 2");
@@ -287,7 +287,7 @@ test("the whole event, end to end", async ({ browser }) => {
 
   await test.step("reveal quiz and investing results", async () => {
     await adminToggle(host, "Reveal quiz", "Hide quiz results");
-    // The stamp office lights each crate: green for 2/2, yellow-green for 1/2.
+    // The stamp office lights each cassette: green for 2/2, yellow-green for 1/2.
     // The Screener stamp stays: it was for answering everything.
     await aiko.goto("/guess");
     await expect(aiko.getByTestId("crate-status-weare")).toHaveText("1/2 right", LIVE);
