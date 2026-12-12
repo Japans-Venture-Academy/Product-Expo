@@ -265,7 +265,7 @@ export default function InvestPage() {
       ) : revealed ? (
         <p className="fb-small">
           Investing is closed and the ranking is out!{" "}
-          <Link href="/results" className="fb-link">
+          <Link href="/dashboard#results" className="fb-link">
             See results
           </Link>
         </p>

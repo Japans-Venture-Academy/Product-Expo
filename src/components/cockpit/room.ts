@@ -16,6 +16,7 @@ const BEZ = 4; // bezel around the screen
 const TOP = 12; // ceiling strip above the bezel
 const MAX_SCREEN_W = 160; // art px (480 CSS px); wider windows show more room
 const FPS = 30;
+const MUG_X = 33; // the mug's left edge, left of the screen's middle (art px)
 
 const rand = Math.random;
 
@@ -205,6 +206,25 @@ export function startCockpit({ room, canvas, screen, flicker, reduceMotion }: Co
       P(x, y, rgb("#2c2e34"));
   }
 
+  // A big red mug seen a little from above: rim, coffee, a white band, a
+  // handle on the right. (x, y) is its top left corner; 8 wide with the handle, 8 tall.
+  function mug(x: number, y: number) {
+    R(x, y + 1, 6, 7, "#b9452f"); // body
+    R(x, y + 1, 1, 7, "#e0735a"); // lit left side
+    R(x + 5, y + 1, 1, 7, "#7d2a1c"); // shaded right side
+    R(x, y + 7, 6, 1, "#6a2317"); // base
+    R(x + 1, y + 4, 4, 1, "#efe6d6"); // white band
+    P(x, y + 4, rgb("#fff4e4"));
+    P(x + 5, y + 4, rgb("#b8ad9c"));
+    R(x, y, 6, 1, "#f08a70"); // rim
+    R(x + 1, y + 1, 4, 1, "#3a2014"); // coffee
+    P(x + 6, y + 2, rgb("#9a3826")); // handle
+    P(x + 7, y + 2, rgb("#9a3826"));
+    R(x + 7, y + 3, 1, 3, "#7d2a1c");
+    P(x + 6, y + 6, rgb("#7d2a1c"));
+    P(x + 7, y + 6, rgb("#6a2317"));
+  }
+
   function desk(rnd: () => number) {
     // console front under the screen, with a row of status LEDs
     R(0, sb, W, 4, "#4b4f58");
@@ -216,12 +236,10 @@ export function startCockpit({ room, canvas, screen, flicker, reduceMotion }: Co
     R(0, sb + 4, W, 1, "#b6bbc4");
     R(0, sb + 13, W, 1, "#3b3e45");
     R(0, sb + 14, W, H - sb - 14, "#16171b");
-    // papers and a mug on the left, mouse pad on the right
-    R(cx - 42, sb + 6, 10, 5, "#d8d4c8");
-    for (let y = sb + 7; y < sb + 10; y += 1) R(cx - 41, y, 4 + ((y * 7) % 5), 1, y % 2 ? "#9a968c" : "#d8d4c8");
-    R(cx - 29, sb + 5, 3, 4, "#b9452f");
-    P(cx - 26, sb + 6, rgb("#b9452f"));
-    P(cx - 29, sb + 5, rgb("#e0735a"));
+    // papers and a proper mug on the left, mouse pad on the right
+    R(cx - 45, sb + 6, 10, 5, "#d8d4c8");
+    for (let y = sb + 7; y < sb + 10; y += 1) R(cx - 44, y, 4 + ((y * 7) % 5), 1, y % 2 ? "#9a968c" : "#d8d4c8");
+    mug(cx - MUG_X, sb + 3);
     R(cx + 21, sb + 5, 11, 7, "#23252b");
     // equipment under the desk, either side of the chair
     const low = sb + 16,
@@ -359,6 +377,15 @@ export function startCockpit({ room, canvas, screen, flicker, reduceMotion }: Co
       for (let x = x0 + 1; x < x1 - 1; x++) if ((x + r) % 2 === 0 || (r === 3 && Math.abs(x - cx) < 7)) P(x, y, rgb("#aeb4be"));
     }
     for (const p of pressed) if (p.y > ky && p.y < ky + 4) P(p.x, p.y, rgb("#ffffff"));
+    // two thin wisps of steam rising off the coffee and fading
+    if (!reduceMotion)
+      for (let k = 0; k < 2; k++) {
+        const life = ((t / 150 + k * 4.5) % 9) / 9;
+        if (life > 0.8) continue;
+        const x = Math.round(cx - MUG_X + 2 + k * 2 + Math.sin(t / 320 + k * 2 + life * 5) * 1.2),
+          y = Math.round(sb + 2 - life * 7);
+        P(x, y, rgb(life < 0.45 ? "#c9d0d8" : "#7f8790"));
+      }
     const mx = Math.round(mouse.x),
       my = Math.round(mouse.y);
     P(mx + 1, my - 1, rgb("#2b2d33"));

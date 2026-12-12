@@ -7,7 +7,7 @@
 // sky and red rocket trim, the welcome bubble and jump in the intro, and the
 // lavender cloud message).
 
-export type TargetId = "results" | "invest" | "pitch" | "quiz" | "badge" | "timeline" | "internships";
+export type TargetId = "invest" | "pitch" | "quiz" | "badge" | "timeline" | "internships";
 
 type Target = {
   id: TargetId;
@@ -54,8 +54,8 @@ export type Scene = {
 
 const SECTIONS: Target[] = [
   // Top to bottom; read from the bottom up: Invest, your badge, Deal Screening,
-  // Pitch Meeting, Exit Day. Labels match the tab bar.
-  { id: "results", top: 40, bot: 76, floor: 74, label: "Exit", path: "/results" },
+  // Pitch Meeting. The top section (40–76) has no door: Exit Day used to be
+  // there and is now the badge page's Results tab (removed 2026-12-12).
   { id: "pitch", top: 78, bot: 114, floor: 112, label: "Pitch", path: "/pitch" },
   { id: "quiz", top: 116, bot: 152, floor: 150, label: "Screening", path: "/guess" },
   { id: "badge", top: 154, bot: 190, floor: 188, label: "Badge", path: "/dashboard" },
@@ -67,7 +67,6 @@ const GENERAL: Target = { id: "internships", ground: true, label: "Internship Bo
 const TARGETS = [...SECTIONS, SIGN, GENERAL];
 // Section colours for the sign arrows and underlines.
 const SIGN_COL: Record<TargetId, string> = {
-  results: "#ff9f1c",
   pitch: "#ff4d6d",
   quiz: "#a46bff",
   invest: "#2ecc71",
@@ -519,9 +518,10 @@ export function createScene(opts: SceneOptions): Scene {
     }
     // JVA-red nose and a red band near the fins
     for (let y = 40; y < 262; y++) row(y, CX, coreHW(y), y < 58 || (y >= 224 && y < 228) ? PAL.red : PAL.hull);
-    for (const s of SECTIONS) {
-      const hw = coreHW(s.bot);
-      R(CX - hw + 1, s.bot, hw * 2 - 2, 1, "#ddd6d3");
+    // a seam under each section, the doorless top one (40–76) too
+    for (const y of [76, ...SECTIONS.map((s) => s.bot)]) {
+      const hw = coreHW(y);
+      R(CX - hw + 1, y, hw * 2 - 2, 1, "#ddd6d3");
     }
     for (let y = 230; y < 262; y++) {
       const e = Math.min(20, Math.round((y - 230) * 1.1));

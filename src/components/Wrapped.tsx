@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 
 import { getQuizResults } from "@/actions/guess";
 import { getMyWrap, type MyWrap } from "@/actions/invest";
@@ -10,13 +11,13 @@ import { BADGE_STAMPS, STAMPS } from "@/lib/stamps";
 import type { WrapFact } from "@/lib/wrap";
 
 import { StampDisc } from "./Stamps";
-import { buttonClass, secondaryButtonClass } from "./ui";
 import { WrappedStory, type Slide } from "./WrappedStory";
 
-// "Your Expo Wrapped" on Exit Day: facts about how you played (from
-// getMyWrap): your investor type, how you compare with the room, your stamps
-// (the full badge). Play them as full-screen stories, or swipe the cards;
-// it ends in a story-sized image to save or share.
+// "Your Expo Wrapped" on Exit Day (the badge page's Results tab): facts about
+// how you played (from getMyWrap): your investor type, how you compare with
+// the room, your stamps (the full badge). A button plays them as full-screen
+// stories; beside the story-sized image to save or share. (The cards used to
+// swipe on the page too; left out on 2026-12-12 to keep the screen calm.)
 
 const COLORS = ["#ff1a1a", "#a46bff", "#2ecc71", "#ff9f1c", "#3fa9ff", "#ff4d6d"];
 const GOLD = "#ffd84a";
@@ -104,8 +105,8 @@ export function Wrapped({ quizRevealed }: { quizRevealed: boolean }) {
   const slides = slidesFor(wrap, score);
 
   return (
-    <section aria-labelledby="wrapped-title" className="mb-2">
-      <h2 id="wrapped-title" className="px-title mb-3 text-2xl">
+    <section aria-labelledby="wrapped-title">
+      <h2 id="wrapped-title" className="ck-sec">
         Your Expo Wrapped
       </h2>
       <button type="button" className="ws-cover" style={{ "--c": wrap.topPick?.color ?? COLORS[0] } as CSSProperties} onClick={() => setPlaying(true)}>
@@ -117,34 +118,22 @@ export function Wrapped({ quizRevealed }: { quizRevealed: boolean }) {
           <small>{wrap.persona ? `${wrap.persona.title} · ${badgeCount(wrap.stamps.earned)}/${BADGE_STAMPS.length} stamps` : "Your night in stories"}</small>
         </span>
       </button>
-      <ol className="px-wrap -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3" aria-label="Your night in facts">
-        {slides.map((sl, i) => (
-          <li key={sl.key} className="px-wrap-card" style={{ "--c": sl.color } as CSSProperties}>
-            <p className="eyebrow">{sl.kicker}</p>
-            <p className={`px-wrap-big ${sl.big.length > 6 ? "px-wrap-big-sm" : ""}`}>{sl.big}</p>
-            <p className="px-wrap-line">{sl.line}</p>
-            {sl.extra && <div className="mt-3">{sl.extra}</div>}
-            {i === 0 && (
-              <p className="px-wrap-hint" aria-hidden="true">
-                Swipe ›
-              </p>
-            )}
-          </li>
-        ))}
-      </ol>
-      <div ref={shareRef} className="panel mt-1 p-4">
+      <div ref={shareRef} className="ck-share">
         <ShareCard wrap={wrap} score={score} />
       </div>
-      {playing && (
-        <WrappedStory
-          slides={slides}
-          onClose={() => setPlaying(false)}
-          onShare={() => {
-            setPlaying(false);
-            shareRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-          }}
-        />
-      )}
+      {/* On the body, not in the cockpit's screen: the screen clips what is inside it. */}
+      {playing &&
+        createPortal(
+          <WrappedStory
+            slides={slides}
+            onClose={() => setPlaying(false)}
+            onShare={() => {
+              setPlaying(false);
+              shareRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+            }}
+          />,
+          document.body,
+        )}
     </section>
   );
 }
@@ -356,17 +345,18 @@ function ShareCard({ wrap, score }: { wrap: Revealed; score: Score }) {
 
   return (
     <>
-      <p className="eyebrow">Share your night</p>
-      <canvas ref={ref} width={1080} height={1920} className="px-wrap-canvas" role="img" aria-label="Your Expo Wrapped image" />
-      <div className="mt-3 flex gap-2">
+      <canvas ref={ref} width={1080} height={1920} className="ck-share-img" role="img" aria-label="Your Expo Wrapped image" />
+      <div className="ck-share-side">
+        <p className="ck-label">Share your night</p>
+        <p className="ck-text">A story-sized image of your night.</p>
+        <button type="button" className="ck-btn ck-btn-hot" onClick={save}>
+          Save image
+        </button>
         {canShare && (
-          <button type="button" className={`${secondaryButtonClass} flex-1`} onClick={share}>
+          <button type="button" className="ck-btn" onClick={share}>
             Share
           </button>
         )}
-        <button type="button" className={`${buttonClass} flex-[2]`} onClick={save}>
-          Save image
-        </button>
       </div>
     </>
   );

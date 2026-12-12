@@ -458,7 +458,7 @@ export default function GuessPage() {
       ) : phase === "revealed" ? (
         <>
           The answers are out!{" "}
-          <Link href="/results" className="fb-link">
+          <Link href="/dashboard#results" className="fb-link">
             See your score
           </Link>
         </>
@@ -546,7 +546,7 @@ export default function GuessPage() {
             <span className="live-dot" aria-hidden="true" /> Screening open
           </>
         ) : phase === "revealed" ? (
-          <Link href="/results" className="so-results-link">
+          <Link href="/dashboard#results" className="so-results-link">
             See your score <span aria-hidden="true">›</span>
           </Link>
         ) : phase === "soon" ? (
