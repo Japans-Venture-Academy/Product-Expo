@@ -69,7 +69,7 @@ function RoundResult({ round, own }: { round: RecallRoundResult; own: boolean })
   );
 }
 
-// Recall rounds (F3) on the scanner: the open round's three questions, or
+// Recall rounds (F3) on the screen: the open round's three questions, or
 // my result for each closed round.
 function RecallScreen({ state }: { state: EventState }) {
   // Refetch whenever a round opens or closes.
@@ -190,8 +190,8 @@ function RecallScreen({ state }: { state: EventState }) {
 }
 
 // Deal Screening is the rocket's stamp office: one startup at a time, its
-// crate on the scanner and its two questions on the screen as paper slips
-// (what it does, then "Guess the number"). A crate is filed once both are
+// cassette in the reader and its two questions on the screen as paper slips
+// (what it does, then "Guess the number"). A cassette is filed once both are
 // answered; answering all of them earns the Screener stamp on the card, right
 // or wrong (the badge page's rule: hasScreenerStamp in stamps.ts).
 export default function GuessPage() {
@@ -222,7 +222,7 @@ export default function GuessPage() {
   const [stampCue, setStampCue] = useState(0);
   const [stampWaiting, setStampWaiting] = useState(false);
   const [stampFresh, setStampFresh] = useState(false);
-  // The crate sitting on the scanner. Its slips show only once he has set it down there.
+  // The cassette sitting in the reader. Its slips show only once he has punched it in.
   const [bedId, setBedId] = useState<string | null>(null);
 
   const server = result?.ok ? result.data : null;
@@ -235,17 +235,17 @@ export default function GuessPage() {
     answeredIn(s, from) === idsOf(s).length;
   const stamped = hasScreenerStamp(answered);
   const showImprint = stamped && !stampWaiting;
-  // The crate on the scanner: the one tapped last, else the first unfiled one.
+  // The cassette for the reader: the one tapped last, else the first unfiled one.
   const firstEmpty = server ? (STARTUPS.find((s) => !isFiled(s, server)) ?? STARTUPS[0]).id : null;
   const crateId = chosen ?? firstEmpty;
 
-  // A recall round opening switches the scanner to it.
+  // A recall round opening switches the screen to it.
   const round = state ? state.recall_round : undefined;
   if (state && round !== seenRound) {
     setSeenRound(round);
     if (round) setRecallView(true);
   }
-  // The last answer saved during this visit: the astronaut slams the stamp
+  // The last answer saved during this visit: the astronaut types the stamp in
   // (once). Arriving with everything answered shows the card stamped.
   if (server && answered !== seenAnswered) {
     if (seenAnswered !== null && !hasScreenerStamp(seenAnswered) && stamped) {
@@ -339,7 +339,7 @@ export default function GuessPage() {
     if (done) {
       savedRef.current = { ...savedRef.current, [questionId]: optionIndex };
       setSaved(savedRef.current);
-      // both of its answers are in: he drops a slip into the crate
+      // both of its answers are in: he writes them onto the cassette
       if (isFiled(startup, { ...server, ...savedRef.current })) {
         setFiling((f) => ({ id: startup.id, n: (f?.n ?? 0) + 1 }));
       }
@@ -477,7 +477,7 @@ export default function GuessPage() {
         {error && <Notice tone="error">{error}</Notice>}
         {!onScanner ? (
           <p className="so-wait" role="status">
-            Scanner waiting for next crate
+            Reader waiting for the next cassette
             <span className="so-wait-dots" aria-hidden="true">
               <span>.</span>
               <span>.</span>
@@ -493,7 +493,7 @@ export default function GuessPage() {
                   className="so-tag so-crate-no"
                   style={{ "--c": s.color } as CSSProperties}
                 >
-                  Crate {n + 1} of {STARTUPS.length} · What do they do?
+                  Cassette {n + 1} of {STARTUPS.length} · What do they do?
                 </span>
                 {s.name}
               </legend>
@@ -517,7 +517,7 @@ export default function GuessPage() {
             </p>
             {open && filed && nextEmpty && (
               <button type="button" className="so-next" onClick={() => openCrate(nextEmpty.id)}>
-                Next crate: {nextEmpty.name} <span aria-hidden="true">›</span>
+                Next cassette: {nextEmpty.name} <span aria-hidden="true">›</span>
               </button>
             )}
           </>

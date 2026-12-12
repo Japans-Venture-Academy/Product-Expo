@@ -4301,7 +4301,7 @@ a.px-pill:active {
    Deal Screening (/guess): the stamp office, a room inside the rocket
    src/components/stampoffice/ (office.ts draws the room on two canvases:
    `back` under the DOM, `front` over it for everything that moves;
-   StampOffice.tsx lays the card, screen, crate tap areas and plates over the
+   StampOffice.tsx lays the card, screen, cassette tap areas and labels over the
    art where office.ts says, 3 CSS px per art pixel). The HUD panel, bottom
    bar and Exit are the fuel bay's fb- classes, so the rooms match.
    ========================================================================== */
@@ -4323,7 +4323,7 @@ a.px-pill:active {
   display: block;
   image-rendering: pixelated;
 }
-/* the astronaut, crates and belt: over the page, never in the way of a tap */
+/* the astronaut and the cassettes he handles: over the page, never in the way of a tap */
 .so-front {
   z-index: 6;
   pointer-events: none;
@@ -4439,7 +4439,7 @@ a.px-pill:active {
   text-shadow: 0 0 8px rgba(255, 216, 74, 0.35);
 }
 
-/* the scanner's screen, in its steel frame (the frame is canvas) */
+/* the wall screen, in its steel frame (the frame is canvas) */
 .so-screen {
   position: absolute;
   z-index: 3;
@@ -4466,7 +4466,7 @@ a.px-pill:active {
     repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0, 0, 0, 0.1) 2px 3px),
     radial-gradient(ellipse 110% 105% at 50% 50%, transparent 66%, rgba(0, 0, 0, 0.45) 100%);
 }
-/* a new crate on the scanner: the picture builds from the top down */
+/* a new cassette in the reader: the picture builds from the top down */
 .so-scan-in {
   animation: so-scan 0.3s steps(5) both;
 }
@@ -4488,7 +4488,7 @@ a.px-pill:active {
 .so-hint-top {
   margin-bottom: 8px;
 }
-/* While he carries a crate to the scanner: its slips aren't shown yet. */
+/* While he carries a cassette to the reader: its slips aren't shown yet. */
 .so-wait {
   padding: 14px 0;
   font: 400 14px/1.35 var(--font-pixel);
@@ -4677,7 +4677,7 @@ a.px-pill:active {
   outline-offset: 2px;
 }
 
-/* recall rounds on the scanner */
+/* recall rounds on the screen */
 .so-alert {
   display: flex;
   align-items: center;
@@ -4796,7 +4796,7 @@ a.px-pill:active {
   outline: 2px dashed #fff;
 }
 
-/* each crate and its plate is one tap area (the art shows through) */
+/* each cassette's place in the holder is one tap area (the art shows through) */
 .so-crates {
   margin: 0;
   padding: 0;
@@ -4812,53 +4812,39 @@ a.px-pill:active {
   outline: 2px dashed rgba(255, 255, 255, 0.7);
   outline-offset: -2px;
 }
+/* a cassette's paper label, between its plastic ends (canvas): only the name
+   shows. The front canvas shades it to the room's light, and covers it while
+   the cassette is out of the holder. */
 .so-plate {
   position: absolute;
   z-index: 3;
   pointer-events: none;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 0 2px 3px;
   overflow: hidden;
-  border: 2px solid #0b0c0f;
-  background: #15171c;
-  box-shadow:
-    inset 0 2px 0 #343840,
-    inset 0 -3px 0 var(--c);
+  background: #e6dfcb;
 }
 .so-plate-on {
-  background: #20232b;
-  box-shadow:
-    inset 0 0 0 2px var(--c),
-    inset 0 -3px 0 var(--c);
+  background: #f3ecd6;
 }
 .so-plate-name {
   max-width: 100%;
   overflow: hidden;
-  font: 10px/1 var(--font-label);
-  letter-spacing: 0.02em;
-  text-overflow: ellipsis;
+  font: 8px/1 var(--font-label);
+  text-overflow: clip;
   text-transform: uppercase;
   white-space: nowrap;
-  color: var(--c);
+  color: color-mix(in srgb, var(--c) 30%, #16171d);
 }
+/* its status stays for screen readers and tests; the cassette's sticker shows it */
 .so-plate-status {
-  font: 9px/1 var(--font-label);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.42);
-}
-.so-st-filed {
-  color: #ffb020;
-}
-.so-st-correct {
-  color: #3dff7a;
-}
-.so-st-half {
-  color: #c6f24a;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .so-phase {
   display: flex;

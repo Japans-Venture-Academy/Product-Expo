@@ -13,7 +13,7 @@ export type OfficeCrate = {
   id: string;
   name: string;
   color: string;
-  /** A pick is saved for it (a slip is in the crate). */
+  /** A pick is saved for it (its answers are written on the cassette). */
   filed: boolean;
   /** After the answers are out. */
   mark: CrateMark;
@@ -23,14 +23,14 @@ export type OfficeCrate = {
 
 type Props = {
   crates: OfficeCrate[];
-  /** The crate on the scanner (null while loading). */
+  /** The cassette for the reader (null while loading). */
   selectedId: string | null;
   onSelect(id: string): void;
-  /** The crate he has set down on the scanner (null while it is empty or he is carrying one). */
+  /** The cassette he has punched into the reader (null while it is empty or he is carrying one). */
   onBed(id: string | null): void;
-  /** Bumped (with the crate) when a pick is saved: he drops a slip in it. */
+  /** Bumped (with the cassette) when a pick is saved: he presses WRITE on the reader. */
   filing: { id: string; n: number } | null;
-  /** Bumped when the stamp should be slammed onto the card. */
+  /** Bumped when the stamp should go onto the card (he types it in). */
   stampCue: number;
   onStampImpact(): void;
   /** A recall round is open: the red warning light. */
@@ -52,8 +52,8 @@ const place = (b: { left: number; top: number; width: number; height: number }):
 });
 
 // Deal Screening as a room in the rocket: the stamp office (canvas:
-// office.ts). The card, the scanner screen, the crates' tap areas and name
-// plates are DOM, laid over the art where office.ts says. Styles: the so-
+// office.ts). The card, the screen, the cassettes' tap areas and their name
+// labels in the holder are DOM, laid over the art where office.ts says. Styles: the so-
 // classes in globals.css (the HUD, bar and Exit reuse the fuel bay's fb-
 // classes, so the rooms match).
 export function StampOffice({
@@ -122,10 +122,10 @@ export function StampOffice({
   useEffect(() => {
     if (selectedIndex >= 0) officeRef.current?.select(selectedIndex);
   }, [selectedIndex, colors]);
-  // A saved pick: he drops a slip into that crate (handled once per cue).
+  // A saved pick: he writes it onto that cassette (handled once per cue).
   // This effect must come before setFiled below: both change in the same
-  // render, and if setFiled ran first the crate would show its slip at once,
-  // before he has dropped it in.
+  // render, and if setFiled ran first the cassette would show "Filed" at once,
+  // before he has pressed WRITE.
   const fileIndex = filing ? crates.findIndex((c) => c.id === filing.id) : -1;
   const fileN = filing?.n ?? 0;
   const filedCue = useRef(0);
@@ -146,7 +146,7 @@ export function StampOffice({
     officeRef.current?.setAlarm(alarm);
   }, [alarm, colors]);
 
-  // One-off cues: the stamp to slam (the slip to drop is above). Effects run
+  // One-off cues: the stamp to type in (the cassette to write is above). Effects run
   // again when the page comes back into view (Cache Components hides visited
   // pages), so each cue is handled once.
   useEffect(() => {
@@ -197,7 +197,7 @@ export function StampOffice({
         </div>
       )}
       {geo && (
-        <ul className="so-crates" aria-label="Crates">
+        <ul className="so-crates" aria-label="Cassettes">
           {crates.map((c, i) => {
             const on = c.id === selectedId;
             return (
@@ -206,7 +206,7 @@ export function StampOffice({
                   type="button"
                   className="so-crate"
                   style={place(geo.crates[i])}
-                  aria-label={`${c.name} crate: ${c.status.toLowerCase()}`}
+                  aria-label={`${c.name} cassette: ${c.status.toLowerCase()}`}
                   aria-pressed={on}
                   onClick={() => onSelect(c.id)}
                 />
