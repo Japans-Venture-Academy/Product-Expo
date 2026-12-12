@@ -89,10 +89,29 @@ function drawFace(cv: HTMLCanvasElement | null, mouthOpen: boolean) {
   });
 }
 
+// Kept per phone: they've reached his last line once ("jva:general-talked" is set
+// as soon as the talk opens, so it can't tell us that).
+const HEARD_KEY = "jva:general-heard";
+function readHeard(): boolean {
+  try {
+    return localStorage.getItem(HEARD_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+function saveHeard() {
+  try {
+    localStorage.setItem(HEARD_KEY, "1");
+  } catch {
+    // private mode etc.: he just repeats himself
+  }
+}
+
 /** The RPG-style talk with the General over the darkened launch pad.
  *  Tap to type out / skip to the next line; the last line asks to open the board. */
 export function GeneralTalk({ onDone }: { onDone: (open: boolean) => void }) {
-  const [idx, setIdx] = useState(0);
+  // once this phone has heard him out, he skips straight to his question
+  const [idx, setIdx] = useState(() => (readHeard() ? LINES.length - 1 : 0));
   const [n, setN] = useState(0); // letters shown so far
   const line = LINES[idx];
   const typing = n < line.length;
@@ -114,6 +133,9 @@ export function GeneralTalk({ onDone }: { onDone: (open: boolean) => void }) {
 
   useEffect(() => drawFace(faceRef.current, mouthOpen), [mouthOpen]);
   useEffect(() => boxRef.current?.focus(), []);
+  useEffect(() => {
+    if (last) saveHeard();
+  }, [last]);
 
   const advance = () => {
     if (typing) setN(line.length);

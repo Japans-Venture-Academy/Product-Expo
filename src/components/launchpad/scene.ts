@@ -647,7 +647,33 @@ export function createScene(opts: SceneOptions): Scene {
   function drawGeneral() {
     if (!G.vis) return;
     const sp = G.to !== null ? (Math.floor(G.dist / 4) % 2 ? G_WALK : G_STAND) : bubbleOn && !reduce && time % 1.2 < 0.6 ? G_FLEX : G_STAND;
+    // once they've talked, his bubble is gone, so a soft gold glow says he can still be tapped
+    if (G.talked && G.to === null) drawAura(sp, G.x, GROUND, G.dir);
     drawSprite(sp, G_COL, G.x, GROUND, G.dir);
+  }
+  // A pixel halo just outside the sprite's dark outline: a white ring 2 pixels out,
+  // a fainter one 3 out, swelling now and then (steady with reduced motion).
+  function drawAura(sp: string[], x: number, footY: number, flip: number) {
+    const h = sp.length,
+      w = sp[0].length,
+      X = Math.round(x) - 3 - ((w - 7) >> 1),
+      Y = Math.round(footY) - h;
+    const at = (r: number, c: number) => r >= 0 && r < h && c >= 0 && c < w && sp[r][flip > 0 ? c : w - 1 - c] !== ".";
+    // one slow swell every 4 s, dark in between
+    const ph = (time % 4) / 1.6;
+    const pulse = reduce ? 0.6 : ph < 1 ? 0.85 * Math.sin(ph * Math.PI) : 0;
+    if (pulse < 0.02) return;
+    for (let r = -3; r < h; r++)
+      for (let c = -3; c < w + 3; c++) {
+        if (at(r, c)) continue;
+        let d = 9;
+        for (let dr = -3; dr <= 3 && d > 1; dr++)
+          for (let dc = -3; dc <= 3; dc++) if (at(r + dr, c + dc)) d = Math.min(d, Math.abs(dr) + Math.abs(dc));
+        if (d !== 2 && d !== 3) continue;
+        o.globalAlpha = d === 2 ? pulse : pulse * 0.4;
+        R(X + c, Y + r, 1, 1, "#ffffff");
+      }
+    o.globalAlpha = 1;
   }
   function updateGeneral(dt: number) {
     if (G.to === null) return;
