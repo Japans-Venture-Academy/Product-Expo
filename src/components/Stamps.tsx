@@ -73,7 +73,8 @@ function Glyph({ rows, size = 28 }: { rows: string[]; size?: number }) {
 
 type Stamp = StampInfo & { glyph: string; got: boolean; note: string; open: boolean };
 
-// A row of collectible stamps from things the phone has done tonight.
+// A row of collectible stamps from things the phone has done tonight, on the
+// badge page's Mission tab (styled for its screen: the ck-stamps classes).
 // Earned ones are in colour. Tapping one opens a box under its row: how to
 // earn it (with a link to the right page), or what it was earned for.
 export function Stamps() {
@@ -111,22 +112,20 @@ export function Stamps() {
   const rows = [stamps.slice(0, 3), stamps.slice(3), bonus];
 
   return (
-    <section className={`panel rise mb-4 p-4 ${count === stamps.length ? "px-stamps-full" : ""}`} aria-labelledby="stamps-title">
-      <div className="flex items-baseline justify-between">
-        <h2 id="stamps-title" className="eyebrow !font-[family-name:var(--font-label)] !text-[11px]">
-          Your stamps
-        </h2>
-        <p className="eyebrow !text-[#ffd84a]">
-          {count} / {stamps.length}
+    <section className={`ck-stamps ${count === stamps.length ? "px-stamps-full" : ""}`} aria-labelledby="stamps-title">
+      <h2 id="stamps-title" className="ck-sec">
+        Your stamps
+        <span className="ck-sec-end">
+          {count}/{stamps.length}
           {bonus.some((s) => s.got) && " + bonus"}
-        </p>
-      </div>
+        </span>
+      </h2>
       {rows.map((row, r) => {
         const open = row.find((s) => s.id === tapped);
         const isBonus = r === rows.length - 1;
         return (
           <div key={r}>
-            {isBonus && <p className="eyebrow mt-4 text-center !text-[10px] !text-white/45">Bonus stamp · not needed for the full badge</p>}
+            {isBonus && <p className="ck-stamps-bonus">Bonus stamp · not needed for the full badge</p>}
             <ul className={`grid grid-cols-3 gap-x-2 ${isBonus ? "mt-1" : "mt-3"}`}>
               {row.map((s) => (
                 <li key={s.id} className={isBonus ? "col-start-2" : undefined}>
@@ -155,7 +154,7 @@ export function Stamps() {
           </div>
         );
       })}
-      {!tapped && <p className="mt-3 text-center text-sm text-white/60">{count < stamps.length ? "Tap a locked stamp to see how to get it" : "Full badge! Tap a stamp"}</p>}
+      {!tapped && <p className="ck-stamps-hint">{count < stamps.length ? "Tap a locked stamp to see how to get it" : "Full badge! Tap a stamp"}</p>}
     </section>
   );
 }

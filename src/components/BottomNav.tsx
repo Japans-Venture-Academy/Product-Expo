@@ -26,10 +26,11 @@ const ICONS: Record<string, ReactNode> = {
     </>
   ),
   invest: <path d="M4 18 9.5 12.5l3.5 3.5L20 9M14.5 9H20v5.5" />,
-  results: (
+  badge: (
     <>
-      <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z" />
-      <path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 3.6M17 6h2.5a2.5 2.5 0 0 1-2.6 3.6" />
+      <rect x="4" y="5" width="16" height="15" rx="1" />
+      <circle cx="12" cy="11" r="2.5" />
+      <path d="M8 17c.8-1.6 2.2-2.4 4-2.4s3.2.8 4 2.4M10 2.5h4" />
     </>
   ),
 };
@@ -38,7 +39,7 @@ const ICONS: Record<string, ReactNode> = {
 // where to go without the host having to say it.
 // `done` = this phone already did the thing, so stop calling them there.
 // Labels follow the investor journey (Deal Screening → Pitch Meeting → Term
-// Sheet → Exit Day); routes stay the same. /group still works but is not in
+// Sheet); routes stay the same. Exit Day lives on the badge page's Results tab. /group still works but is not in
 // the menu: groups are not used on the night.
 // `color` = the section's colour on the rocket's signs (Home = JVA red).
 const LINKS: { href: string; label: string; icon: string; color: string; live?: (s: EventState, done: { invested: boolean }) => boolean }[] = [
@@ -46,7 +47,7 @@ const LINKS: { href: string; label: string; icon: string; color: string; live?: 
   { href: "/guess", label: "Screening", icon: "quiz", color: "#a46bff", live: (s) => s.guessing_open || s.recall_round !== null },
   { href: "/pitch", label: "Pitch", icon: "pitch", color: "#ff4d6d", live: (s) => s.qa_open },
   { href: "/invest", label: "Invest", icon: "invest", color: "#2ecc71", live: (s, done) => s.investing_open && !done.invested },
-  { href: "/results", label: "Exit", icon: "results", color: "#ff9f1c" },
+  { href: "/dashboard", label: "Badge", icon: "badge", color: "#3fa9ff" },
 ];
 
 // The launch pad is its own full-screen navigation (the rocket); /stage is the projector.

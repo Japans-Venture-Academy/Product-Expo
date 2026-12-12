@@ -29,15 +29,16 @@ test("the whole event, end to end", async ({ browser }) => {
       linkedin: "https://www.linkedin.com/in/aiko",
     });
     await shot(aiko, "01-launchpad");
-    // The badge page (profile, QR card, internship pick) is one tap away.
+    // The badge page (a computer with Mission, Crew and Results tabs) is one tap away.
     await aiko.getByRole("link", { name: "My badge" }).click();
     await expect(aiko.getByRole("heading", { name: "Hi, Aiko" })).toBeVisible();
-    await expect(aiko.getByText("Internship pick for you")).toBeVisible();
+    await expect(aiko.getByRole("heading", { name: "Mission log" })).toBeVisible();
     await shot(aiko, "01-dashboard");
     await register(kenji, { name: "Kenji", role: "founder", startup: "Aeruba", sectors: ["AI", "Healthtech"] });
   });
 
   await test.step("QR card: Aiko shows her code, a stranger's phone opens her card", async () => {
+    await aiko.getByRole("tab", { name: "Crew" }).click();
     await aiko.getByRole("button", { name: "Show QR" }).click();
     await expect(aiko.getByRole("img", { name: "QR code for Aiko's card" })).toBeVisible();
     const href = await aiko.getByRole("link", { name: "Preview my card" }).getAttribute("href");
@@ -296,7 +297,9 @@ test("the whole event, end to end", async ({ browser }) => {
     }
     await expect(aiko.getByRole("img", { name: "Screener stamp" })).toBeVisible();
     await shot(aiko, "06b-guess-revealed");
-    await aiko.goto("/results");
+    // Exit Day is the badge page's Results tab ("See results" links open it).
+    await aiko.goto("/dashboard#results");
+    await expect(aiko.getByRole("tab", { name: /Results/, selected: true })).toBeVisible();
     // Screening 7/8 (2 questions per startup) + recall 3/3 = 10 of 20.
     await expect(aiko.getByTestId("quiz-score")).toHaveText(`${STARTUPS.length * 2 - 1 + 3}/20`, LIVE);
     await expect(aiko.getByText("The investment ranking is revealed after investing closes.")).toBeVisible();

@@ -3,40 +3,34 @@
 import { useState } from "react";
 
 import { getMatches, setShowInMatches, type MatchView } from "@/actions/attendee";
-import { Card, faintClass, linkClass, Loading, mutedClass, Notice } from "@/components/ui";
+import { Loading, Notice } from "@/components/ui";
 import { goalLabel } from "@/content/goals";
 import { useAttendeeQuery } from "@/lib/identity";
 import { instagramUrl } from "@/lib/validation";
 
-// "Meet your match" on the home page: people who chose to be listed, most in
-// common with you first. Anyone can browse; switching yourself on is opt-in.
+// "Meet your match" on the badge page's Crew tab: people who chose to be
+// listed, most in common with you first. Anyone can browse; switching
+// yourself on is opt-in. Styled for the cockpit screen (ck-match classes).
 
 const FIRST_PAGE = 5;
 
 function MatchCard({ match }: { match: MatchView }) {
   return (
-    <li className="py-3.5">
+    <li className="ck-match">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="font-bold">{match.name}</p>
-        {match.sharedSectors.length > 0 && (
-          <span className="shrink-0 rounded-full border border-jva-hi/40 bg-jva/15 px-2 py-0.5 text-[11px] font-medium text-jva-text">
-            {match.sharedSectors.length} in common
-          </span>
-        )}
+        <p className="ck-match-name">{match.name}</p>
+        {match.sharedSectors.length > 0 && <span className="ck-tag">{match.sharedSectors.length} in common</span>}
       </div>
-      <p className={`text-sm ${mutedClass}`}>
+      <p className="ck-match-who">
         <span className="capitalize">{match.role}</span>
         {match.organization ? ` · ${match.organization}` : ""}
       </p>
-      {match.intro && <p className="mt-1.5 text-sm italic leading-snug text-white/85">“{match.intro}”</p>}
-      <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={`${match.name}'s interests`}>
+      {match.intro && <p className="ck-intro">“{match.intro}”</p>}
+      <ul className="ck-match-tags" aria-label={`${match.name}'s interests`}>
         {match.sectors.map((s) => {
           const shared = match.sharedSectors.includes(s);
           return (
-            <li
-              key={s}
-              className={`rounded-full border px-2.5 py-0.5 text-xs ${shared ? "border-jva-hi/50 bg-jva/20 text-white" : "border-white/12 bg-white/[0.04] text-white/60"}`}
-            >
+            <li key={s} className={shared ? "is-shared" : undefined}>
               {shared && <span className="sr-only">Shared: </span>}
               {s}
             </li>
@@ -44,18 +38,18 @@ function MatchCard({ match }: { match: MatchView }) {
         })}
       </ul>
       {match.lookingFor.length > 0 && (
-        <p className={`mt-1.5 text-xs ${faintClass}`}>Here to: {match.lookingFor.map(goalLabel).join(", ").toLowerCase()}</p>
+        <p className="ck-match-goals">Here to: {match.lookingFor.map(goalLabel).join(", ").toLowerCase()}</p>
       )}
       {(match.instagram || match.linkedin) && (
-        <p className="mt-2 flex gap-4 text-sm">
+        <p className="mt-2 flex gap-4">
           {/* Links are built from validated values only (R3/D15). */}
           {match.linkedin && (
-            <a href={match.linkedin} target="_blank" rel="noopener noreferrer" className={linkClass}>
+            <a href={match.linkedin} target="_blank" rel="noopener noreferrer" className="ck-link">
               LinkedIn
             </a>
           )}
           {match.instagram && (
-            <a href={instagramUrl(match.instagram)} target="_blank" rel="noopener noreferrer" className={linkClass}>
+            <a href={instagramUrl(match.instagram)} target="_blank" rel="noopener noreferrer" className="ck-link">
               Instagram
             </a>
           )}
@@ -85,24 +79,12 @@ export function MeetYourMatch() {
     setSaving(false);
   }
 
-  if (!result) {
+  if (!result || !result.ok) {
     return (
-      <Card>
-        <h2 className="text-lg font-bold">Meet your match</h2>
-        <div className="mt-3">
-          <Loading />
-        </div>
-      </Card>
-    );
-  }
-  if (!result.ok) {
-    return (
-      <Card>
-        <h2 className="text-lg font-bold">Meet your match</h2>
-        <div className="mt-3">
-          <Notice tone="error">{result.message}</Notice>
-        </div>
-      </Card>
+      <section>
+        <h2 className="ck-sec">Meet your match</h2>
+        {result ? <Notice tone="error">{result.message}</Notice> : <Loading />}
+      </section>
     );
   }
 
@@ -110,11 +92,13 @@ export function MeetYourMatch() {
   const shown = showAll ? matches : matches.slice(0, FIRST_PAGE);
 
   return (
-    <Card>
+    <section aria-labelledby="match-title">
+      <h2 id="match-title" className="ck-sec">
+        Meet your match
+      </h2>
       <label className="flex cursor-pointer items-start justify-between gap-4">
         <span>
-          <span className="px-title block text-lg">Meet your match</span>
-          <span id="match-visibility" className={`mt-0.5 block text-sm ${mutedClass}`}>
+          <span id="match-visibility" className="ck-text block">
             {visible ? "You're listed here for everyone. Your email stays private." : "You're hidden. Switch on so people who share your interests can find you."}
           </span>
         </span>
@@ -130,11 +114,9 @@ export function MeetYourMatch() {
         />
         <span
           aria-hidden="true"
-          className={`relative mt-1 h-7 w-12 shrink-0 rounded-full border transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-jva-hi peer-disabled:opacity-50 ${
-            visible ? "border-transparent bg-gradient-to-r from-orange to-jva" : "border-white/20 bg-white/10"
-          }`}
+          className={`ck-switch peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[#7de6ff] peer-disabled:opacity-50 ${visible ? "is-on" : ""}`}
         >
-          <span className={`absolute top-0.5 h-[22px] w-[22px] rounded-full bg-white shadow transition-transform ${visible ? "translate-x-[22px]" : "translate-x-0.5"}`} />
+          <span />
         </span>
       </label>
 
@@ -145,21 +127,21 @@ export function MeetYourMatch() {
       )}
 
       {matches.length === 0 ? (
-        <p className={`mt-3 text-sm ${mutedClass}`}>Nobody else is listed yet. Check back once more people arrive.</p>
+        <p className="ck-text mt-3">Nobody else is listed yet. Check back once more people arrive.</p>
       ) : (
         <>
-          <ul className="mt-2 divide-y divide-white/[0.07]" aria-label="Matches">
+          <ul className="mt-2" aria-label="Matches">
             {shown.map((m, i) => (
               <MatchCard key={i} match={m} />
             ))}
           </ul>
           {matches.length > FIRST_PAGE && (
-            <button type="button" className={`mt-1 text-sm ${linkClass}`} onClick={() => setShowAll(!showAll)}>
+            <button type="button" className="ck-link mt-3" onClick={() => setShowAll(!showAll)}>
               {showAll ? "Show fewer" : `Show all ${matches.length} people`}
             </button>
           )}
         </>
       )}
-    </Card>
+    </section>
   );
 }

@@ -14,7 +14,7 @@ import { formatYen } from "@/lib/constants";
 import { investedKey, readStored, useStoredValue, writeStored } from "@/lib/storage";
 import { useEventState } from "@/lib/useEventState";
 
-const PATHS = ["/results", "/invest", "/pitch", "/guess", "/dashboard", "/timeline", "/internships"];
+const PATHS = ["/invest", "/pitch", "/guess", "/dashboard", "/timeline", "/internships"];
 const INTRO_SEEN_KEY = "jva:launchpad-intro";
 // The rocket lifts off once per event, the first time this phone sees the reveal.
 const launchedKey = (epoch: string) => `jva:launched:${epoch}`;
@@ -79,7 +79,7 @@ export default function LaunchpadPage() {
   }, [live]);
 
   // Doors light up as the evening reaches each part (whole room, not per phone):
-  // Screening, Pitch, Invest, and Exit at the reveal.
+  // Screening, Pitch and Invest.
   const revealed = !!state?.investing_revealed;
   const screeningLit = !!state && (state.guessing_open || state.quiz_revealed || state.current_pitch !== null || state.recall_closed.length > 0 || state.investing_open || revealed);
   const pitchLit = !!state && (state.current_pitch !== null || state.recall_closed.length > 0 || state.investing_open || revealed);
@@ -89,9 +89,8 @@ export default function LaunchpadPage() {
     if (screeningLit) ids.add("quiz");
     if (pitchLit) ids.add("pitch");
     if (investLit) ids.add("invest");
-    if (revealed) ids.add("results");
     return ids;
-  }, [screeningLit, pitchLit, investLit, revealed]);
+  }, [screeningLit, pitchLit, investLit]);
   const litRef = useRef(lit);
   useEffect(() => {
     litRef.current = lit;
@@ -200,7 +199,7 @@ export default function LaunchpadPage() {
             <button type="button" className="lp-btn lp-btn-ghost" onClick={closeAward}>
               Back to the pad
             </button>
-            <Link href="/results" className="lp-btn">
+            <Link href="/dashboard#results" className="lp-btn">
               See results
             </Link>
           </div>

@@ -7,8 +7,10 @@ import { startCockpit } from "@/components/cockpit/room";
 
 // The room behind a page: a pixel-art rocket cockpit (canvas) with the page
 // itself on the big screen. Used by the badge page (/dashboard).
+// `top` is the screen's fixed top bar (it never scrolls); `children` scroll
+// under it. Change `view` (the tab on screen) to jump back to the top.
 // Styles: the ck- classes in globals.css.
-export function CockpitRoom({ children }: { children: ReactNode }) {
+export function CockpitRoom({ top, view, children }: { top?: ReactNode; view?: string; children: ReactNode }) {
   const roomRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
@@ -26,6 +28,11 @@ export function CockpitRoom({ children }: { children: ReactNode }) {
     const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     return startCockpit({ room, canvas, screen, flicker, reduceMotion });
   }, []);
+
+  // A new tab starts at its top.
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [view]);
 
   // "Scroll" hint: shown while the page is at the top and more of it is below
   // (the content loads in after the room, so it is re-checked when it grows).
@@ -61,8 +68,9 @@ export function CockpitRoom({ children }: { children: ReactNode }) {
       />
       <canvas ref={canvasRef} className="ck-canvas" aria-hidden="true" />
       <div ref={screenRef} className="ck-screen">
+        {top && <div className="ck-top">{top}</div>}
         <div ref={scrollRef} className="ck-scroll">
-          {children}
+          <div>{children}</div>
         </div>
         <div className="ck-glass" aria-hidden="true" />
         <div ref={flickerRef} className="ck-flicker" aria-hidden="true" />
@@ -74,12 +82,13 @@ export function CockpitRoom({ children }: { children: ReactNode }) {
           </svg>
         </div>
       </div>
-      {/* The way out: back to the launch pad, where the astronaut steps out of this door. */}
-      <Link href="/launchpad" className="ck-exit">
-        <span className="ck-exit-label">Exit</span>
-        <svg className="ck-exit-arrow" viewBox="0 0 7 4" aria-hidden="true" shapeRendering="crispEdges">
-          <path d="M0 0h7v1H0zM1 1h5v1H1zM2 2h3v1H2zM3 3h1v1H3z" />
+      {/* The way out, the same as in the other rooms: back to the launch pad,
+          where the astronaut steps out of this door. */}
+      <Link href="/launchpad" className="fb-exit ck-exit">
+        <svg className="fb-exit-arrow" viewBox="0 0 4 7" aria-hidden="true" shapeRendering="crispEdges">
+          <path d="M3 0h1v1H3zM2 1h2v1H2zM1 2h3v1H1zM0 3h4v1H0zM1 4h3v1H1zM2 5h2v1H2zM3 6h1v1H3z" />
         </svg>
+        Exit
       </Link>
     </div>
   );
