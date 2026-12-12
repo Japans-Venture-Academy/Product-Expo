@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
+import { drawFace, mouthOpenAt } from "./generalFace";
+
 // What the General says, one line per tap. The last line gets the two buttons.
 const LINES = [
   "Cadet! Hold it right there.",
@@ -10,84 +12,6 @@ const LINES = [
   "Take my 1-minute quiz and I'll tell you what kind of intern you are.",
   "So, ready to report for duty?",
 ];
-
-// His portrait, 24 × 26 pixels, drawn on a small canvas and scaled up by CSS:
-// a huge square head under a small cap, an angry brow, a thick veiny neck,
-// traps up to his ears and bare shoulders either side of a green tank top.
-// K outline, c/h/C cap, V brim, y/Y gold, v veins, s/S/T skin and muscle shading, n brows and shut eye,
-// w/e open eye, x scar, b/B beard, m mouth, t teeth, u/U tank top, r medal ribbon.
-const FACE = [
-  "........KKKKKKKK........",
-  "......KKcchhhhccKK......",
-  ".....KcccccyycccccK.....",
-  "....KcccccyYYycccccK....",
-  "....KCCCCCCyyCCCCCCK....",
-  "..KVVVVVVVVVVVVVVVVVVK..",
-  "..KSvSSSSSSSSSSSSSSvSK..",
-  "..KsvsnnnnnSSnnxnnsvsK..",
-  "..KsvsswesnssnnxnssvsK..",
-  "..KsssSssssSTsxssSsssK..",
-  "..KbbssSsssTTsxsSssbbK..",
-  "..KbbbsBbbbbbbbbBsbbbK..",
-  "..KbbbbbBmmmmmmBbbbbbK..",
-  "..KbbbbbbbbbbbbbbbbbbK..",
-  "..KbbbBbbbbbbbbbbBbbbK..",
-  "...KbbbbbbBbbBbbbbbbK...",
-  "..KsvKbbbbbbbbbbbbKvsK..",
-  ".KSsvsKbbbbbbbbbbKsvsSK.",
-  "KSssvssKBbbbbbbBKssvssSK",
-  "KSssuuuuKBbbbbBKuuuussSK",
-  "KSsvuuuuuuKBBKuuuuuuvsSK",
-  "KSssuuuuuuuUUuuuuuuussSK",
-  "KSssurryuuuUUuuuyuuussSK",
-  "KSssuUUUUUuUUuUUUUUussSK",
-  "KSssuuuuuuuUUuuuuuuussSK",
-  "KSssuuuuuuuUUuuuuuuussSK",
-];
-// talking: he grits his teeth, then the mouth opens below them
-const MOUTH_ROW = 12;
-const MOUTH_OPEN = ["..KbbbbbBttttttBbbbbbK..", "..KbbbbbBmmmmmmBbbbbbK.."];
-
-const FACE_COL: Record<string, string> = {
-  K: "#16161d",
-  c: "#2f5528",
-  h: "#4f8a3f",
-  V: "#0d0b18",
-  C: "#1f3f1c",
-  y: "#ffd84a",
-  Y: "#b8860b",
-  s: "#e8b48a",
-  S: "#c48a63",
-  T: "#a8704c",
-  n: "#4a2a12",
-  w: "#ffffff",
-  e: "#16161d",
-  x: "#d9474a",
-  b: "#7a4a24",
-  B: "#4f2c12",
-  m: "#2a0f08",
-  t: "#f4efe6",
-  u: "#4a7a3d",
-  U: "#2f5528",
-  r: "#e91d1d",
-};
-
-function drawFace(cv: HTMLCanvasElement | null, mouthOpen: boolean) {
-  const c = cv?.getContext("2d");
-  if (!c) return;
-  c.clearRect(0, 0, 24, 26);
-  FACE.forEach((rowStr, y) => {
-    const row = mouthOpen && y >= MOUTH_ROW && y < MOUTH_ROW + 2 ? MOUTH_OPEN[y - MOUTH_ROW] : rowStr;
-    for (let x = 0; x < row.length; x++) {
-      // his veins pulse redder while he shouts
-      const ch = row[x];
-      const col = ch === "v" ? (mouthOpen ? "#b23a2c" : "#9c4a3a") : FACE_COL[ch];
-      if (!col) continue;
-      c.fillStyle = col;
-      c.fillRect(x, y, 1, 1);
-    }
-  });
-}
 
 // Kept per phone: they've reached his last line once ("jva:general-talked" is set
 // as soon as the talk opens, so it can't tell us that).
@@ -117,7 +41,7 @@ export function GeneralTalk({ onDone }: { onDone: (open: boolean) => void }) {
   const typing = n < line.length;
   const last = idx === LINES.length - 1;
   // his mouth flaps every two letters while the line types out
-  const mouthOpen = typing && n > 0 && line[n - 1] !== " " && Math.floor(n / 2) % 2 === 0;
+  const mouthOpen = mouthOpenAt(line, n);
   const faceRef = useRef<HTMLCanvasElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
 

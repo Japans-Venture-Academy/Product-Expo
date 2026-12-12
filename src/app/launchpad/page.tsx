@@ -10,6 +10,7 @@ import { GeneralTalk } from "@/components/launchpad/GeneralTalk";
 import { startRedSky } from "@/components/launchpad/redSky";
 import { createScene, type Scene, type SceneStart, type TargetId } from "@/components/launchpad/scene";
 import { useAttendeeQuery } from "@/lib/identity";
+import { INTERN_TYPE_KEY, isArchetypeId } from "@/lib/interntype";
 import { formatYen } from "@/lib/constants";
 import { investedKey, readStored, useStoredValue, writeStored } from "@/lib/storage";
 import { useEventState } from "@/lib/useEventState";
@@ -141,7 +142,11 @@ export default function LaunchpadPage() {
         if (on) markIntroSeen();
         setReady(on);
       },
-      onTalk: () => setTalking(true),
+      // Once this phone has its intern card, the General skips the talk and opens it.
+      onTalk: () => {
+        if (isArchetypeId(readStored(INTERN_TYPE_KEY))) void sceneRef.current?.endTalk(true);
+        else setTalking(true);
+      },
       onEnter: ({ id, path }) => {
         lastRoom = id;
         router.push(path);

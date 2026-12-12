@@ -4,9 +4,9 @@
 // the palette maps a letter to a colour and "." is see-through.
 // Styles: the rg- classes in globals.css.
 
-type Palette = Record<string, string>;
+export type Palette = Record<string, string>;
 
-function PixelArt({ grid, palette, scale, className }: { grid: readonly string[]; palette: Palette; scale: number; className?: string }) {
+export function PixelArt({ grid, palette, scale, className }: { grid: readonly string[]; palette: Palette; scale: number; className?: string }) {
   const w = grid[0].length;
   const h = grid.length;
   const rects: React.ReactNode[] = [];
