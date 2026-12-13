@@ -706,7 +706,7 @@
 .lp-hurry {
   position: fixed;
   left: 50%;
-  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 52px);
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 16px);
   z-index: 4;
   font-size: 13px;
   color: #fff;

@@ -30,7 +30,7 @@ test("the whole event, end to end", async ({ browser }) => {
     });
     await shot(aiko, "01-launchpad");
     // The badge page (a computer with Mission, Crew and Results tabs) is one tap away.
-    await aiko.getByRole("link", { name: "My badge" }).click();
+    await aiko.getByRole("button", { name: /badge/i }).click();
     await expect(aiko.getByRole("heading", { name: "Hi, Aiko" })).toBeVisible();
     await expect(aiko.getByRole("heading", { name: "Mission log" })).toBeVisible();
     await shot(aiko, "01-dashboard");
