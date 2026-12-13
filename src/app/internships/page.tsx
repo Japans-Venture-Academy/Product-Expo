@@ -98,7 +98,7 @@ export default function InternshipsPage() {
       </header>
 
       {saved === undefined ? null : resultId && !quizzing ? (
-        <Result type={ARCHETYPES[resultId]} onRetake={start} />
+        <Result type={ARCHETYPES[resultId]} fresh={finished !== null} onRetake={start} />
       ) : quizzing ? (
         <Quiz step={answers.length} picked={picked} onChoose={choose} onBack={back} />
       ) : (
@@ -271,21 +271,26 @@ function Quiz({
 
 const HANDING = "Decoded! Here's your intern card, cadet.";
 
-function Result({ type, onRetake }: { type: Archetype; onRetake: () => void }) {
-  const { n, typing, finish } = useTypewriter(HANDING);
+const BACK = "Welcome back, cadet. Your card's right there.";
+
+// fresh: the quiz was just finished, so he hands the iPad over. Coming back
+// later, the iPad is already yours: no hand-over.
+function Result({ type, fresh, onRetake }: { type: Archetype; fresh: boolean; onRetake: () => void }) {
+  const line = fresh ? HANDING : BACK;
+  const { n, typing, finish } = useTypewriter(line);
   const general = useRef<PortraitHandle>(null);
 
   return (
     <main className="ib-result">
       <div className="ib-talk ib-talk-small" onClick={finish}>
-        <GeneralPortrait ref={general} mouthOpen={mouthOpenAt(HANDING, n)} />
+        <GeneralPortrait ref={general} mouthOpen={mouthOpenAt(line, n)} />
         <Box who="general">
-          <Said line={HANDING} n={n} />
+          <Said line={line} n={n} />
         </Box>
       </div>
 
       <p className="sr-only">Your result</p>
-      <Tablet type={type} general={general} handOver={!typing} onRetake={onRetake} />
+      <Tablet type={type} general={general} handOver={!typing} held={!fresh} onRetake={onRetake} />
     </main>
   );
 }
