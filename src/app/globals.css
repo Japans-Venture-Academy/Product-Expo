@@ -1994,18 +1994,12 @@ a.px-pill:active {
   color: #a46bff;
 }
 
-/* the way out, bottom left like the other rooms; over the scrolling result
-   it gets a dark plate so it stays readable */
+/* the way out, bottom left like the other rooms (the neon Exit, fb-exit) */
 .ib-exit {
   position: fixed;
   left: 10px;
   bottom: calc(6px + env(safe-area-inset-bottom));
   z-index: 6;
-}
-.ib-room:has(.ib-result) .ib-exit {
-  padding: 10px 10px 10px 8px;
-  background: rgba(8, 6, 12, 0.86);
-  box-shadow: inset 0 0 0 2px rgba(191, 244, 255, 0.25);
 }
 
 /* the result: him at the top, your card, the next step, retake */
@@ -2357,6 +2351,7 @@ a.px-pill:active {
   --sx: 1;
   position: relative;
   overflow: hidden;
+  overflow: clip; /* a focused arrow must not scroll the screen sideways */
   background: #05040b;
   box-shadow: 0 0 0 3px #0d0b18;
 }
@@ -2564,7 +2559,7 @@ a.px-pill:active {
 .ib-pad-retake:active {
   transform: translateY(2px);
 }
-/* the bottom of the screen: the swipe hint, page lights and the home bar */
+/* the bottom of the screen: the page lights and the home bar */
 .ib-pad-foot {
   position: relative;
   z-index: 2;
@@ -2574,29 +2569,44 @@ a.px-pill:active {
   gap: 8px;
   padding: 4px 0 8px;
 }
-.ib-pad-hint {
-  max-height: 20px;
-  font: 700 10px/1.2 "Silkscreen", monospace;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--c) 65%, #fff);
-  animation: ib-nudge 1.6s ease-in-out infinite;
-  transition:
-    opacity 0.4s,
-    max-height 0.4s;
+/* invisible tap zones on the sides of the iPad (its frame and the screen edge):
+   tapping one turns the page */
+.ib-pad-side {
+  position: absolute;
+  top: 25%;
+  z-index: 3;
+  width: 34px;
+  height: 50%;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-.ib-pad-hint-gone {
-  max-height: 0;
-  opacity: 0;
-  overflow: hidden;
+.ib-pad-side-l {
+  left: 0;
 }
-@keyframes ib-nudge {
+.ib-pad-side-r {
+  right: 0;
+}
+/* until someone turns a page, the pages slide a little now and then, showing
+   the edge of the page left of the card: "you can swipe" */
+.ib-pad-peek {
+  scroll-snap-type: none; /* or the browser snaps the sliding page straight back */
+}
+.ib-pad-peek .ib-pad-page {
+  animation: ib-peek 6s ease-in-out infinite;
+}
+@keyframes ib-peek {
+  /* a long rest on the card, then one quick little peek at the left page */
   0%,
+  72%,
+  92%,
   100% {
-    transform: translateX(-5px);
+    transform: translateX(0);
   }
-  50% {
-    transform: translateX(5px);
+  79%,
+  85% {
+    transform: translateX(11%);
   }
 }
 .ib-pad-dots {
@@ -2846,7 +2856,7 @@ a.px-pill:active {
   .ib-map-rocket,
   .ib-pad-wall::before,
   .ib-pad-toast,
-  .ib-pad-hint,
+  .ib-pad-peek .ib-pad-page,
   .ib-score-you .ib-score-name::after {
     animation: none;
   }
@@ -5561,24 +5571,62 @@ a.px-pill:active {
 .fb-toast > p {
   margin-bottom: 0;
 }
+/* the Exit of every room: a neon sign, no box: a near-white word in layers
+   of cyan glow, big enough to spot at a glance */
 .fb-exit {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   padding: 12px 6px;
-  font: 700 12px/1 var(--font-label);
+  font: 700 17px/1 var(--font-label);
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #bff4ff;
+  color: #e6fbff;
   text-shadow:
-    0 0 2px #000,
-    0 0 6px rgba(120, 230, 255, 0.55);
+    0 0 2px #fff,
+    0 0 5px #7fe9ff,
+    0 0 10px #2fd4ff,
+    0 0 20px #00b8ff,
+    0 0 34px rgba(0, 184, 255, 0.7);
   -webkit-tap-highlight-color: transparent;
+  animation: fb-neon 7s linear infinite;
+}
+/* now and then the sign stutters, like a neon tube: a few quick dips in
+   the glow, then steady again for a while */
+@keyframes fb-neon {
+  0%,
+  70%,
+  71.2%,
+  72.4%,
+  74%,
+  78%,
+  79.3%,
+  100% {
+    opacity: 1;
+  }
+  70.6% {
+    opacity: 0.35;
+  }
+  71.8% {
+    opacity: 0.8;
+  }
+  73.2% {
+    opacity: 0.2;
+  }
+  78.6% {
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fb-exit {
+    animation: none;
+  }
 }
 .fb-exit-arrow {
-  width: 8px;
-  height: 14px;
+  width: 11px;
+  height: 19px;
   fill: currentColor;
+  filter: drop-shadow(0 0 2px #7fe9ff) drop-shadow(0 0 6px #2fd4ff) drop-shadow(0 0 12px #00b8ff);
 }
 .fb-left {
   flex: 1;

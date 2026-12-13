@@ -13,8 +13,8 @@ import { FIST_GRIP, GeneralFist, TypeIcon } from "./sprites";
 // that you swipe between: "Find your internship" on the left, your intern card
 // in the middle (where it opens) and "You're in good company" on the right.
 // No buttons on the iPad itself: the status bar (time, signal, battery) is on
-// the screen, a little "Swipe" hint at the bottom goes away once you have
-// swiped, and every button of the page (Browse internships, Tap to flip,
+// the screen, tapping either side of it turns the page too (the pages peek
+// sideways until you do), and every button of the page (Browse internships, Tap to flip,
 // Retake the quiz) is on the screen. A notification drops in once it is yours.
 //
 // The hand-over: his hand comes up from behind his dialogue box holding the
@@ -30,6 +30,7 @@ export function Tablet({
   type,
   general,
   handOver,
+  held = false,
   onRetake,
 }: {
   type: Archetype;
@@ -37,12 +38,15 @@ export function Tablet({
   general: RefObject<PortraitHandle | null>;
   /** true once he has said his line: time to hand it over */
   handOver: boolean;
+  /** already yours (quiz done on an earlier visit): no hand-over */
+  held?: boolean;
   onRetake: () => void;
 }) {
   // waiting: not handed over yet (hidden); flying: on its way; held: yours
-  const [stage, setStage] = useState<"waiting" | "flying" | "held">("waiting");
+  const [stage, setStage] = useState<"waiting" | "flying" | "held">(held ? "held" : "waiting");
   const [page, setPage] = useState(MIDDLE);
-  const [swiped, setSwiped] = useState(false);
+  // until someone turns a page, the pages peek sideways to show you can swipe
+  const [touched, setTouched] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const padRef = useRef<HTMLElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
@@ -58,6 +62,25 @@ export function Tablet({
     if (el) el.scrollLeft = el.clientWidth * MIDDLE;
   }, []);
 
+  // While the swipe hint plays, page snapping is off, so if the screen changes
+  // size (phone turned, window resized) the pages would end up between two.
+  // Keep the middle page lined up until someone turns a page.
+  useEffect(() => {
+    const el = pagesRef.current;
+    if (!el || touched) return;
+    const ro = new ResizeObserver(() => {
+      el.scrollLeft = el.clientWidth * MIDDLE;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [touched]);
+
+  const go = (p: number) => {
+    setTouched(true);
+    const el = pagesRef.current;
+    if (el) el.scrollTo({ left: el.clientWidth * p, behavior: reduced() ? "auto" : "smooth" });
+  };
+
   const onScroll = () => {
     const el = pagesRef.current;
     if (!el || !el.clientWidth) return;
@@ -65,7 +88,7 @@ export function Tablet({
     screenRef.current?.style.setProperty("--sx", at.toFixed(3)); // the wallpaper drifts along
     const p = Math.round(at);
     setPage(p);
-    if (p !== MIDDLE) setSwiped(true);
+    if (p !== MIDDLE) setTouched(true);
   };
 
   useLayoutEffect(() => {
@@ -163,11 +186,14 @@ export function Tablet({
           {/* Swipe (or scroll with the arrow keys once focused) between the three pages. */}
           <div
             ref={pagesRef}
-            className="ib-pad-pages"
+            className={`ib-pad-pages ${stage === "held" && !touched ? "ib-pad-peek" : ""}`}
             onScroll={onScroll}
+            onPointerDown={() => setTouched(true)}
+            onWheel={() => setTouched(true)}
+            onKeyDown={() => setTouched(true)}
             tabIndex={0}
             role="region"
-            aria-label="Three pages: swipe sideways"
+            aria-label="Three pages: swipe sideways or tap the sides"
           >
             <article className="ib-pad-page" aria-label={PAGES[0]}>
               <BoardPage />
@@ -184,7 +210,6 @@ export function Tablet({
           </div>
 
           <div className="ib-pad-foot" aria-hidden="true">
-            <p className={`ib-pad-hint ${swiped ? "ib-pad-hint-gone" : ""}`}>‹ Swipe ›</p>
             <div className="ib-pad-dots">
               {PAGES.map((p, i) => (
                 <i key={p} className={i === page ? "on" : undefined} />
@@ -193,6 +218,13 @@ export function Tablet({
             <span className="ib-pad-bar" />
           </div>
         </div>
+        {/* Invisible tap zones on the sides of the iPad: tapping one turns the page. */}
+        {page > 0 && (
+          <button type="button" className="ib-pad-side ib-pad-side-l" aria-label={`Back: ${PAGES[page - 1]}`} onClick={() => go(page - 1)}></button>
+        )}
+        {page < PAGES.length - 1 && (
+          <button type="button" className="ib-pad-side ib-pad-side-r" aria-label={`Next: ${PAGES[page + 1]}`} onClick={() => go(page + 1)}></button>
+        )}
       </section>
       <div ref={fistRef} className="it-fist" aria-hidden="true">
         <GeneralFist />
