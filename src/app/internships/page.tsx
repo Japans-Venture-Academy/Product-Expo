@@ -50,15 +50,28 @@ export default function InternshipsPage() {
   const [answers, setAnswers] = useState<number[]>([]);
   const [picked, setPicked] = useState<number | null>(null);
 
+  const [warping, setWarping] = useState(false);
+  const warpTimers = useRef<number[]>([]);
+  useEffect(() => () => warpTimers.current.forEach(clearTimeout), []);
+
   const resultId = finished ?? (isArchetypeId(saved) ? saved : null);
 
-  const start = () => {
+  const begin = () => {
     writeStored(RESULT_KEY, null);
     setFinished(null);
     setAnswers([]);
     setPicked(null);
     setQuizzing(true);
     window.scrollTo({ top: 0 });
+  };
+  // Into the quiz: steel shutters slam shut over the scene with the
+  // "Intern Decode" card on them, the quiz is set up behind them, then they
+  // slide away and he asks the first question.
+  const start = () => {
+    if (warping) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return begin();
+    setWarping(true);
+    warpTimers.current = [window.setTimeout(begin, WARP_SWAP), window.setTimeout(() => setWarping(false), WARP_END)];
   };
 
   const choose = (value: number) => {
@@ -105,6 +118,8 @@ export default function InternshipsPage() {
         <Intro onStart={start} />
       )}
 
+      {warping && <Warp />}
+
       {/* The way out: back to the launch pad, where the astronaut steps out by the General. */}
       <Link href="/launchpad" className="fb-exit ib-exit">
         <svg className="fb-exit-arrow" viewBox="0 0 4 7" aria-hidden="true" shapeRendering="crispEdges">
@@ -112,6 +127,33 @@ export default function InternshipsPage() {
         </svg>
         Exit
       </Link>
+    </div>
+  );
+}
+
+// the shutters are shut from 0.55 s to 0.95 s (keep in step with ib-band in globals.css)
+const WARP_SWAP = 600;
+const WARP_END = 1500;
+
+function Warp() {
+  return (
+    <div className="ib-warp" role="presentation">
+      {Array.from({ length: 9 }, (_, i) => (
+        <i key={i} className={i % 2 ? "ib-band ib-band-r" : "ib-band"} style={{ "--i": i } as CSSProperties} />
+      ))}
+      <div className="ib-warp-card" aria-hidden="true">
+        <span className="ib-warp-tag">Incoming</span>
+        <b>Intern Decode</b>
+        <ol className="ib-warp-pips">
+          {STATEMENTS.map((s, i) => (
+            <li key={s.text} style={{ "--i": i } as CSSProperties} />
+          ))}
+        </ol>
+        <span className="ib-warp-sub">{STATEMENTS.length} scenarios · 1 min</span>
+      </div>
+      <p className="sr-only" role="status">
+        Starting the quiz
+      </p>
     </div>
   );
 }

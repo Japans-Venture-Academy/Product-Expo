@@ -56,6 +56,7 @@ const BODY_W = 13;
 const TYPE_W = 55; // his hands' springs while he types: quick taps
 // the stamp: type it in, raise his right hand, hit Enter (it lands on the card), done
 const ST = { typed: 850, hit: 980, end: 1250 };
+const BREAK_SLOUCH = 3; // how far he sinks back in his chair on a break
 const KEYS_HALF = 21; // the keyboard, each side of its centre
 
 const AMB: RGB = [0.13, 0.14, 0.19];
@@ -97,6 +98,8 @@ export type Office = {
   setMarks(marks: CrateMark[]): void;
   /** The red warning light (a recall round is open). */
   setAlarm(on: boolean): void;
+  /** Deal Screening isn't open: he's on a break (leans back with a coffee) until it is. */
+  setBreak(on: boolean): void;
   /** Type the stamp in on the keyboard; `onImpact` fires as he hits Enter (it appears on the card). */
   stamp(onImpact: () => void): void;
   stop(): void;
@@ -144,7 +147,8 @@ type Step = {
   valid?(): boolean;
 };
 type StampAct = { t0: number; hit: boolean; onImpact: () => void };
-type Posture = { body: { x: number; top: number; s: number }; hands: Pt[]; turn: number };
+/** `over`: gloves drawn over his head (a hand behind his head, on a break). */
+type Posture = { body: { x: number; top: number; s: number }; hands: Pt[]; turn: number; over?: boolean[] };
 type Dust = { x: number; y: number; vx: number; vy: number; born: number; c: RGB };
 type Led = { x: number; y: number; c: RGB; period: number; phase: number };
 
@@ -215,6 +219,7 @@ export function startOffice({
     file() {},
     setMarks() {},
     setAlarm() {},
+    setBreak() {},
     stamp: (cb) => cb(),
     stop() {},
   };
@@ -298,6 +303,18 @@ export function startOffice({
     typeNext = 0;
   let dust: Dust[] = [];
   let clock = 0; // this frame's time, for the steps' targets
+  // On a break (Deal Screening not open): he slouches back in his chair, one
+  // hand behind his head, a takeaway coffee in the other. Now and then he
+  // sips it or stretches. The cup lives on a shelf under the desk (out of
+  // view): he fetches it when the break starts and puts it back after.
+  let onBreak = false,
+    cupInHand = false,
+    sipUntil = 0,
+    stretchUntil = 0,
+    nextSip = 0;
+  const cupShelf = (): Pt => ({ x: cx + 22, y: hy + 26 });
+  const cupRest = (): Pt => ({ x: cx + 19, y: hy + 12 });
+  const behindHead = (): Pt => ({ x: cx - 4, y: hy + 1 });
 
   const casLeft = () => holderX + 1;
   const casTop = (i: number) => holderTop + 1 + PITCH * i;
@@ -1002,6 +1019,10 @@ export function startOffice({
     m(tn - 5, 11, 11, 1, 4); // nape
     m(tn - 9, 4, 1, 3, 4); // ears
     m(tn + 9, 4, 1, 3, 4);
+    // a hand cupping the back of his head (lounging on his break)
+    p.hands.forEach((h, k) => {
+      if (p.over?.[k]) glove(h);
+    });
 
     // shade: lit from the screen above, so only his edges catch the light
     for (let y = 1; y < H - 1; y++)
@@ -1032,6 +1053,11 @@ export function startOffice({
   function plan(now: number) {
     steps = [];
     stepOn = false;
+    // back from his break: the cup goes back on its shelf under the desk first
+    if (cupInHand) {
+      steps = [{ hand: 1, to: cupShelf, tol: 2.5, done: () => (cupInHand = false) }];
+      return;
+    }
     // a cassette the reader pushed out: he takes it by its end and pulls it out towards him
     if (popped !== null) {
       const i = popped;
@@ -1208,8 +1234,73 @@ export function startOffice({
   }
 
   function restPose() {
+    if (onBreak) {
+      cupInHand = true;
+      Object.assign(hands[0], behindHead(), { vx: 0, vy: 0 });
+      Object.assign(hands[1], cupRest(), { vx: 0, vy: 0 });
+      Object.assign(body, { x: 0, y: -BREAK_SLOUCH, vx: 0, vy: 0 });
+      return;
+    }
+    cupInHand = false;
     for (const k of [0, 1]) Object.assign(hands[k], restHand(k), { vx: 0, vy: 0 });
     Object.assign(body, { x: 0, y: 0, vx: 0, vy: 0 });
+  }
+
+  /** One frame of his break: leaning back, coffee, the odd stretch. */
+  function breakTime(now: number, dt: number) {
+    const goal = [behindHead(), cupRest()];
+    let rise = -BREAK_SLOUCH;
+    if (!cupInHand) {
+      // first he reaches down for his cup
+      goal[1] = cupShelf();
+      if (Math.hypot(hands[1].x - goal[1].x, hands[1].y - goal[1].y) < 2.5) {
+        cupInHand = true;
+        nextSip = now + 1500 + Math.random() * 1500;
+      }
+    } else {
+      if (now > nextSip && now > sipUntil && now > stretchUntil) {
+        if (Math.random() < 0.28) stretchUntil = now + 1700;
+        else sipUntil = now + 1200;
+        nextSip = now + 3800 + Math.random() * 4200;
+      }
+      if (now < sipUntil) {
+        // the cup to his mouth (behind his head, from here), head tipped back
+        goal[1] = { x: cx + 4, y: hy + 6 };
+        rise += 1;
+        headTurn = 0;
+      } else if (now < stretchUntil) {
+        // arms up high, a big stretch, then back to lounging
+        goal[0] = { x: cx - 13, y: hy - 11 };
+        goal[1] = { x: cx + 13, y: hy - 11 };
+        rise += 2;
+        headTurn = 0;
+      } else if (now > turnUntil) {
+        headTurn = Math.random() < 0.5 ? 0 : Math.random() < 0.5 ? -1 : 1;
+        turnUntil = now + 1500 + Math.random() * 3000;
+      }
+    }
+    springTo(body, 0, rise, BODY_W * 0.6, dt);
+    springTo(hands[0], goal[0].x, goal[0].y, HAND_W * 0.7, dt);
+    springTo(hands[1], goal[1].x, goal[1].y, HAND_W * 0.7, dt);
+  }
+
+  /** His takeaway cup, held in his right hand (drawn before him: his head hides it when he sips). */
+  const CUP_LID = rgb("#e9e4da"),
+    CUP = rgb("#f4f1ea"),
+    SLEEVE = rgb("#8a5a33");
+  function drawCup(now: number) {
+    const h = hands[1],
+      x = Math.round(h.x) - 2,
+      y = Math.round(h.y) - 5;
+    LR(x - 1, y, 6, 1, CUP_LID, 0.55);
+    LR(x, y + 1, 4, 5, CUP, 0.55);
+    LR(x, y + 3, 4, 2, SLEEVE, 0.55);
+    Lp(x + 1, y + 1, WHITE, 0.6);
+    if (reduceMotion || now < sipUntil || now < stretchUntil) return;
+    for (let k = 0; k < 3; k++) {
+      const ph = (now / 1100 + k / 3) % 1;
+      A(x + 1 + Math.round(Math.sin(ph * 7 + k * 2) * 1.2) + (k % 2), Math.round(y - 1 - ph * 8), [230, 230, 235], 0.35 * (1 - ph));
+    }
   }
 
   // ---------- one step of time ----------
@@ -1245,6 +1336,11 @@ export function startOffice({
         }
       }
       if (ms >= ST.end) act = null;
+      return;
+    }
+    // on a break once his hands are free; a tapped cassette waits until it's over
+    if (onBreak && !steps.length && carry === null && popped === null && punch === null) {
+      breakTime(now, dt);
       return;
     }
     if (!steps.length) plan(now);
@@ -1309,11 +1405,14 @@ export function startOffice({
   }
 
   function posture(now: number): Posture {
-    const breath = !reduceMotion && !steps.length && !act && Math.sin(now / 600) > 0.4 ? 1 : 0;
+    const breath = !reduceMotion && !steps.length && !act && Math.sin(now / (onBreak ? 900 : 600)) > 0.4 ? 1 : 0;
+    // a hand up by the back of his head is behind it, from where we stand
+    const over = [0, 1].map((k) => onBreak && hands[k].y < hy + 5 && Math.abs(hands[k].x - cx) < 9 && !(k === 1 && now < sipUntil));
     return {
       body: { x: cx + body.x, top: hy - body.y + breath, s: 1 },
       hands: [hands[0], hands[1]],
       turn: headTurn,
+      over,
     };
   }
 
@@ -1352,6 +1451,7 @@ export function startOffice({
       const h = p.hands[1];
       drawCas(carry, Math.round(h.x) - (CAS_W - 2), Math.round(h.y) - 2);
     }
+    if (cupInHand) drawCup(now);
     drawPilot(p);
     // sparkles round the stamp as it appears on the card
     dust = dust.filter((q) => now - q.born < 420);
@@ -1534,6 +1634,13 @@ export function startOffice({
     },
     setAlarm(on) {
       alarm = on;
+    },
+    setBreak(on) {
+      if (on === onBreak) return;
+      onBreak = on;
+      sipUntil = stretchUntil = 0;
+      // already on his break when the page opens (before the first frame): no fetching the cup
+      if (reduceMotion || last === 0) restPose();
     },
     stamp(onImpact) {
       let called = false;
