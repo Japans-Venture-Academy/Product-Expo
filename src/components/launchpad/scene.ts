@@ -262,11 +262,67 @@ export function createScene(opts: SceneOptions): Scene {
     bd(0, hz, W, 1, "#4a1414");
     bd(0, hz + 1, W, 1, "#300d0d");
     for (let i = 0; i < (W * (H - hz)) / 40; i++) bd(Math.floor(rnd() * W), hz + 3 + Math.floor(rnd() * (H - hz - 3)), 2, 1, "#260a0a");
+    buildBase(bd);
     // stars
     stars = [];
     for (let i = 0; i < (W * hz) / 260; i++)
       stars.push({ x: Math.floor(rnd() * W), y: Math.floor(rnd() * (hz - 40)), p: rnd() * 6.3, s: 0.6 + rnd() * 2, big: rnd() < 0.12 });
     clouds = [0, 1, 2].map((i) => ({ x: rnd() * W, y: oy + 30 + i * 55 + rnd() * 20, v: 1.5 + rnd() * 2.5, w: 16 + Math.floor(rnd() * 14) }));
+  }
+
+  // Under the pad, down to the bottom of the screen: the launch structure the
+  // pad stands on (cross-braced steel, the flame trench under the rocket), so
+  // a tall phone shows more of the pad instead of an empty strip.
+  function buildBase(bd: (x: number, y: number, w: number, h: number, c: string) => void) {
+    const top = oy + GROUND + 21,
+      bot = H,
+      L = ox + 8,
+      Rt = ox + 176;
+    if (bot <= top) return;
+    const tx0 = ox + CX - 16,
+      tx1 = ox + CX + 16; // flame trench
+    // the shadowed back wall behind the beams
+    bd(L, top, Rt - L, bot - top, "#1d1e26");
+    // cross braces between the legs, one X per square bay
+    const left = [8, 29, 50, 71, 92].map((x) => ox + x),
+      right = [128, 145, 162, 176].map((x) => ox + x);
+    for (const legs of [left, right])
+      for (let i = 0; i < legs.length - 1; i++) {
+        const a = legs[i] + 2,
+          b2 = legs[i + 1],
+          w = b2 - a;
+        for (let y0 = top + 3; y0 < bot; y0 += w) {
+          for (let d = 0; d < w; d++) {
+            bd(a + d, y0 + d, 1, 1, "#3a3d48");
+            bd(b2 - 1 - d, y0 + d, 1, 1, "#3a3d48");
+          }
+          bd(a, y0, w, 1, "#2c2e38");
+        }
+      }
+    // the legs: lit on the left edge
+    for (const x of [...left.slice(0, -1), ...right.slice(1, -1)]) {
+      bd(x, top, 2, bot - top, "#4a4e5a");
+      bd(x, top, 1, bot - top, "#7d828c");
+    }
+    // the flame trench under the rocket: a dark mouth, still warm at the top
+    bd(tx0 - 2, top, tx1 - tx0 + 4, bot - top, "#3a3d48");
+    bd(tx0, top, tx1 - tx0, bot - top, "#0b0709");
+    ["#6b2410", "#4a1a0c", "#33120a", "#220c07", "#150806"].forEach((c, i) => bd(tx0, top + i, tx1 - tx0, 1, c));
+    for (let y = top + 8; y < bot; y += 6) bd(tx0 + 2, y, tx1 - tx0 - 4, 1, "#140c0e");
+    // hazard stripes along the top of the structure, just under the pad
+    for (let x = L; x < Rt; x++) bd(x, top, 1, 2, Math.floor((x - L) / 3) % 2 ? "#f2c14e" : "#1d1e26");
+    bd(L, top + 2, Rt - L, 1, "#0f0f14");
+    // little red warning lamps on the outer legs
+    bd(ox + 9, top + 6, 2, 2, "#e91d1d");
+    bd(ox + 172, top + 6, 2, 2, "#e91d1d");
+    // the deep end fades into the dark
+    const fade = Math.min(10, Math.floor((bot - top) / 6));
+    for (let i = 0; i < fade; i++) {
+      b.globalAlpha = (0.7 * (i + 1)) / fade;
+      b.fillStyle = "#050307";
+      b.fillRect(0, bot - (fade - i) * 3, W, 3);
+    }
+    b.globalAlpha = 1;
   }
 
   /* ---------- scene pieces ---------- */
@@ -427,11 +483,15 @@ export function createScene(opts: SceneOptions): Scene {
   // Inviting doors: while the astronaut waits on the pad, one door at a time
   // (bottom up) slides partly open, warm light pours out onto the walkway,
   // then it closes again. No text needed: it reads as "you can go in here".
+  // The slide stays quick; the doors take turns slowly, with a quiet gap
+  // between one door closing and the next opening.
+  const INVITE_GAP = 4.5,
+    INVITE_LOOP = INVITE_GAP * SECTIONS.length;
   function inviteK(s: Target) {
     if (!(ready && atHome && !locked && !flying && !P.path.length)) return 0;
     if (reduce) return 0.3;
     const i = SECTIONS.length - 1 - SECTIONS.indexOf(s),
-      ph = (((time - i * 1.4) % 5.6) + 5.6) % 5.6;
+      ph = (((time - 1 - i * INVITE_GAP) % INVITE_LOOP) + INVITE_LOOP) % INVITE_LOOP;
     const e = (t: number) => t * t * (3 - 2 * t);
     if (ph < 0.6) return 0.7 * e(ph / 0.6);
     if (ph < 1.8) return 0.7;
@@ -1114,14 +1174,16 @@ export function createScene(opts: SceneOptions): Scene {
     cv.height = dh;
     cv.style.width = cw + "px";
     cv.style.height = ch + "px";
-    scale = Math.max(1, Math.min(dw / SW, dh / (SH + 36)));
+    // On a phone the width decides the size. The outer 7 px each side are only
+    // sky and the pad's rim, so they may go off-screen to make everything bigger.
+    scale = Math.max(1, Math.min(dw / (SW - 14), dh / (SH + 36)));
     W = Math.ceil(dw / scale);
     H = Math.ceil(dh / scale);
     off.width = W;
     off.height = H;
     ox = Math.floor((W - SW) / 2);
     // sit the scene a little low, but keep the pad clear of the buttons at the bottom
-    oy = Math.max(0, Math.min(Math.floor((H - SH) * 0.75), H - 310 - Math.ceil((62 * dpr) / scale)));
+    oy = Math.max(0, Math.min(Math.floor((H - SH) * 0.8), H - 310 - Math.ceil((40 * dpr) / scale)));
     buildBg();
     placeTags();
   }

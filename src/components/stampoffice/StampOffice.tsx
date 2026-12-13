@@ -2,6 +2,10 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
+import { Padlock, useUnlatch } from "@/components/LockArt";
+import { EVENT_TZ } from "@/content/timeline";
+import { useStoredValue, writeStored } from "@/lib/storage";
+import { venueClock } from "@/lib/upnext";
 import {
   startOffice,
   type CrateMark,
@@ -42,7 +46,13 @@ type Props = {
   /** Changes when the screen shows something else: it scrolls back to the top. */
   screenKey: string;
   bar: ReactNode;
+  /** Deal Screening isn't open: the screen is logged out, and he's on a coffee break. */
+  lock?: { tone: "soon" | "closed"; title: string; sub: string } | null;
+  /** The cassette to point at, to show the cassettes can be tapped (until this phone has tapped one). */
+  hint?: string | null;
 };
+
+const TAPPED_KEY = "jva:cassette-tapped";
 
 const place = (b: { left: number; top: number; width: number; height: number }): CSSProperties => ({
   left: b.left,
@@ -70,6 +80,8 @@ export function StampOffice({
   screen,
   screenKey,
   bar,
+  lock,
+  hint,
 }: Props) {
   const roomRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLCanvasElement>(null);
@@ -79,6 +91,17 @@ export function StampOffice({
   const officeRef = useRef<Office | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [geo, setGeo] = useState<OfficeGeometry | null>(null);
+  // the lock screen stays a moment after the office opens: "Access granted", then it clears
+  const latch = useUnlatch(!!lock, 1300);
+  const [sign, setSign] = useState(lock);
+  if (lock && (lock.title !== sign?.title || lock.sub !== sign?.sub || lock.tone !== sign?.tone)) setSign(lock);
+  const time = useVenueTime();
+  // the "Tap" hint shows until this phone has tapped a cassette once
+  const tappedStored = useStoredValue(TAPPED_KEY);
+  const tapped = tappedStored === undefined || tappedStored === "1"; // undefined: not read yet
+  const markTapped = () => {
+    if (!tapped) writeStored(TAPPED_KEY, "1");
+  };
   const impactRef = useRef(onStampImpact);
   useEffect(() => {
     impactRef.current = onStampImpact;
@@ -145,6 +168,10 @@ export function StampOffice({
   useEffect(() => {
     officeRef.current?.setAlarm(alarm);
   }, [alarm, colors]);
+  const onBreak = !!lock;
+  useEffect(() => {
+    officeRef.current?.setBreak(onBreak);
+  }, [onBreak, colors]);
 
   // One-off cues: the stamp to type in (the cassette to write is above). Effects run
   // again when the page comes back into view (Cache Components hides visited
@@ -194,6 +221,33 @@ export function StampOffice({
             {screen}
           </div>
           <div className="so-glass" aria-hidden="true" />
+          {latch && sign && (
+            // Logged out: the terminal's lock screen. The words are in the screen under it too, for screen readers.
+            <div className={`so-lock so-lock-${sign.tone}${latch === "opening" ? " so-lock-open" : ""}`} aria-hidden="true">
+              <p className="so-lock-top">
+                <span>JVA·OS</span>
+                <span>{time ?? "--:--"}</span>
+              </p>
+              <div className="so-lock-mid">
+                <svg className="so-lock-avatar" viewBox="0 0 11 11" shapeRendering="crispEdges">
+                  <path d="M3 0h5v1H3zM2 1h7v1H2zM1 2h9v5H1zM2 7h7v1H2zM3 8h5v1H3zM1 9h9v2H1z" fill="#2a4d5a" />
+                  <path d="M2 3h7v3H2z" fill="#0b1d24" />
+                  <path d="M3 3h2v1H3z" fill="#7fe9ff" />
+                </svg>
+                <p className="so-lock-user">Screener terminal</p>
+                <p className="so-lock-field">
+                  {latch === "opening" ? "Access granted" : "••••••"}
+                  <i className="so-lock-caret" />
+                </p>
+                <p className="so-lock-state">
+                  <Padlock className="so-lock-pad" />
+                  {latch === "opening" ? "Logging in" : sign.title}
+                </p>
+                <p className="so-lock-sub">{sign.sub}</p>
+              </div>
+              <p className="so-lock-foot">Session locked by Command</p>
+            </div>
+          )}
         </div>
       )}
       {geo && (
@@ -208,7 +262,10 @@ export function StampOffice({
                   style={place(geo.crates[i])}
                   aria-label={`${c.name} cassette: ${c.status.toLowerCase()}`}
                   aria-pressed={on}
-                  onClick={() => onSelect(c.id)}
+                  onClick={() => {
+                    markTapped();
+                    onSelect(c.id);
+                  }}
                 />
                 <div
                   className={`so-plate${on ? " so-plate-on" : ""}`}
@@ -229,6 +286,7 @@ export function StampOffice({
         </ul>
       )}
       <canvas ref={frontRef} className="so-canvas so-front" aria-hidden="true" />
+      {geo && <CassetteHint geo={geo} index={crates.findIndex((c) => c.id === hint)} shown={!!hint && !tapped} />}
       <div
         ref={barRef}
         className="fb-bar so-bar"
@@ -237,5 +295,52 @@ export function StampOffice({
         {bar}
       </div>
     </div>
+  );
+}
+
+function useVenueTime() {
+  const [t, setT] = useState<string | null>(null);
+  useEffect(() => {
+    const tick = () => {
+      const sec = venueClock(new Date(), EVENT_TZ).seconds;
+      setT(`${String(Math.floor(sec / 3600)).padStart(2, "0")}:${String(Math.floor(sec / 60) % 60).padStart(2, "0")}`);
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, []);
+  return t;
+}
+
+// Showing that the cassettes can be tapped to change the startup: the next
+// cassette's label blinks cyan, with a "Tap" tag beside it on the right that
+// nudges toward it. It pops in, and after this phone's first tap on a
+// cassette it bursts and is gone for good (jva:cassette-tapped).
+function CassetteHint({ geo, index, shown }: { geo: OfficeGeometry; index: number; shown: boolean }) {
+  const phase = useUnlatch(shown, 500);
+  const [last, setLast] = useState(index);
+  if (shown && index >= 0 && index !== last) setLast(index);
+  const plate = geo.plates[last];
+  if (!phase || !plate) return null;
+  const out = phase === "opening" ? " so-hint-out" : "";
+  return (
+    <>
+      <div
+        className={`so-hint-glow${out}`}
+        style={{ left: plate.left - 2, top: plate.top - 2, width: plate.width + 4, height: plate.height + 4 }}
+        aria-hidden="true"
+      />
+      <p
+        className={`so-hint-tag${out}`}
+        // right of the label, kept on the screen
+        style={{ left: `min(${plate.left + plate.width + 5}px, calc(100% - 40px))`, top: plate.top + plate.height / 2 }}
+        aria-hidden="true"
+      >
+        <svg viewBox="0 0 4 7" shapeRendering="crispEdges">
+          <path d="M3 0h1v1H3zM2 1h2v1H2zM1 2h3v1H1zM0 3h4v1H0zM1 4h3v1H1zM2 5h2v1H2zM3 6h1v1H3z" />
+        </svg>
+        Tap
+      </p>
+    </>
   );
 }

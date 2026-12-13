@@ -17,8 +17,8 @@ import { useEventState } from "@/lib/useEventState";
 // Command Center. Top to bottom: the HUD with the ON AIR sign, the wall screen
 // (Command Center's live feed: who is on stage), the terminal on his desk (the
 // question box), then the desk itself with the microphone (tapping it only
-// puts the cursor in the box: no recording) and the Exit. The page scrolls like
-// a normal page, so the phone keyboard can bring the box and Send into view.
+// puts the cursor in the box: no recording) and the Exit. It all fits one
+// phone screen: the terminal fills what's left and the question box grows in it.
 // No tab bar here (BottomNav). Room: src/components/comms/. Styles: cd- classes.
 
 type Notice = { tone: "success" | "error"; text: string };
@@ -183,7 +183,7 @@ export default function PitchPage() {
             {error}
           </form>
         ) : (
-          <div>
+          <div className="cd-term-closed">
             <h2 className="cd-term-title">Q&amp;A is closed.</h2>
             <p className="cd-term-sub">Questions open during each pitch&apos;s Q&amp;A.</p>
             {sent && (

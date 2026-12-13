@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 
+import { Padlock, useUnlatch } from "@/components/LockArt";
 import { startFuelBay, type BayGeometry, type FuelBay as Bay } from "@/components/fuelbay/bay";
 import { formatYen } from "@/lib/constants";
 
@@ -47,6 +48,9 @@ type Props = {
   onActive(id: string | null): void;
   hud: ReactNode;
   bar: ReactNode;
+  /** Investing isn't open: a locking bar across the faders and a padlocked
+   *  cover over the red button, with this tag hanging off the bar. */
+  lock?: { title: string; sub: string } | null;
 };
 
 // The Term Sheet as a room in the rocket: four glass fuel tanks over a
@@ -54,7 +58,7 @@ type Props = {
 // behind (canvas: bay.ts). The tank tap areas, name plates, faders and button
 // are DOM, laid over the art where bay.ts says. Styles: the fb- classes in
 // globals.css.
-export function FuelBay({ startups, budget, step, enabled, onChange, onOpenInfo, infoId, info, invest, celebrate, activeId, onActive, hud, bar }: Props) {
+export function FuelBay({ startups, budget, step, enabled, onChange, onOpenInfo, infoId, info, invest, celebrate, activeId, onActive, hud, bar, lock }: Props) {
   const roomRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const hudRef = useRef<HTMLDivElement>(null);
@@ -63,6 +67,10 @@ export function FuelBay({ startups, budget, step, enabled, onChange, onOpenInfo,
   const [geo, setGeo] = useState<BayGeometry | null>(null);
   const dragRef = useRef<{ id: string; pointer: number } | null>(null);
   const [hits, setHits] = useState(0);
+  // the lock stays a moment after investing opens, to spring open and fall away
+  const latch = useUnlatch(!!lock);
+  const [lockText, setLockText] = useState(lock);
+  if (lock && (lock.title !== lockText?.title || lock.sub !== lockText?.sub)) setLockText(lock);
 
   const colors = startups.map((s) => `${s.color}:${s.locked}`).join(",");
   useEffect(() => {
@@ -236,6 +244,9 @@ export function FuelBay({ startups, budget, step, enabled, onChange, onOpenInfo,
           <span className="fb-redbtn-label">{invest.label}</span>
         </button>
       )}
+      {geo && latch && lockText && (
+        <LockOverlay geo={geo} text={lockText} opening={latch === "opening"} />
+      )}
       {geo && info && (
         <div className="fb-info-wrap" style={{ left: geo.content.left, width: geo.content.width, top: geo.tanks[0].top - 6 }}>
           {info}
@@ -243,6 +254,37 @@ export function FuelBay({ startups, budget, step, enabled, onChange, onOpenInfo,
       )}
       <div ref={barRef} className="fb-bar" style={geo ? { left: geo.content.left, width: geo.content.width } : undefined}>
         {bar}
+      </div>
+    </div>
+  );
+}
+
+// Investing isn't open: a steel locking bar is clamped across the four faders
+// with a padlock and a tag hanging off it, and a hinged cover with its own
+// padlock sits over the red button. When investing opens, the padlocks spring
+// open, the bar drops away and the cover flips up.
+function LockOverlay({ geo, text, opening }: { geo: BayGeometry; text: { title: string; sub: string }; opening: boolean }) {
+  const f = geo.faders;
+  if (!f.length) return null;
+  const left = Math.min(...f.map((b) => b.left)) - 10,
+    right = Math.max(...f.map((b) => b.left + b.width)) + 10,
+    mid = (geo.faderTop + geo.faderBottom) / 2;
+  const b = geo.button;
+  return (
+    <div className={`fb-lock${opening ? " fb-lock-opening" : ""}`} aria-hidden="true">
+      <div className="fb-lockbar" style={{ left, width: right - left, top: mid - 9 }}>
+        <span className="fb-lockbar-clamp fb-lockbar-clamp-l" />
+        <span className="fb-lockbar-clamp fb-lockbar-clamp-r" />
+        <div className="fb-lockbar-hang">
+          <Padlock className="fb-padlock" />
+          <p className="fb-locktag">
+            <b>{text.title}</b>
+            <span>{text.sub}</span>
+          </p>
+        </div>
+      </div>
+      <div className="fb-cover" style={{ left: b.left - 4, top: b.top - 4, width: b.width + 8, height: b.height + 8 }}>
+        <Padlock className="fb-padlock fb-cover-lock" />
       </div>
     </div>
   );

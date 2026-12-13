@@ -477,7 +477,7 @@ export default function GuessPage() {
         {error && <Notice tone="error">{error}</Notice>}
         {!onScanner ? (
           <p className="so-wait" role="status">
-            Reader waiting for the next cassette
+            Reader waiting. Tap a cassette on the desk to load it
             <span className="so-wait-dots" aria-hidden="true">
               <span>.</span>
               <span>.</span>
@@ -575,6 +575,22 @@ export default function GuessPage() {
       screen={screen}
       screenKey={recallView && hasRounds ? "recall" : `crate-${crateId}`}
       bar={bar}
+      lock={
+        recallView && hasRounds
+          ? null
+          : phase === "soon"
+            ? { tone: "soon", title: "Logged out", sub: "Deal Screening opens soon" }
+            : phase === "closed"
+              ? { tone: "closed", title: "Logged out", sub: `Screening closed · ${answered} of ${TOTAL} filed` }
+              : null
+      }
+      hint={
+        phase === "open" && !(recallView && hasRounds)
+          ? // the next cassette to load: the first one not filed yet, else the one after this
+            (STARTUPS.find((x) => x.id !== crateId && !isFiled(x, picks)) ??
+              STARTUPS[(STARTUPS.findIndex((x) => x.id === crateId) + 1) % STARTUPS.length]).id
+          : null
+      }
     />
   );
 }

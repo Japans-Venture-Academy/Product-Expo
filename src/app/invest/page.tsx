@@ -19,7 +19,10 @@ import { browserClient } from "@/lib/supabase/browser";
 import { useEventState, useVisiblePolling } from "@/lib/useEventState";
 
 // When the timeline says investing starts (shown while it is still closed).
-const INVEST_TIME = TIMELINE.find((t) => t.title.startsWith("Invest"))?.time ?? "later";
+const INVEST_INDEX = TIMELINE.findIndex((t) => t.title.startsWith("Invest"));
+const INVEST_TIME = TIMELINE[INVEST_INDEX]?.time ?? "later";
+// The organizers have moved the timeline past "Invest in startups": it was open and has closed.
+const investingPast = (now: number | null) => now !== null && INVEST_INDEX >= 0 && now > INVEST_INDEX;
 
 // "¥350k" for the bonus line under the fund total.
 function shortYen(amount: number): string {
@@ -469,6 +472,7 @@ export default function InvestPage() {
         onActive={setActiveId}
         hud={hud}
         bar={bar}
+        lock={open ? null : { title: "Locked", sub: revealed || investingPast(state.timeline_now) ? "Investing is over" : `Opens at ${INVEST_TIME}` }}
       />
       {briefShown && briefs?.[briefShown.id] && (
         <BriefSheet
