@@ -510,6 +510,26 @@
 }
 
 /* =========================================================
+   The game rooms fill the phone screen exactly, so the page itself never
+   moves: no dragging, no rubber-band bounce, no pull-to-refresh, and the
+   browser bar doesn't slide away and resize the scene. Lists inside a room
+   (the iPad pages, the timeline log) still scroll on their own. If a room is
+   taller than a very small phone, it scrolls inside the body instead, so its
+   Exit stays reachable without the page bouncing. */
+html:has(.lp-scene, .ck-room, .fb-room, .tl-scene, .cd-room, .so-room, .ib-room) {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+html:has(.lp-scene, .ck-room, .fb-room, .tl-scene, .cd-room, .so-room, .ib-room) body {
+  height: 100%;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: none;
+}
+
+/* =========================================================
    Launch pad: the pixel rocket home screen (src/app/launchpad).
    Ported from demo/rocket-launchpad.html. Classes start with lp-.
    Pixel fonts: Silkscreen for labels, Pixelify Sans for body text. */
@@ -2012,6 +2032,51 @@ a.px-pill:active {
   max-width: 480px;
   margin: 0 auto;
   padding: calc(60px + env(safe-area-inset-top)) 14px calc(84px + env(safe-area-inset-bottom));
+  /* exactly one screen tall: the iPad shrinks to what is left under the
+     General, and each of its pages scrolls inside the screen when it is longer */
+  box-sizing: border-box;
+  height: 100dvh;
+}
+.ib-result > .ib-pad-wrap,
+.ib-result .ib-pad,
+.ib-result .ib-pad-screen {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.ib-result .ib-pad-pages {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.ib-result .ib-pad-page {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  /* centred when it fits, starts at the top when it has to scroll */
+  justify-content: flex-start;
+}
+.ib-result .ib-pad-page::-webkit-scrollbar {
+  display: none;
+}
+.ib-result .ib-pad-page::before,
+.ib-result .ib-pad-page::after {
+  content: "";
+  flex: 1 0 0;
+}
+/* small phones (iPhone SE and the like): a smaller General and tighter gaps,
+   so the iPad screen keeps enough room */
+@media (max-height: 680px) {
+  .ib-result {
+    gap: 12px;
+    padding-top: calc(52px + env(safe-area-inset-top));
+  }
+  .ib-result .ib-talk-small .ib-face {
+    height: 92px;
+  }
+  .ib-result .ib-box {
+    padding: 18px 12px 10px;
+  }
 }
 
 /* the card (InternCard.tsx), on the iPad's middle page. The astronaut's hand
