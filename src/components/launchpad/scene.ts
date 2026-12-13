@@ -5,7 +5,9 @@
 // demo/rocket-launchpad.html, with the visual rework from the static
 // public/rocket.html (section signs, equal sections, lit JVA logos, JVA red
 // sky and red rocket trim, the welcome bubble and jump in the intro, and the
-// lavender cloud message).
+// lavender cloud message, removed 2026-12-13).
+
+import { GEN_LOOK_H, GENERAL_LOOK } from "./generalLooks";
 
 export type TargetId = "invest" | "pitch" | "quiz" | "badge" | "timeline" | "internships";
 
@@ -34,9 +36,6 @@ export type SceneOptions = {
   onReady: (ready: boolean) => void;
   /** The astronaut has walked up to the General: show the dialogue, then call endTalk. */
   onTalk: () => void;
-  /** The top bar holding the .lp-chip labels: the sky message keeps clear of
-   *  them, or fades them out (lp-chip-off) on phones too small for that. */
-  hud?: HTMLElement | null;
 };
 
 export type Scene = {
@@ -102,46 +101,9 @@ const CROUCH = ["..www..", ".wwwww.", ".wwvvv.", ".wwvvV.", "kwwwww.", "kwwrww."
 // mid-jump: fist up, one knee tucked (9 wide, 12 tall)
 const JUMP = ["........S", "...www..w", "..wwwww.w", "..wwvvv.w", "..wwvvVw.", ".kwwwwww.", ".kwwrww..", ".kwwwww..", "...www...", "..ww.www.", "..ww...gg", "..gg....."];
 const CLIMB = ["w.www..", "wwwwww.", ".wwwww.", ".kkkkk.", ".kkkkkw", ".kkkkkw", ".wwwww.", ".ww.ww.", ".ww.ww.", ".gg.ww.", "....gg."];
-// the General: a head taller than the astronaut and twice as broad, facing right like him.
-// Green tank top, bare arms with veins. c cap, C cap brim, y gold, s skin, S muscle shade,
-// v vein, x scar over his eye, b beard, u top, U belt, p trousers, k boots
-const G_COL: Record<string, string> = {
-  c: "#2f5528",
-  C: "#1a2e17",
-  y: "#ffd84a",
-  s: "#e8b48a",
-  S: "#c48a63",
-  v: "#9c4a3a",
-  x: "#ff3b3b",
-  b: "#7a4a24",
-  u: "#4a7a3d",
-  U: "#1f3f1c",
-  p: "#2a4a23",
-  k: "#3a3a3a",
-};
-const G_HEAD = [".....cccc....", "....ccyccc...", "....CCCCCCC..", "....sssxss...", "....sbbbbb...", "....bbbbbb..."];
-const G_BODY = [".ssuubbbbuss.", "sSsuuuyuuusSs", "svsuuuuuuusvs", "sSs.uuuuu.sSs", "ss..uuuuu..ss", ".ss.UUyUU.ss."];
-const G_LEGS = ["....ppppp....", "....pp.pp....", "....pp.pp....", "...kkk.kkk..."];
-const G_STAND = [...G_HEAD, ...G_BODY, ...G_LEGS];
-const G_WALK = [...G_HEAD, ...G_BODY, "....ppppp....", "...pp...pp...", "..pp.....pp..", ".kkk.....kkk."];
-// flexing at the astronaut: front arm up, fist by his cap
-const G_FLEX = [
-  ".....cccc....",
-  "....ccyccc...",
-  "....CCCCCCC..",
-  "....sssxss.ss",
-  "....sbbbbb.Ss",
-  "....bbbbbbsvs",
-  ".ssuubbbbuss.",
-  "sSsuuuyuuuu..",
-  "svsuuuuuuuu..",
-  "sSs.uuuuu....",
-  "ss..uuuuu....",
-  ".ss.UUyUU....",
-  ...G_LEGS,
-];
+// the General: a head taller than the astronaut and twice as broad; his looks are in generalLooks.ts.
 const GEN_X = 164; // where he stands, right of the rocket
-const GEN_H = G_STAND.length;
+const GEN_H = GEN_LOOK_H;
 const GEN_Z = 3; // camera zoom while it watches him walk in
 // Kept per phone: he has made his entrance (after the first trip into a section),
 // and you've talked to him (then his "you forgot something" bubble stays away).
@@ -628,6 +590,46 @@ export function createScene(opts: SceneOptions): Scene {
     }
     o.globalAlpha = 1;
   }
+  /* ---------- telling people the timeline hologram can be tapped ---------- */
+  // A pixel hand taps the board, green rings spreading from it, on the pad
+  // until this phone has opened the timeline once.
+  const TL_SEEN_KEY = "jva:timeline-seen";
+  let tlSeen = readFlag(TL_SEEN_KEY),
+    hintK = 0, // 0..1, fades in a moment after the astronaut is on the pad
+    hintWait = 0;
+  const hintOn = () => !tlSeen && ready && atHome && !locked && !flying;
+  function updateHint(dt: number) {
+    if (!hintOn()) {
+      hintWait = 0;
+      hintK = Math.max(0, hintK - dt * 4);
+      return;
+    }
+    hintWait += dt;
+    if (hintWait > 1.2) hintK = Math.min(1, hintK + dt * 3);
+  }
+  const HAND = ["bbbbb..", "wwwww..", "wwwwws.", "wswsws.", "wwwwws.", ".wwws..", "..ww...", "..ww...", "..ws..."];
+  const HAND_COL: Record<string, string> = { b: "#e91d1d", w: "#ffffff", s: "#c9c4d8" };
+  function drawHint() {
+    if (hintK <= 0) return;
+    const Q = HOLO;
+    // tap, tap: the finger dips onto the board's top edge every 1.2 s, and a ring spreads out
+    const ph = reduce ? 0.6 : (time % 1.2) / 1.2,
+      down = ph > 0.25 && ph < 0.45 ? 2 : 0;
+    if (ph > 0.35 && !reduce) {
+      const e = (ph - 0.35) / 0.65;
+      o.globalAlpha = (1 - e) * 0.9 * hintK;
+      const g = Math.round(1 + e * 7);
+      R(Q.x - g, Q.y - g, Q.w + g * 2, 1, "#c6ffdd");
+      R(Q.x - g, Q.y + Q.h - 1 + g, Q.w + g * 2, 1, "#c6ffdd");
+      R(Q.x - g, Q.y - g, 1, Q.h + g * 2, "#c6ffdd");
+      R(Q.x + Q.w - 1 + g, Q.y - g, 1, Q.h + g * 2, "#c6ffdd");
+    }
+    o.globalAlpha = hintK;
+    const bob = reduce ? 0 : Math.round(Math.sin(time * 2.2));
+    drawSprite(HAND, HAND_COL, Q.x + Q.w - 7, Q.y + 3 + down - (down ? 0 : 2 + bob), 1);
+    o.globalAlpha = 1;
+  }
+
   /* ---------- the General: opens the Internship Board ---------- */
   // He isn't there at first. The first time the astronaut comes back out of a
   // section, the camera pans to the bottom right and follows him walking in;
@@ -643,13 +645,22 @@ export function createScene(opts: SceneOptions): Scene {
     dist: 0,
     cut: false, // shouting during his entrance, while the camera is on him
     talked: readFlag(GEN_TALKED_KEY), // the bubble stays away once they've talked
+    // his idle routine on the pad (updateGeneral): ox = steps off his spot, punch = fist in palm
+    ox: 0,
+    pacing: false,
+    punch: false,
+    idleT: 0,
   };
   function drawGeneral() {
     if (!G.vis) return;
-    const sp = G.to !== null ? (Math.floor(G.dist / 4) % 2 ? G_WALK : G_STAND) : bubbleOn && !reduce && time % 1.2 < 0.6 ? G_FLEX : G_STAND;
+    const look = GENERAL_LOOK;
+    // shouting, he slams his fist into his palm in quick bursts
+    const shoutPunch = bubbleOn && !reduce && time % 1.4 < 0.72 && Math.floor(time / 0.18) % 2 === 0;
+    const sp = G.to !== null || G.pacing ? (Math.floor(G.dist / 4) % 2 ? look.walk : look.stand) : shoutPunch || G.punch ? look.pose : look.stand;
+    const gx = G.x + G.ox;
     // once they've talked, his bubble is gone, so a soft gold glow says he can still be tapped
-    if (G.talked && G.to === null) drawAura(sp, G.x, GROUND, G.dir);
-    drawSprite(sp, G_COL, G.x, GROUND, G.dir);
+    if (G.talked && G.to === null) drawAura(sp, gx, GROUND, G.dir);
+    drawSprite(sp, look.col, gx, GROUND, G.dir);
   }
   // A pixel halo just outside the sprite's dark outline: a white ring 2 pixels out,
   // a fainter one 3 out, swelling now and then (steady with reduced motion).
@@ -675,8 +686,30 @@ export function createScene(opts: SceneOptions): Scene {
       }
     o.globalAlpha = 1;
   }
+  // Every 8 s on the pad, while nobody needs him: he slams his fist into his
+  // palm, glares, paces a few steps towards the rocket and marches back.
+  function idleGeneral(dt: number) {
+    const free = atHome && !locked && !flying && !P.path.length && !bubbleOn && !reduce;
+    G.punch = false;
+    let want = 0;
+    if (free) {
+      G.idleT += dt;
+      const ph = G.idleT % 8;
+      if (ph >= 1.5 && ph < 2.7) G.punch = Math.floor((ph - 1.5) / 0.15) % 2 === 0;
+      else if (ph >= 3.5 && ph < 5.4) want = -6;
+      if (ph >= 4.7 && ph < 5.1) G.punch = Math.floor((ph - 4.7) / 0.13) % 2 === 0;
+    } else G.idleT = 0;
+    const d = want - G.ox,
+      step = (free ? 7 : 20) * dt;
+    G.pacing = Math.abs(d) > 0.01;
+    if (G.pacing) {
+      G.dir = Math.sign(d);
+      G.ox = Math.abs(d) <= step ? want : G.ox + Math.sign(d) * step;
+      G.dist += Math.min(step, Math.abs(d));
+    } else if (G.to === null) G.dir = -1; // back on his spot, facing the pad
+  }
   function updateGeneral(dt: number) {
-    if (G.to === null) return;
+    if (G.to === null) return idleGeneral(dt);
     const d = G.to - G.x,
       sp = WALK_SPEED * 0.55 * mul() * dt; // a slow, heavy march
     G.dir = Math.sign(d) || G.dir;
@@ -694,7 +727,8 @@ export function createScene(opts: SceneOptions): Scene {
   }
   type Puff = { x: number; y: number; vx: number; vy: number; r: number; life: number; t: number };
   let puffs: Puff[] = [],
-    puffT = 0;
+    puffT = 0,
+    dustT = 0;
   function drawPuffs() {
     for (const p of puffs) {
       o.globalAlpha = Math.max(0, 0.55 * (1 - p.t / p.life));
@@ -723,6 +757,20 @@ export function createScene(opts: SceneOptions): Scene {
       P.pose === "jump" ? JUMP : P.pose === "crouch" ? CROUCH : P.mode === "climb" ? CLIMB : P.mode === "walk" && Math.floor(P.dist / 4) % 2 === 0 ? WALK : STAND;
     const flip = P.mode === "climb" ? (Math.floor(P.dist / 4) % 2 ? -1 : 1) : P.dir;
     drawSprite(sp, COL, P.x, P.y - P.hop, flip);
+    // hurrying: white speed lines flicker behind him
+    if (fast && !reduce && P.mode !== "stand") {
+      o.globalAlpha = 0.85;
+      const x = Math.round(P.x),
+        y = Math.round(P.y);
+      for (let i = 0; i < 3; i++) {
+        const len = 3 + ((i + Math.floor(time * 14)) % 2) * 2;
+        if (P.mode === "walk") {
+          const bx = x - P.dir * (6 + (i % 2) * 2);
+          R(P.dir > 0 ? bx - len : bx, y - 9 + i * 3, len, 1, "#ffffff");
+        } else R(x - 3 + i * 3, y + 2 + (i % 2) * 2, 1, len, "#ffffff");
+      }
+      o.globalAlpha = 1;
+    }
   }
   // A character sprite with a dark 1 px outline, standing on footY, centred on x.
   function drawSprite(sp: string[], col: Record<string, string>, x: number, footY: number, flip: number) {
@@ -807,129 +855,7 @@ export function createScene(opts: SceneOptions): Scene {
     t === GENERAL ? { stand: GEN_X - 12, focus: { x: GEN_X - 6, y: GROUND - 9 } } : { stand: 43, focus: { x: HOLO.cx, y: HOLO.y + HOLO.h / 2 } };
   const focusOf = (t: Target): Cam => (t.ground ? { ...groundSpot(t).focus, z: 5 } : { x: DOOR_X + 4, y: t.floor - 6, z: 6 });
 
-  /* ---------- sky message: a flat lavender pixel cloud with a plain sentence ---------- */
-  // Drifts in once the astronaut reaches the pad; tapping the sky blows it away.
-  // Its edge is drawn on a small canvas in the scene's own pixel size, so it
-  // matches the rocket, while the text stays sharp. Styled by .lp-msg in globals.css.
   const host = cv.parentElement ?? document.body;
-  const msgEl = document.createElement("div");
-  msgEl.className = "lp-msg";
-  msgEl.setAttribute("aria-hidden", "true"); // the canvas label already says it
-  const msgCv = document.createElement("canvas");
-  const msgP = document.createElement("p");
-  msgP.append("Tap the sky to make your", document.createElement("br"), "astronaut hurry");
-  msgEl.append(msgCv, msgP);
-  host.append(msgEl);
-  let msgOn = false,
-    msgChipsOff = false;
-  const chipEls = () => [...(opts.hud?.querySelectorAll<HTMLElement>(".lp-chip") ?? [])];
-  function layoutMsg() {
-    // one cloud pixel = one scene pixel, rounded to whole screen pixels so the edge stays crisp
-    const u = Math.max(2, Math.round(scale / dpr));
-    let leftR = 4,
-      rightL = innerWidth - 4,
-      top = 10,
-      bottom = 10;
-    for (const el of chipEls()) {
-      const r = el.getBoundingClientRect();
-      if (!r.width) continue;
-      if (r.left + r.width / 2 < innerWidth / 2) leftR = Math.max(leftR, r.right);
-      else rightL = Math.min(rightL, r.left);
-      top = r.top;
-      bottom = Math.max(bottom, r.bottom);
-    }
-    let gw = 0,
-      gh = 0;
-    const measure = (fs: number, pad: number) => {
-      msgEl.style.fontSize = fs + "px";
-      msgP.style.padding = `${4 * u}px ${pad * u}px`;
-      msgEl.style.width = msgEl.style.height = "";
-      gw = Math.ceil(msgEl.offsetWidth / u);
-      gh = Math.ceil(msgEl.offsetHeight / u);
-    };
-    // 1. between the chips at the top (narrow phones try a smaller font first)
-    const room = rightL - 8 - (leftR + 8);
-    let x = 0,
-      y = 0,
-      placed = false;
-    for (const [fs, pad] of [
-      [15, 5],
-      [14, 4],
-      [13, 4],
-    ]) {
-      measure(fs, pad);
-      if (gw * u <= room) {
-        x = leftR + 8 + (room - gw * u) / 2;
-        y = top;
-        placed = true;
-        break;
-      }
-    }
-    msgChipsOff = false;
-    if (!placed) {
-      // 2. under the chips, if the sky there has room; 3. otherwise over the chips, which fade out
-      measure(15, 5);
-      x = Math.max(12, (innerWidth - gw * u) / 2);
-      // the highest thing below it: the tower top (x < 40 in the scene) when it reaches over the tower, else the rocket's nose
-      const overTower = (x * dpr) / scale - ox < 40;
-      const sceneTop = ((oy + (overTower ? 28 : 40)) * scale) / dpr;
-      if (bottom + 8 + gh * u <= sceneTop) y = bottom + 8;
-      else {
-        y = top;
-        msgChipsOff = true;
-      }
-    }
-    msgEl.style.left = x + "px";
-    msgEl.style.top = y + "px";
-    msgEl.style.width = gw * u + "px";
-    msgEl.style.height = gh * u + "px";
-    // the shape: the left third sits one step lower, like a cloud's shoulder; corners stepped round
-    msgCv.width = gw;
-    msgCv.height = gh;
-    const c = msgCv.getContext("2d")!,
-      sx = Math.round(gw * 0.36);
-    const topOf = (x: number) => (x < sx ? 2 : 0);
-    const cut = (dx: number, dy: number) => dx + dy < 2; // trims a 3-pixel corner
-    const inside = (x: number, y: number) => {
-      if (x < 0 || x >= gw || y < topOf(x) || y >= gh) return false;
-      if (x < 2 && y - topOf(x) < 2 && cut(x, y - topOf(x))) return false; // top left
-      if (x >= sx && x < sx + 2 && y < 2 && cut(x - sx, y)) return false; // top of the shoulder step
-      if (x >= gw - 2 && y < 2 && cut(gw - 1 - x, y)) return false; // top right
-      if (x < 2 && y >= gh - 2 && cut(x, gh - 1 - y)) return false; // bottom left
-      if (x >= gw - 2 && y >= gh - 2 && cut(gw - 1 - x, gh - 1 - y)) return false; // bottom right
-      return true;
-    };
-    c.clearRect(0, 0, gw, gh);
-    for (let y = 0; y < gh; y++)
-      for (let x = 0; x < gw; x++) {
-        if (!inside(x, y)) continue;
-        c.fillStyle = !inside(x, y + 1) ? "#9b91c4" : !inside(x, y + 2) ? "#bdb4e0" : !inside(x, y - 1) ? "#fbf9ff" : "#e6e0f8";
-        c.fillRect(x, y, 1, 1);
-      }
-  }
-  const chipsOff = (on: boolean) => chipEls().forEach((el) => el.classList.toggle("lp-chip-off", on));
-  function skyIn() {
-    layoutMsg();
-    msgEl.classList.remove("lp-msg-gone");
-    void msgEl.offsetWidth; // restart the drift-in
-    msgEl.classList.add("lp-msg-in");
-    msgOn = true;
-    chipsOff(msgChipsOff);
-  }
-  function skyAway() {
-    if (!msgOn) return;
-    msgOn = false;
-    msgEl.classList.remove("lp-msg-in");
-    msgEl.classList.add("lp-msg-gone");
-    chipsOff(false);
-  }
-  // the pixel font may arrive after the first layout: measure again with it
-  const onFonts = () => {
-    if (!msgOn) return;
-    layoutMsg();
-    chipsOff(msgChipsOff);
-  };
-  document.fonts?.addEventListener("loadingdone", onFonts);
 
   /* ---------- the astronaut's speech bubble in the intro ---------- */
   // Letters appear one by one; it stays above his helmet and jumps with him. Styled by .lp-say.
@@ -1000,7 +926,7 @@ export function createScene(opts: SceneOptions): Scene {
       bubbleOn = on;
       genSayEl.classList.toggle("lp-say-on", on);
     }
-    if (on) placeBubble(genSayEl, G.x + 0.5, GROUND - GEN_H - 1);
+    if (on) placeBubble(genSayEl, G.x + G.ox + 0.5, GROUND - GEN_H - 1);
   }
   async function say() {
     sayChars.forEach((c) => c.classList.remove("lp-say-ch"));
@@ -1162,15 +1088,10 @@ export function createScene(opts: SceneOptions): Scene {
     off.width = W;
     off.height = H;
     ox = Math.floor((W - SW) / 2);
-    // sit the scene a little low so the cloud message has sky above the rocket,
-    // but keep the pad clear of the buttons at the bottom
+    // sit the scene a little low, but keep the pad clear of the buttons at the bottom
     oy = Math.max(0, Math.min(Math.floor((H - SH) * 0.75), H - 310 - Math.ceil((62 * dpr) / scale)));
     buildBg();
     placeTags();
-    if (msgOn) {
-      layoutMsg();
-      chipsOff(msgChipsOff);
-    }
   }
 
   /* ---------- flow ---------- */
@@ -1179,6 +1100,10 @@ export function createScene(opts: SceneOptions): Scene {
   async function go(t: Target) {
     if (locked || !atHome || destroyed) return;
     if (t === GENERAL && !G.vis) return; // he hasn't made his entrance yet
+    if (t === SIGN) {
+      tlSeen = true;
+      setFlag(TL_SEEN_KEY);
+    }
     const id = ++goId;
     fast = false;
     tagEls.forEach((el, i) => el.classList.toggle("lp-tag-on", TARGETS[i] === t));
@@ -1349,7 +1274,6 @@ export function createScene(opts: SceneOptions): Scene {
     introCam = false;
     atHome = true;
     cam = camHome();
-    skyIn();
     fast = false;
     locked = false;
     showTags(true);
@@ -1375,7 +1299,7 @@ export function createScene(opts: SceneOptions): Scene {
       }
     }
     if (sx >= HOLO.x - 1 && sx <= HOLO.x + HOLO.w && sy >= HOLO.y - 1 && sy <= GROUND) return SIGN;
-    if (G.vis && Math.abs(sx - G.x) <= 8 && sy >= GROUND - GEN_H - 4 && sy <= GROUND + 3) return GENERAL;
+    if (G.vis && Math.abs(sx - G.x - G.ox) <= 8 && sy >= GROUND - GEN_H - 4 && sy <= GROUND + 3) return GENERAL;
     return null;
   }
   const onMove = (e: PointerEvent) => {
@@ -1383,14 +1307,51 @@ export function createScene(opts: SceneOptions): Scene {
     hovered = hit(e.clientX, e.clientY);
     cv.style.cursor = hovered ? "pointer" : "default";
   };
+  /* ---------- "Tap anywhere to hurry" ---------- */
+  // While the astronaut walks, a small pill at the bottom says tapping speeds
+  // him up, until this phone has done it once. Each tap that speeds him up
+  // leaves a pixel ring where the finger landed, and he gets speed lines and
+  // dust (drawPilot). Styled by .lp-hurry and .lp-ripple in globals.css.
+  const HURRY_KEY = "jva:hurry-learned";
+  let hurryLearned = readFlag(HURRY_KEY),
+    walkT = 0;
+  const hurryEl = document.createElement("div");
+  hurryEl.className = "lp-hint lp-px lp-hurry";
+  hurryEl.setAttribute("aria-hidden", "true");
+  hurryEl.textContent = "Tap anywhere to hurry";
+  host.append(hurryEl);
+  let hurryOn = false;
+  function placeHurry(dt: number) {
+    walkT = P.path.length ? walkT + dt : 0;
+    const on = !hurryLearned && !fast && walkT > 0.35;
+    if (on !== hurryOn) {
+      hurryOn = on;
+      hurryEl.classList.toggle("lp-hurry-on", on);
+    }
+  }
+  function ripple(x: number, y: number) {
+    if (reduce) return;
+    const r = document.createElement("i");
+    r.className = "lp-ripple";
+    r.style.left = x + "px";
+    r.style.top = y + "px";
+    r.addEventListener("animationend", () => r.remove());
+    host.append(r);
+  }
   const onClick = (e: MouseEvent) => {
     const t = locked ? null : hit(e.clientX, e.clientY);
     if (t) {
       void go(t);
       return;
     }
-    if (P.path.length || tweens.length) fast = true;
-    skyAway();
+    if (P.path.length || tweens.length) {
+      fast = true;
+      ripple(e.clientX, e.clientY);
+      if (P.path.length && !hurryLearned) {
+        hurryLearned = true;
+        setFlag(HURRY_KEY);
+      }
+    }
   };
   cv.addEventListener("pointermove", onMove);
   cv.addEventListener("click", onClick);
@@ -1473,6 +1434,12 @@ export function createScene(opts: SceneOptions): Scene {
     }
     updatePilot(dt);
     updateGeneral(dt);
+    updateHint(dt);
+    dustT -= dt;
+    if (fast && !reduce && P.vis && P.mode === "walk" && dustT <= 0) {
+      dustT = 0.07;
+      puffs.push({ x: P.x - P.dir * 4, y: P.y - 1, vx: -P.dir * (8 + Math.random() * 10), vy: -3 - Math.random() * 3, r: 1, life: 0.55, t: 0 });
+    }
     puffT -= dt;
     if (puffT <= 0 && !reduce) {
       puffT = 0.28;
@@ -1553,6 +1520,7 @@ export function createScene(opts: SceneOptions): Scene {
     drawSparks(dt);
     drawGeneral();
     drawPilot();
+    drawHint();
     drawTowerLogo();
     // blit with camera
     const vw = W / cam.z,
@@ -1564,6 +1532,7 @@ export function createScene(opts: SceneOptions): Scene {
     view = { x: sx, y: sy };
     placeSay();
     placeGenSay();
+    placeHurry(dt);
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, cv.width, cv.height);
     ctx.drawImage(off, sx, sy, vw, vh, 0, 0, W * scale, H * scale);
@@ -1605,11 +1574,9 @@ export function createScene(opts: SceneOptions): Scene {
       cv.removeEventListener("click", onClick);
       removeEventListener("resize", resize);
       tagsEl.replaceChildren();
-      document.fonts?.removeEventListener("loadingdone", onFonts);
-      msgEl.remove();
       sayEl.remove();
       genSayEl.remove();
-      chipsOff(false);
+      hurryEl.remove();
       tweens.length = 0;
     },
   };
