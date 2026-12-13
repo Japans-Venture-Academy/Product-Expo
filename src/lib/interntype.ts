@@ -2,6 +2,9 @@ import { ARCHETYPE_IDS, STATEMENTS, type ArchetypeId } from "@/content/interntyp
 
 // Scoring for the intern-type quiz on /internships (pure logic, unit-tested).
 
+// Where this phone keeps its intern type (browser only; read by the launch pad too).
+export const INTERN_TYPE_KEY = "jva:intern-type";
+
 export const NEUTRAL = 4; // answers run 1 (strongly agree) … 7 (strongly disagree)
 
 export function isArchetypeId(value: unknown): value is ArchetypeId {

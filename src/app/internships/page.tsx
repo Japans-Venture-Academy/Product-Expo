@@ -1,21 +1,33 @@
 "use client";
 
-import { useState, type CSSProperties, type ReactNode } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
-import { buttonClass, Card, faintClass, linkClass, Loading, mutedClass, Page, secondaryButtonClass } from "@/components/ui";
-import { INTERNSHIPS } from "@/content/internships";
-import { ARCHETYPE_IDS, ARCHETYPES, INTERNSHIP_BOARD_URL, STATEMENTS, type Archetype, type ArchetypeId } from "@/content/interntype";
-import { isArchetypeId, scoreInternType } from "@/lib/interntype";
+import { Box, GeneralPortrait, More, Said, useTypewriter, type PortraitHandle } from "@/components/internships/General";
+import { Backdrop } from "@/components/internships/Backdrop";
+import { BoardLink } from "@/components/internships/NextSteps";
+import { Tablet } from "@/components/internships/Tablet";
+import { Icon, TypeIcon } from "@/components/internships/sprites";
+import { mouthOpenAt } from "@/components/launchpad/generalFace";
+import { ARCHETYPE_IDS, ARCHETYPES, STATEMENTS, type Archetype, type ArchetypeId } from "@/content/interntype";
+import { INTERN_TYPE_KEY, isArchetypeId, scoreInternType } from "@/lib/interntype";
 import { useStoredValue, writeStored } from "@/lib/storage";
 
 // Internship Board: a 1-minute intern-type quiz ("Intern Decode") that ends in
 // a flip card and a link to the JVA Internship Board. Runs only in the browser:
 // no server action, nothing is sent anywhere. The result is remembered on this
 // phone so coming back shows the card again.
+//
+// The page is the talk with the General carried on from the launch pad: his
+// portrait on an RPG dialogue box, over the pad's red space sky with a steel
+// platform at the bottom (Backdrop.tsx). He offers the
+// quiz, asks each question (you answer in your own box under his), then holds
+// out an iPad with your card on it and hands it over (Tablet.tsx). No tab bar: the rooms' Exit, bottom left.
+// Styles are the ib- (room, dialogue) and it- (card, scale) classes in globals.css.
 
-const RESULT_KEY = "jva:intern-type";
-const TITLE = "Internship Board";
-const LEAD = "Decode your intern type, then find your internship.";
+const RESULT_KEY = INTERN_TYPE_KEY;
+// he skips to his question once this phone has heard his intro
+const HEARD_KEY = "jva:board-heard";
 
 // 7-point scale, big squares at the ends (like the original quiz).
 const SCALE = [
@@ -30,14 +42,6 @@ const SCALE = [
 
 const color = (c: string) => ({ "--c": c }) as CSSProperties;
 
-function BoardLink({ className, children }: { className: string; children: ReactNode }) {
-  return (
-    <a href={INTERNSHIP_BOARD_URL} target="_blank" rel="noopener noreferrer" className={className}>
-      {children}
-    </a>
-  );
-}
-
 export default function InternshipsPage() {
   const saved = useStoredValue(RESULT_KEY);
   // Kept in state too, so the result still shows when storage is blocked.
@@ -45,14 +49,6 @@ export default function InternshipsPage() {
   const [quizzing, setQuizzing] = useState(false);
   const [answers, setAnswers] = useState<number[]>([]);
   const [picked, setPicked] = useState<number | null>(null);
-
-  if (saved === undefined) {
-    return (
-      <Page title={TITLE} lead={LEAD}>
-        <Loading />
-      </Page>
-    );
-  }
 
   const resultId = finished ?? (isArchetypeId(saved) ? saved : null);
 
@@ -91,44 +87,115 @@ export default function InternshipsPage() {
   };
 
   return (
-    <Page title={TITLE} lead={LEAD}>
-      {resultId && !quizzing ? (
+    <div className="ib-room">
+      <Backdrop />
+      <header className="ib-hud">
+        <h1 className="ib-chip">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/jva-logo-white.png" alt="" width={22} height={18} />
+          Internship Board
+        </h1>
+      </header>
+
+      {saved === undefined ? null : resultId && !quizzing ? (
         <Result type={ARCHETYPES[resultId]} onRetake={start} />
       ) : quizzing ? (
         <Quiz step={answers.length} picked={picked} onChoose={choose} onBack={back} />
       ) : (
         <Intro onStart={start} />
       )}
-    </Page>
+
+      {/* The way out: back to the launch pad, where the astronaut steps out by the General. */}
+      <Link href="/launchpad" className="fb-exit ib-exit">
+        <svg className="fb-exit-arrow" viewBox="0 0 4 7" aria-hidden="true" shapeRendering="crispEdges">
+          <path d="M3 0h1v1H3zM2 1h2v1H2zM1 2h3v1H1zM0 3h4v1H0zM1 4h3v1H1zM2 5h2v1H2zM3 6h1v1H3z" />
+        </svg>
+        Exit
+      </Link>
+    </div>
   );
 }
 
+function readHeard() {
+  try {
+    return localStorage.getItem(HEARD_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+// His intro. Each line moves on by itself after a beat (or on a tap); the
+// last one waits for your answer.
+const INTRO = [
+  "At ease, cadet. Welcome to the Internship Board.",
+  "Answer 10 quick questions, about 1 minute, and I'll decode what kind of intern you are.",
+  "You get your own JVA intern card and a startup match. So, what'll it be?",
+];
+
 function Intro({ onStart }: { onStart: () => void }) {
+  const [idx, setIdx] = useState(() => (readHeard() ? INTRO.length - 1 : 0));
+  const line = INTRO[idx];
+  const last = idx === INTRO.length - 1;
+  const { n, typing, finish } = useTypewriter(line);
+
+  // a pause to read, then his next line
+  useEffect(() => {
+    if (typing || last) return;
+    const id = setTimeout(() => setIdx((i) => i + 1), 1300 + line.length * 18);
+    return () => clearTimeout(id);
+  }, [typing, last, line]);
+
+  useEffect(() => {
+    if (!last) return;
+    try {
+      localStorage.setItem(HEARD_KEY, "1");
+    } catch {
+      // private mode: he gives the whole intro again next time
+    }
+  }, [last]);
+
+  const advance = () => {
+    if (typing) finish();
+    else if (!last) setIdx(idx + 1);
+  };
+
   return (
-    <>
-      <Card>
-        <p className="eyebrow">Intern Decode · about 1 minute</p>
-        <h2 className="mt-2 text-2xl leading-tight">What kind of intern are you?</h2>
-        <p className={`mt-2 text-[15px] leading-relaxed ${mutedClass}`}>
-          10 quick statements about how you work. Tap how much you agree. You get your own JVA intern card, a startup match and a
-          shortcut to the JVA Internship Board.
-        </p>
-        <ul className="it-types mt-4" aria-label="The 7 intern types">
-          {ARCHETYPE_IDS.map((id) => (
-            <li key={id} className="it-notch" style={color(ARCHETYPES[id].color)} title={ARCHETYPES[id].name}>
-              <span aria-hidden="true">{ARCHETYPES[id].emoji}</span>
-              <span className="sr-only">{ARCHETYPES[id].name}</span>
-            </li>
-          ))}
-        </ul>
-        <button type="button" className={`${buttonClass} mt-5`} onClick={onStart}>
-          Decode my type
-        </button>
-      </Card>
-      <p className="mt-2 text-center text-sm">
-        <BoardLink className={linkClass}>Skip to the Internship Board ↗</BoardLink>
-      </p>
-    </>
+    <main className="ib-stage">
+      <div className="ib-talk" onClick={advance}>
+        <GeneralPortrait mouthOpen={mouthOpenAt(line, n)} />
+        <Box who="general">
+          <Said line={line} n={n} />
+          {!typing && !last && <More />}
+          {last && (
+            <div className={`ib-choices ${typing ? "ib-choices-wait" : ""}`}>
+              <ul className="ib-types" aria-label="The 7 intern types">
+                {ARCHETYPE_IDS.map((id) => (
+                  <li key={id} className="it-notch" style={color(ARCHETYPES[id].color)} title={ARCHETYPES[id].name}>
+                    <TypeIcon id={id} scale={2} />
+                    <span className="sr-only">{ARCHETYPES[id].name}</span>
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                className="ib-btn ib-btn-gold"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onStart();
+                }}
+              >
+                <Icon name="play" />
+                Decode my type
+              </button>
+              <BoardLink className="ib-btn ib-btn-ghost">
+                Skip to the Internship Board
+                <Icon name="out" />
+              </BoardLink>
+            </div>
+          )}
+        </Box>
+      </div>
+    </main>
   );
 }
 
@@ -144,27 +211,40 @@ function Quiz({
   onBack: () => void;
 }) {
   const statement = STATEMENTS[step];
+  const { n, finish } = useTypewriter(statement.text, true);
+  const general = useRef<PortraitHandle>(null);
+
+  // he nods at each answer
+  useEffect(() => {
+    if (picked !== null) general.current?.nod();
+  }, [picked]);
+
   return (
-    <>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <button type="button" className={secondaryButtonClass} onClick={onBack}>
-          ‹ Back
-        </button>
-        <p className="eyebrow" aria-live="polite">
-          Scenario {step + 1} / {STATEMENTS.length}
-        </p>
+    <main className="ib-stage ib-stage-quiz">
+      <div className="ib-talk" onClick={finish}>
+        <GeneralPortrait ref={general} mouthOpen={mouthOpenAt(statement.text, n)} />
+        <Box who="general">
+          <div className="ib-count">
+            <p aria-live="polite">
+              Scenario {step + 1} / {STATEMENTS.length}
+            </p>
+            <ol className="ib-pips" aria-hidden="true">
+              {STATEMENTS.map((s, i) => (
+                <li key={s.text} className={i < step ? "on" : i === step ? "now" : undefined} />
+              ))}
+            </ol>
+          </div>
+          <Said line={statement.text} n={n} id="it-statement" />
+        </Box>
       </div>
-      <ol className="it-progress mb-4" aria-hidden="true">
-        {STATEMENTS.map((s, i) => (
-          <li key={s.text} className={i < step ? "on" : i === step ? "now" : undefined} />
-        ))}
-      </ol>
-      <Card key={step}>
+
+      <Box who="you" className="ib-answer">
+        <button type="button" className="ib-back" onClick={onBack}>
+          <Icon name="back" />
+          Back
+        </button>
         <div role="group" aria-labelledby="it-statement">
-          <p id="it-statement" className="text-[19px] font-bold leading-snug">
-            {statement.text}
-          </p>
-          <div className="it-scale mt-6">
+          <div className="it-scale">
             {SCALE.map((o) => (
               <button
                 key={o.value}
@@ -179,144 +259,33 @@ function Quiz({
               </button>
             ))}
           </div>
-          <div className="it-scale-labels mt-1" aria-hidden="true">
+          <div className="it-scale-labels" aria-hidden="true">
             <span>Agree</span>
             <span>Disagree</span>
           </div>
         </div>
-      </Card>
-    </>
+      </Box>
+    </main>
   );
 }
 
-function initials(name: string) {
-  return name
-    .split(" ")
-    .filter((w) => /^[A-Z]/.test(w))
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join("");
-}
+const HANDING = "Decoded! Here's your intern card, cadet.";
 
 function Result({ type, onRetake }: { type: Archetype; onRetake: () => void }) {
-  const [flipped, setFlipped] = useState(false);
-  const [touched, setTouched] = useState(false);
-  const flip = () => {
-    setFlipped((f) => !f);
-    setTouched(true);
-  };
-
-  const booths = INTERNSHIPS.filter((i) => i.booth);
-  const boothNames = new Intl.ListFormat("en", { style: "long", type: "conjunction" }).format(booths.map((i) => i.company));
+  const { n, typing, finish } = useTypewriter(HANDING);
+  const general = useRef<PortraitHandle>(null);
 
   return (
-    <>
-      <p className="eyebrow mb-2">Your result</p>
-      {/* Tap anywhere on the card to flip it; the corner button does the same for keyboards and screen readers. */}
-      <div
-        className={`it-card rise ${touched ? "" : "it-card-peek"} ${flipped ? "it-card-flipped" : ""}`}
-        style={color(type.color)}
-        onClick={flip}
-      >
-        <div className="it-card-inner">
-          <section className="it-face it-face-front" aria-label="Your intern card">
-            <div className="flex items-center gap-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/jva-logo-white.png" alt="" width={22} height={18} />
-              <p className="eyebrow">JVA Intern Card</p>
-            </div>
-            <div className="it-emoji it-notch mt-4" aria-hidden="true">
-              {type.emoji}
-            </div>
-            <p className="it-code mt-4">{type.code}</p>
-            <h2 className="it-name">{type.name}</h2>
-            <p className="it-tagline mt-2 text-[15px] leading-relaxed text-white/75">{type.tagline}</p>
-            <div className="it-stats">
-              <div>
-                <p className="it-label">Best startup fit</p>
-                <p className="mt-1 text-sm font-medium">{type.fits.join(" · ")}</p>
-              </div>
-              <div>
-                <p className="it-label">Superpower</p>
-                <p className="mt-1 text-sm font-medium">{type.superpower}</p>
-              </div>
-            </div>
-          </section>
-
-          <section className="it-face it-face-back" aria-label="Strengths, blind spots and your match">
-            <p className="it-code">Strengths &amp; blind spots</p>
-            <h3 className="mt-3 text-base">✦ Strengths</h3>
-            <ul className="it-list">
-              {type.strengths.map((s) => (
-                <li key={s}>{s}</li>
-              ))}
-            </ul>
-            <h3 className="mt-3 text-base">⚡ Blind spots</h3>
-            <ul className="it-list">
-              {type.blindSpots.map((s) => (
-                <li key={s}>{s}</li>
-              ))}
-            </ul>
-            <div className="it-match it-notch mt-4">
-              <p className="it-label">🎯 Top internship match</p>
-              <p className="it-match-name mt-1.5">{type.match.company}</p>
-              <p className="it-label mt-0.5">{type.match.industry}</p>
-              <p className="mt-1.5 text-[13px] leading-snug text-white/80">{type.match.description}</p>
-              <p className="it-match-role mt-2 text-[13px] font-bold">{type.match.role}</p>
-            </div>
-          </section>
-        </div>
-        <button
-          type="button"
-          className="it-flip-btn"
-          aria-pressed={flipped}
-          onClick={(e) => {
-            e.stopPropagation();
-            flip();
-          }}
-        >
-          Tap to flip
-          <svg aria-hidden="true" viewBox="0 0 10 10" width="10" height="10" shapeRendering="crispEdges" fill="currentColor">
-            <path d="M2 0h5v2H2zM7 2h2v2h1v2H7V4H6V2zM0 2h2v5H0zM2 7h5v2H2zM8 6h2v1H8z" />
-          </svg>
-        </button>
+    <main className="ib-result">
+      <div className="ib-talk ib-talk-small" onClick={finish}>
+        <GeneralPortrait ref={general} mouthOpen={mouthOpenAt(HANDING, n)} />
+        <Box who="general">
+          <Said line={HANDING} n={n} />
+        </Box>
       </div>
 
-      <Card live>
-        <p className="eyebrow">Next step</p>
-        <h2 className="mt-2 text-2xl leading-tight">Find your internship here!</h2>
-        <p className={`mt-2 text-[15px] leading-relaxed ${mutedClass}`}>
-          Open internships at startups in Japan, all in one place. Your type is a good place to start looking.
-        </p>
-        <BoardLink className={`${buttonClass} mt-4`}>Browse internships ↗</BoardLink>
-        <p className={`mt-2 text-center text-xs ${faintClass}`}>jvainternshipboard.com · opens in a new tab</p>
-        {booths.length > 0 && (
-          <p className="mt-3 border-t border-white/10 pt-3 text-sm text-white/75">
-            <span className="font-bold text-white">Also tonight:</span> {boothNames} are hiring. {booths[0].booth}.
-          </p>
-        )}
-      </Card>
-
-      <section className="mb-4" aria-labelledby="it-company-title">
-        <h2 id="it-company-title" className="mb-3 text-xl">
-          You’re in good company
-        </h2>
-        <ul className="it-company">
-          {type.company.map((p) => (
-            <li key={p.name} style={color(type.color)}>
-              <span className="it-initials it-notch" aria-hidden="true">
-                {initials(p.name)}
-              </span>
-              <p className="text-[13px] font-bold leading-tight">{p.name}</p>
-              <p className="mt-1 text-[11.5px] leading-snug text-white/60">{p.why}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <button type="button" className={`${secondaryButtonClass} w-full py-2.5`} onClick={onRetake}>
-        Retake the quiz
-      </button>
-    </>
+      <p className="sr-only">Your result</p>
+      <Tablet type={type} general={general} handOver={!typing} onRetake={onRetake} />
+    </main>
   );
 }
