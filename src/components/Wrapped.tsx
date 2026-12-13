@@ -156,7 +156,11 @@ const ASTRO = ["..www..", ".wwwww.", ".wwvvv.", ".wwvvV.", "kwwwww.", "kwwrww.",
 const ASTRO_COL: Record<string, string> = { w: "#f4f6ff", S: "#b6bad6", k: "#8a8fae", v: "#1d2a5e", V: "#7ff6ff", r: "#e91d1d", g: "#5a5f7a" };
 
 async function drawCard(cv: HTMLCanvasElement, wrap: Revealed, score: Score) {
-  await Promise.all(['600 80px "Pixelify Sans"', '400 40px "Silkscreen"', '700 40px "Silkscreen"'].map((f) => document.fonts.load(f).catch(() => [])));
+  // the same title and label fonts the page uses (globals.css --font-pixel / --font-label)
+  const root = getComputedStyle(document.documentElement);
+  const PX = root.getPropertyValue("--font-pixel").trim() || '"Space Grotesk"';
+  const LB = root.getPropertyValue("--font-label").trim() || '"Space Mono"';
+  await Promise.all([`600 80px ${PX}`, `400 40px ${LB}`, `700 40px ${LB}`].map((f) => document.fonts.load(f).catch(() => [])));
   const logo = new Image();
   logo.src = "/jva-logo-white.png";
   await logo.decode().catch(() => {});
@@ -203,18 +207,18 @@ async function drawCard(cv: HTMLCanvasElement, wrap: Revealed, score: Score) {
   x.textBaseline = "top";
   if (logo.naturalWidth) x.drawImage(logo, 84, 64, 116, 96);
   x.fillStyle = "#ff5a4a";
-  x.font = '700 34px "Silkscreen"';
+  x.font = `700 34px ${LB}`;
   x.fillText("PRODUCT EXPO · 15.12.2026", 228, 100);
 
   x.fillStyle = "#fff";
-  x.font = '600 88px "Pixelify Sans"';
+  x.font = `600 88px ${PX}`;
   x.fillText(wrap.topPick ? "Tonight I backed" : "Tonight I was", 84, 210);
   x.fillStyle = "#38bdf8";
   const pick = wrap.topPick?.name ?? "an investor";
-  fit(pick, "600", 150, '"Pixelify Sans"', W - 168);
+  fit(pick, "600", 150, PX, W - 168);
   x.fillText(pick, 84, 310);
   x.fillStyle = "rgba(255,255,255,.78)";
-  x.font = '500 44px "Pixelify Sans"';
+  x.font = `500 44px ${PX}`;
   if (wrap.topPick) x.fillText(`${formatYen(wrap.topPick.amount)} of my ${formatYen(wrap.fund)} fund`, 88, 490);
 
   // score boxes
@@ -225,13 +229,13 @@ async function drawCard(cv: HTMLCanvasElement, wrap: Revealed, score: Score) {
       x.fillStyle = color;
       x.fillRect(X + 36, y + 40, 24, 24);
       x.fillStyle = "rgba(255,255,255,.7)";
-      x.font = '400 30px "Silkscreen"';
+      x.font = `400 30px ${LB}`;
       x.fillText(label, X + 76, y + 36);
       x.fillStyle = "#fff";
-      x.font = '600 104px "Pixelify Sans"';
+      x.font = `600 104px ${PX}`;
       x.fillText(value, X + 36, y + 84);
       x.fillStyle = "rgba(255,255,255,.6)";
-      x.font = '500 30px "Pixelify Sans"';
+      x.font = `500 30px ${PX}`;
       x.fillText(sub, X + 38, y + 200);
     };
     box(84, "RANK", score.rank ? `#${score.rank}` : "–", `of ${score.of} ${score.of === 1 ? "investor" : "investors"}`, "#ff9f1c");
@@ -243,10 +247,10 @@ async function drawCard(cv: HTMLCanvasElement, wrap: Revealed, score: Score) {
   if (wrap.persona) {
     panel(84, y, 912, 170, "rgba(8,6,12,.92)", "rgba(255,255,255,.18)");
     x.fillStyle = "rgba(255,255,255,.7)";
-    x.font = '400 28px "Silkscreen"';
+    x.font = `400 28px ${LB}`;
     x.fillText("MY INVESTOR TYPE", 124, y + 34);
     x.fillStyle = wrap.topPick?.color ?? "#38bdf8";
-    fit(wrap.persona.title, "600", 76, '"Pixelify Sans"', 820);
+    fit(wrap.persona.title, "600", 76, PX, 820);
     x.fillText(wrap.persona.title, 124, y + 76);
     y += 200;
     room--;
@@ -269,7 +273,7 @@ async function drawCard(cv: HTMLCanvasElement, wrap: Revealed, score: Score) {
       x.fillRect(X + 6 * k, Y + 6 * k, 60 * k, 60 * k);
     });
     x.fillStyle = full ? GOLD : "#fff";
-    x.font = '700 40px "Silkscreen"';
+    x.font = `700 40px ${LB}`;
     x.fillText(full ? "FULL" : `${got}/${BADGE_STAMPS.length}`, 612, y + 36);
     x.fillText(full ? "BADGE" : "STAMPS", 612, y + 82);
     y += 180;
@@ -279,14 +283,14 @@ async function drawCard(cv: HTMLCanvasElement, wrap: Revealed, score: Score) {
   for (const [i, f] of wrap.facts.slice(0, Math.max(0, room)).entries()) {
     panel(84, y, 912, 170, "rgba(8,6,12,.92)", "rgba(255,255,255,.18)");
     x.fillStyle = COLORS[(i + 1) % COLORS.length];
-    x.font = '600 72px "Pixelify Sans"';
-    fit(f.big, "600", 72, '"Pixelify Sans"', 300);
+    x.font = `600 72px ${PX}`;
+    fit(f.big, "600", 72, PX, 300);
     x.fillText(f.big, 124, y + 46);
     x.fillStyle = "rgba(255,255,255,.75)";
-    x.font = '400 28px "Silkscreen"';
+    x.font = `400 28px ${LB}`;
     x.fillText(f.kicker.toUpperCase(), 450, y + 56);
     x.fillStyle = "#fff";
-    x.font = '500 34px "Pixelify Sans"';
+    x.font = `500 34px ${PX}`;
     x.fillText(FACT_SUB[f.id], 450, y + 100);
     y += 200;
   }
@@ -300,17 +304,17 @@ async function drawCard(cv: HTMLCanvasElement, wrap: Revealed, score: Score) {
       }
   panel(300, ay + 10, 700, 150, "#e6e0f8", "#9b91c4");
   x.fillStyle = "#2b2547";
-  x.font = '600 48px "Pixelify Sans"';
+  x.font = `600 48px ${PX}`;
   x.fillText("Come to the next", 340, ay + 40);
   x.fillText("JVA Expo with me!", 340, ay + 96);
   // red footer
   x.fillStyle = "#e91d1d";
   x.fillRect(0, 1720, W, 200);
   x.fillStyle = "#fff";
-  x.font = '700 40px "Silkscreen"';
+  x.font = `700 40px ${LB}`;
   x.fillText("JVA STARTUP BOOTCAMP", 84, 1780);
   x.fillStyle = "rgba(255,255,255,.85)";
-  x.font = '500 34px "Pixelify Sans"';
+  x.font = `500 34px ${PX}`;
   x.fillText("Product Expo · Shibuya", 84, 1840);
 }
 

@@ -697,13 +697,13 @@ function RegisterForm() {
 
   return (
     <main className="rg-page">
-      {/* Pixel fonts, as on the launch pad (Micro 5 is the pen); React moves these into <head>. */}
+      {/* The site's fonts (Kalam is the pen); React moves these into <head>. */}
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}
       <link
         rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Micro+5&family=Pixelify+Sans:wght@400;600&family=Silkscreen:wght@400;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Space+Grotesk:wght@400..700&family=Space+Mono:wght@400;700&display=swap"
         precedence="default"
       />
 
