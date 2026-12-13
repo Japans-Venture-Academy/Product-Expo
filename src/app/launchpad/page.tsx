@@ -217,13 +217,6 @@ export default function LaunchpadPage() {
           }}
         />
       )}
-
-      <div className={`lp-foot ${ready ? "" : "lp-foot-off"}`}>
-        <div className="lp-hint lp-px">Tap a part of the rocket</div>
-        <Link href="/dashboard" className="lp-btn" tabIndex={ready ? undefined : -1}>
-          My badge
-        </Link>
-      </div>
     </div>
   );
 }

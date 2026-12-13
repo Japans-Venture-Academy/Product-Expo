@@ -424,9 +424,24 @@ export function createScene(opts: SceneOptions): Scene {
   let lit: ReadonlySet<TargetId> = new Set();
   const litK: Partial<Record<TargetId, number>> = {};
   let hovered: Target | null = null;
+  // Inviting doors: while the astronaut waits on the pad, one door at a time
+  // (bottom up) slides partly open, warm light pours out onto the walkway,
+  // then it closes again. No text needed: it reads as "you can go in here".
+  function inviteK(s: Target) {
+    if (!(ready && atHome && !locked && !flying && !P.path.length)) return 0;
+    if (reduce) return 0.3;
+    const i = SECTIONS.length - 1 - SECTIONS.indexOf(s),
+      ph = (((time - i * 1.4) % 5.6) + 5.6) % 5.6;
+    const e = (t: number) => t * t * (3 - 2 * t);
+    if (ph < 0.6) return 0.7 * e(ph / 0.6);
+    if (ph < 1.8) return 0.7;
+    if (ph < 2.4) return 0.7 * (1 - e((ph - 1.8) / 0.6));
+    return 0;
+  }
   function drawDoor(s: Target) {
     const y0 = s.floor - 11,
-      k = doorK[s.id] ?? 0,
+      inv = doorK[s.id] ? 0 : inviteK(s),
+      k = Math.max(doorK[s.id] ?? 0, inv),
       // every door looks the same (plain white); live phases show on the signs instead
       lk = 0,
       lc = SIGN_COL[s.id],
@@ -442,6 +457,23 @@ export function createScene(opts: SceneOptions): Scene {
       ]) {
         o.globalAlpha = a * lk * pulse;
         R(DOOR_X - 1 - d, y0 - 1 - d, 10 + 2 * d, 13 + 2 * d, lc);
+      }
+      o.globalAlpha = 1;
+    }
+    if (inv > 0) {
+      // warm light around the frame and a pool of it on the walkway below
+      const g = Math.min(1, inv / 0.5);
+      for (const [d, a] of [
+        [7, 0.1],
+        [4, 0.18],
+        [1, 0.35],
+      ]) {
+        o.globalAlpha = a * g;
+        R(DOOR_X - 1 - d, y0 - 1 - d, 10 + 2 * d, 13 + 2 * d, "#ffe9a8");
+      }
+      for (let r = 0; r < 3; r++) {
+        o.globalAlpha = (0.6 - r * 0.15) * g;
+        R(DOOR_X - 1 - r * 2, s.floor + r, 10 + r * 4, 1, "#ffe9a8");
       }
       o.globalAlpha = 1;
     }
@@ -465,8 +497,8 @@ export function createScene(opts: SceneOptions): Scene {
       if (r <= top) R(ia, y0 + r, ib - ia + 1, 1, r === top ? (on ? "#ffffff" : "#8f8886") : on ? (r === 1 ? "#ffffff" : lc) : "#e6e2e0");
       else if (r >= 10 - bot) R(ia, y0 + r, ib - ia + 1, 1, r === 10 - bot ? (on ? "#ffffff" : "#8f8886") : on ? lc : "#d3cdcb");
       else {
-        R(ia, y0 + r, ib - ia + 1, 1, on ? lc : "#d6f3ff");
-        if (ib - ia > 1) R(ia + 1, y0 + r, ib - ia - 1, 1, on && r >= 6 ? lc : "#ffffff");
+        R(ia, y0 + r, ib - ia + 1, 1, on ? lc : inv > 0 ? "#ffd36b" : "#d6f3ff");
+        if (ib - ia > 1) R(ia + 1, y0 + r, ib - ia - 1, 1, on && r >= 6 ? lc : inv > 0 ? "#fff6d6" : "#ffffff");
       }
     }
     R(DOOR_X + 2, y0 - 3, 4, 1, k > 0 ? "#4dff9a" : on ? lc : "#ff1a1a");
