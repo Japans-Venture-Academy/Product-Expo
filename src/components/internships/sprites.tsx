@@ -153,7 +153,7 @@ export function TypeIcon({ id, scale = 4, className }: { id: ArchetypeId; scale?
 
 // The General's right hand holding the card up from below: his thumb presses
 // on the front of the card (top left), his palm and thick wrist underneath.
-// His skin and outline colours from generalFace.ts.
+// His skin and outline colours from generalFace.ts; his gold cuff and green sleeve below.
 const FIST = [
   "..KKK...........",
   ".KHsK...........",
@@ -168,10 +168,10 @@ const FIST = [
   "..KssssssssSSK..",
   "...KsvssssSSK...",
   "...KssvsssSSK...",
-  "...KsssvssSSK...",
-  "...KssssvsSSK...",
+  "...KyyyyyyyYK...",
+  "...KuuuuuuuUK...",
 ];
-const FIST_PAL: Palette = { K, s: "#e8b48a", S: "#c48a63", H: "#f6d3b0", v: "#9c4a3a" };
+const FIST_PAL: Palette = { K, s: "#e8b48a", S: "#c48a63", H: "#f6d3b0", v: "#9c4a3a", y: "#ffd84a", Y: "#b8860b", u: "#3c5a33", U: "#24361f" };
 /** Where his thumb meets the card, in screen pixels from the sprite's top left (scale 4). */
 export const FIST_GRIP = { x: 12, y: 18 };
 const FIST_W = Math.max(...FIST.map((r) => r.length));

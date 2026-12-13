@@ -1,69 +1,69 @@
 // The General's portrait, 24 × 26 pixels, drawn on a small canvas and scaled up by CSS:
-// a huge square head under a small cap, an angry brow, a thick veiny neck,
-// traps up to his ears and bare shoulders either side of a green tank top.
+// the General from the launch pad up close. Grey buzz cut, angry V brows over a
+// hard glare, a square stubbled jaw, a thick veiny neck, and his full uniform:
+// green tunic with a standing collar and gold pins, gold epaulettes, medals and buttons.
 // Used by the talk on the launch pad (GeneralTalk.tsx) and by the Internship
 // Board (/internships), where the talk carries on.
-// K outline, c/h/C cap, V brim, y/Y gold, v veins, s/S/T skin and muscle shading, n brows and shut eye,
-// w/e open eye, x scar, b/B beard, m mouth, t teeth, u/U tank top, r medal ribbon.
+// K outline, g/G hair, s/S/T/H skin and shading, n brows, w/e eyes, j stubble,
+// m mouth, t teeth, r open mouth and medal ribbon, R blue ribbon, v veins,
+// u/U tunic, y/Y gold.
 export const FACE = [
-  "........KKKKKKKK........",
-  "......KKcchhhhccKK......",
-  ".....KcccccyycccccK.....",
-  "....KcccccyYYycccccK....",
-  "....KCCCCCCyyCCCCCCK....",
-  "..KVVVVVVVVVVVVVVVVVVK..",
-  "..KSvSSSSSSSSSSSSSSvSK..",
-  "..KsvsnnnnnSSnnxnnsvsK..",
-  "..KsvsswesnssnnxnssvsK..",
-  "..KsssSssssSTsxssSsssK..",
-  "..KbbssSsssTTsxsSssbbK..",
-  "..KbbbsBbbbbbbbbBsbbbK..",
-  "..KbbbbbBmmmmmmBbbbbbK..",
-  "..KbbbbbbbbbbbbbbbbbbK..",
-  "..KbbbBbbbbbbbbbbBbbbK..",
-  "...KbbbbbbBbbBbbbbbbK...",
-  "..KsvKbbbbbbbbbbbbKvsK..",
-  ".KSsvsKbbbbbbbbbbKsvsSK.",
-  "KSssvssKBbbbbbbBKssvssSK",
-  "KSssuuuuKBbbbbBKuuuussSK",
-  "KSsvuuuuuuKBBKuuuuuuvsSK",
-  "KSssuuuuuuuUUuuuuuuussSK",
-  "KSssurryuuuUUuuuyuuussSK",
-  "KSssuUUUUUuUUuUUUUUussSK",
-  "KSssuuuuuuuUUuuuuuuussSK",
-  "KSssuuuuuuuUUuuuuuuussSK",
+  "......KKKKKKKKKKKK......",
+  ".....KgGgggGggGgggK.....",
+  "....KgggGgggggGggggK....",
+  "....KGgggggGggggggGK....",
+  "....KsHHsssssssHHssK....",
+  "....KsnnnssssssnnnsK....",
+  "..KSKsssnnnTTnnnsssKSK..",
+  "..KSKssweSsTTsSewssKSK..",
+  "..KSKsSSSssTTssSSSsKSK..",
+  "....KsHssssTTssssHsK....",
+  "....KjsssSTTTTSsssjK....",
+  "....KjjssmmmmmmssjjK....",
+  "....KjjjmSssssSmjjjK....",
+  ".....KjjjjSSSSjjjjK.....",
+  "......KKjjjjjjjjKK......",
+  ".....KSSvSSSSSSvSSK.....",
+  "...KUUuKsvssssvsKuUUK...",
+  "..KuuUyUKSssssSKUyUuuK..",
+  ".KyyyyuUUKSSSSKUUuyyyyK.",
+  "KYyYyuuuuuUyyUuuuuuyYyYK",
+  "KuuuurRrRuuUyUuuuuuuuuuK",
+  "KuUuuyUyUuuUUUuuuuuuUuuK",
+  "KuUuuuuuuuuUyUuuuuuuUuuK",
+  "KuUuuUUUUuuUUUuuUUUUUuuK",
+  "KuUuuuuuuuuUyUuuuuuuUuuK",
+  "KuUuuuuuuuuUUUuuuuuuUuuK",
 ];
 export const FACE_W = 24;
 export const FACE_H = 26;
 
-// talking: he grits his teeth, then the mouth opens below them
-const MOUTH_ROW = 12;
-const MOUTH_OPEN = ["..KbbbbbBttttttBbbbbbK..", "..KbbbbbBmmmmmmBbbbbbK.."];
-// blinking: his one open eye (row 8, columns 7-8) shuts like the scarred one
-const EYE_ROW = 8;
+// talking: he bares gritted teeth, then the mouth opens wide below them
+const MOUTH_ROW = 11;
+const MOUTH_OPEN = ["....KjjsmmttttmmsjjK....", "....KjjjmrrrrrrmjjjK...."];
+// blinking: both eyes (row 7, columns 7-8 and 15-16) shut into a scowl
+const EYE_ROW = 7;
 
 export const FACE_COL: Record<string, string> = {
   K: "#16161d",
-  c: "#2f5528",
-  h: "#4f8a3f",
-  V: "#0d0b18",
-  C: "#1f3f1c",
-  y: "#ffd84a",
-  Y: "#b8860b",
+  g: "#8d8a86",
+  G: "#6b6864",
   s: "#e8b48a",
   S: "#c48a63",
   T: "#a8704c",
-  n: "#4a2a12",
+  H: "#f6d3b0",
+  n: "#2a1e16",
   w: "#ffffff",
   e: "#16161d",
-  x: "#d9474a",
-  b: "#7a4a24",
-  B: "#4f2c12",
+  j: "#b98d6c",
   m: "#2a0f08",
   t: "#f4efe6",
-  u: "#4a7a3d",
-  U: "#2f5528",
-  r: "#e91d1d",
+  r: "#c8241f",
+  R: "#4aa3ff",
+  u: "#3c5a33",
+  U: "#24361f",
+  y: "#ffd84a",
+  Y: "#b8860b",
 };
 
 export function drawFace(cv: HTMLCanvasElement | null, mouthOpen: boolean, blink = false) {
@@ -72,7 +72,7 @@ export function drawFace(cv: HTMLCanvasElement | null, mouthOpen: boolean, blink
   c.clearRect(0, 0, FACE_W, FACE_H);
   FACE.forEach((rowStr, y) => {
     let row = mouthOpen && y >= MOUTH_ROW && y < MOUTH_ROW + 2 ? MOUTH_OPEN[y - MOUTH_ROW] : rowStr;
-    if (blink && y === EYE_ROW) row = row.slice(0, 7) + "nn" + row.slice(9);
+    if (blink && y === EYE_ROW) row = row.slice(0, 7) + "nn" + row.slice(9, 15) + "nn" + row.slice(17);
     for (let x = 0; x < row.length; x++) {
       // his veins pulse redder while he shouts
       const ch = row[x];

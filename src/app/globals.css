@@ -589,9 +589,6 @@
   text-overflow: ellipsis;
   transition: opacity 0.35s;
 }
-.lp-chip-off {
-  opacity: 0;
-}
 /* the JVA logo chip, top left: the real logo, never redrawn as pixels */
 .lp-chip-logo {
   display: inline-flex;
@@ -704,6 +701,53 @@
   padding: 8px 12px;
   text-align: center;
   white-space: nowrap;
+}
+/* "Tap anywhere to hurry" (scene.ts): rises in above the bottom bar while the astronaut walks */
+.lp-hurry {
+  position: fixed;
+  left: 50%;
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 52px);
+  z-index: 4;
+  font-size: 13px;
+  color: #fff;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  transition:
+    opacity 0.25s,
+    transform 0.25s;
+}
+.lp-hurry-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+/* a white tap mark that pulses, instead of the red dot */
+.lp-hurry::before {
+  background: #fff;
+  box-shadow: 0 0 8px #fff;
+  animation: lp-tap 1s steps(3, end) infinite;
+}
+@keyframes lp-tap {
+  50% {
+    scale: 0.6;
+  }
+}
+/* where a hurrying tap landed: a pixel ring that grows and fades */
+.lp-ripple {
+  position: fixed;
+  z-index: 3;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 3px solid #fff;
+  pointer-events: none;
+  animation: lp-ripple 0.45s steps(5, end) forwards;
+}
+@keyframes lp-ripple {
+  to {
+    scale: 3.4;
+    opacity: 0;
+  }
 }
 .lp-btn {
   display: inline-flex;
@@ -820,49 +864,7 @@
   }
 }
 
-/* sky message (scene.ts): a flat lavender pixel cloud that drifts in, bobs,
-   and blows away to the right when the sky is tapped */
-.lp-msg {
-  position: fixed;
-  left: 0;
-  top: 0;
-  pointer-events: none;
-  color: #2b2547;
-  font: 500 15px/1.35 "Pixelify Sans", system-ui, sans-serif;
-  text-align: center;
-  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.35));
-  transform: translateX(110vw);
-  visibility: hidden;
-}
-.lp-msg canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
-}
-.lp-msg p {
-  position: relative;
-  margin: 0;
-  white-space: nowrap;
-}
-.lp-msg-in {
-  visibility: visible;
-  transform: none;
-  transition: transform 1.4s cubic-bezier(0.15, 0.75, 0.25, 1);
-}
-.lp-msg-in p {
-  animation: lp-bob 2.4s steps(2, jump-none) 1.4s infinite;
-}
-.lp-msg-gone {
-  visibility: hidden;
-  transform: translate(115vw, -14px) rotate(4deg);
-  opacity: 0;
-  transition:
-    transform 0.9s cubic-bezier(0.5, 0, 0.9, 0.6),
-    opacity 0.9s ease-in,
-    visibility 0s 0.9s;
-}
+/* the little up-down step used by the speech bubbles and the talk arrow */
 @keyframes lp-bob {
   50% {
     translate: 0 -2px;
@@ -927,6 +929,9 @@
   border-width: 8px; /* frame pixels drawn 2× instead of 3× */
   background: none;
   cursor: pointer;
+  /* one size the whole time: no pop from small to big, it just fades in */
+  scale: 1;
+  transition: opacity 0.18s;
 }
 .lp-say.lp-say-gen::after {
   top: calc(100% + 6px);
@@ -1038,13 +1043,8 @@
     animation: none;
   }
   .lp-tag,
-  .lp-msg-in,
-  .lp-msg-gone,
   .lp-say {
     transition: none;
-  }
-  .lp-msg-in p {
-    animation: none;
   }
   .lp-tag i,
   .lp-tag-live,

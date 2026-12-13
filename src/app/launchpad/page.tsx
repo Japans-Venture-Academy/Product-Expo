@@ -55,7 +55,6 @@ export default function LaunchpadPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const tagsRef = useRef<HTMLDivElement>(null);
   const skyRef = useRef<HTMLDivElement>(null);
-  const hudRef = useRef<HTMLElement>(null);
   const sceneRef = useRef<Scene | null>(null);
   const [ready, setReady] = useState(false);
   const [talking, setTalking] = useState(false);
@@ -137,7 +136,6 @@ export default function LaunchpadPage() {
       tags,
       start: startFor(),
       reduceMotion,
-      hud: hudRef.current,
       onReady: (on) => {
         if (on) markIntroSeen();
         setReady(on);
@@ -176,11 +174,11 @@ export default function LaunchpadPage() {
       <canvas
         ref={canvasRef}
         className="lp-canvas"
-        aria-label="Pixel launch pad with a rocket. A cloud says: tap the sky to make your astronaut hurry. Tap a part of the rocket, or its label, to visit that section. A general in green beside the rocket calls you over: tap him to hear about the Internship Board."
+        aria-label="Pixel launch pad with a rocket. Tap a part of the rocket, or its label, to visit that section. A general in green beside the rocket calls you over: tap him to hear about the Internship Board."
       />
       <nav ref={tagsRef} aria-label="Rocket sections" className="lp-tags lp-tags-off" />
 
-      <header ref={hudRef} className="lp-hud">
+      <header className="lp-hud">
         <div className="lp-chip lp-px lp-chip-logo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/jva-logo-white.png" alt="JVA" width={24} height={20} />
@@ -229,3 +227,4 @@ export default function LaunchpadPage() {
     </div>
   );
 }
+
