@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { getMe } from "@/actions/attendee";
 import { getInvestingResults } from "@/actions/invest";
 import { GeneralTalk } from "@/components/launchpad/GeneralTalk";
+import { QrMark, QrSheet } from "@/components/launchpad/QrSheet";
 import { startRedSky } from "@/components/launchpad/redSky";
 import { createScene, type Scene, type SceneStart, type TargetId } from "@/components/launchpad/scene";
 import { useAttendeeQuery } from "@/lib/identity";
@@ -58,6 +59,13 @@ export default function LaunchpadPage() {
   const sceneRef = useRef<Scene | null>(null);
   const [ready, setReady] = useState(false);
   const [talking, setTalking] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
+  const qrChipRef = useRef<HTMLButtonElement>(null);
+  // Back to the chip that opened it, so keyboard and screen-reader users don't lose their place.
+  const closeQr = useCallback(() => {
+    setQrOpen(false);
+    qrChipRef.current?.focus();
+  }, []);
 
   // Same "live now" cues as the tab bar's red dots.
   // Booleans first, so the set only changes when a phase does (not every poll).
@@ -159,6 +167,7 @@ export default function LaunchpadPage() {
       sceneRef.current = null;
       setReady(false);
       setTalking(false);
+      setQrOpen(false);
     };
   }, [router]);
 
@@ -184,12 +193,21 @@ export default function LaunchpadPage() {
           <img src="/jva-logo-white.png" alt="JVA" width={24} height={20} />
           Product Expo
         </div>
+        {/* The name chip is also the QR card button: always on the pad, one tap away. */}
         {me && (
-          <div className="lp-chip lp-px">
-            {me.name} · <b>{me.role}</b>
-          </div>
+          <button ref={qrChipRef} type="button" className="lp-chip lp-px lp-chip-qr" aria-haspopup="dialog" onClick={() => setQrOpen(true)}>
+            <span className="lp-chip-name">
+              {me.name} · <b>{me.role}</b>
+            </span>
+            <span className="lp-chip-qrtag">
+              <QrMark />
+              My QR
+            </span>
+          </button>
         )}
       </header>
+
+      {qrOpen && me && <QrSheet name={me.name} onClose={closeQr} />}
 
       {award && (
         <div className="lp-award" role="dialog" aria-modal="false" aria-labelledby="lp-award-title">
