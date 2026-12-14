@@ -4,8 +4,8 @@ import { PageTopBar } from "./PageTopBar";
 import { PixelAstronaut } from "./PixelAstronaut";
 
 // Small shared building blocks so pages look consistent on phones.
-// Pixel edition: the launch pad's look (pixel frames from globals.css, Pixelify
-// Sans titles, Silkscreen labels) with Satoshi kept for body text.
+// Pixel edition: the launch pad's look (pixel frames from globals.css, Space
+// Grotesk titles, Space Mono labels) with Satoshi kept for body text.
 
 export const buttonClass =
   "btn-cta inline-flex min-h-12 w-full items-center justify-center px-4 py-2 text-white disabled:opacity-45";

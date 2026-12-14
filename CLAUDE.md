@@ -122,7 +122,7 @@ src/components/       ← launchpad/scene.ts (the rocket canvas: doors light up 
                         PageTopBar (‹ Rocket · JVA logo · section chip), PixelAstronaut, TimelineFlight (the /timeline rocket and trajectory) + timeline/planets.tsx (its pixel planets), Stamps + ExitDay (dashboard tabs), Wrapped + WrappedStory (Exit Day facts, stories + share image),
                         QrCode (the only QR drawer, uqr: attendee cards + /stage), ui.tsx (Page, Card, Notice…)
                         Look = "pixel edition" of the launch pad: pixel frames (--px-* 9-slice SVGs) on .panel/.btn-cta/.btn-ghost/.px-field/.px-choice,
-                        Pixelify Sans titles + Silkscreen labels (loaded in layout.tsx), Satoshi body; all in src/app/globals.css.
+                        Space Grotesk titles/speech (`--font-pixel`) + Space Mono labels (`--font-label`) (loaded in layout.tsx), Satoshi body, Kalam pen on /register (`--font-pen`), system mono numbers; chosen 2026-12-14 for readability, all set once in src/app/globals.css `@theme`.
                         Inside <Page> (.app-page) every rounded-* corner is squared by one unlayered rule.
 supabase/migrations/  ← database schema, applied in file-name order: 0001_init, 0002_profile_details, 0003_contact_cards,
                         then the timestamped F2–F5 files (2026…_f2_registration.sql …). New files: `supabase migration new` (timestamp sorts last)
@@ -199,7 +199,7 @@ Add a test in `src/actions/actions.db.test.ts`. Admin actions start with `if (!(
 - PostgREST returns at most 1000 rows per request. Use `selectAll()` from `attendee.server.ts` for big tables.
 - The local Kong gateway allows 512 connections, so the load test caps its burst on purpose.
 - The admin panel hides the announcement pop-up on `/admin` on purpose (it covered the controls).
-- **Pixelify Sans draws "fi" as one broken glyph** ("filed" read "Aled"). The stamp office turns ligatures off with `font-feature-settings` in a rule at the very end of `globals.css`: every `font:` shorthand resets `font-variant-ligatures` and `font-feature-settings`, so setting either on a parent does nothing.
+- **Pixelify Sans (the old title font, replaced 2026-12-14) drew "fi" as one broken glyph** ("filed" read "Aled"). The stamp office turns ligatures off with `font-feature-settings` in a rule at the very end of `globals.css`: every `font:` shorthand resets `font-variant-ligatures` and `font-feature-settings`, so setting either on a parent does nothing.
 - **CSS `animation` shorthand without a name compiles to `animation: none`** (the dots on the stamp office scanner never blinked). Give the duration, timing and repeat as longhands (`animation-duration` …) when the name is set in another rule.
 - **Rooms use `overflow: clip`, not just `hidden`**: the bottom bar's backdrop (`.fb-bar::before`) is wider than the screen, and an `overflow: hidden` room can still be scrolled sideways by the browser when a control inside gets focus (seen in the stamp office: the whole room slid 13px left after ticking a slip).
 

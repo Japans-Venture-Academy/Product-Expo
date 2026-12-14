@@ -63,7 +63,7 @@ export function CockpitRoom({ top, view, children }: { top?: ReactNode; view?: s
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}
       <link
         rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&family=Silkscreen:wght@400;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Space+Mono:wght@400;700&display=swap"
         precedence="default"
       />
       <canvas ref={canvasRef} className="ck-canvas" aria-hidden="true" />
