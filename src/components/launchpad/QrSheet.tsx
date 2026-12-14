@@ -7,8 +7,8 @@ import { QrCode } from "@/components/QrCode";
 import { useAttendeeQuery } from "@/lib/identity";
 
 // The attendee's QR card, one tap away on the launch pad (the name chip, top
-// right), so people can swap contacts without hunting for it. Same code as the
-// dashboard's Crew tab: it only holds the card's public link (/card?id=…).
+// right), so people can swap contacts without hunting for it. The only place it is
+// shown (2026-12-14): the code just holds the card's public link (/card?id=…).
 // Mounted only while open, so getMyCard runs when the phone asks for it.
 export function QrSheet({ name, onClose }: { name: string; onClose: () => void }) {
   const { result } = useAttendeeQuery(getMyCard);

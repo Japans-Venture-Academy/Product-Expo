@@ -561,8 +561,8 @@ function RegisterForm() {
               <span>
                 <strong>Meet your match</strong>
                 <span id="match-hint" className="rg-hint mt-1 block">
-                  Show your profile on everyone&apos;s home page so people who share your interests can find you. Your email stays private,
-                  and you can switch this off any time.
+                  See people who share your interests, and let them see your profile. Your email stays private, and you can switch this off
+                  any time.
                 </span>
               </span>
             </label>

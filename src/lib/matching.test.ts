@@ -64,7 +64,8 @@ describe("rankMatches", () => {
       person("Dee", ["AI"], ["internship"]),
     ]);
     expect(ranked.map((r) => r.name)).toEqual(["Cy", "Dee", "Ben", "Ann"]);
-    expect(ranked[0]).toMatchObject({ sharedSectors: ["AI", "Fintech"], score: 2 });
+    expect(ranked[0]).toMatchObject({ sharedSectors: ["AI", "Fintech"], sharedGoals: [], score: 2 });
+    expect(ranked[1]).toMatchObject({ sharedSectors: ["AI"], sharedGoals: ["internship"], score: 2 });
   });
 
   it("keeps the input order on ties and drops nobody", () => {

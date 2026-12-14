@@ -39,6 +39,15 @@ export function readRecallAnswers(): Record<string, number> {
 // A separate browser context = a separate phone with its own localStorage.
 export async function newPhone(browser: Browser): Promise<Page> {
   const context = await browser.newContext();
+  // The launch pad's first-visit tour (LaunchTour.tsx) covers the pad until it is
+  // tapped through; these phones have seen it.
+  await context.addInitScript(() => {
+    try {
+      localStorage.setItem("jva:tour-done", "1");
+    } catch {
+      // about:blank has no storage
+    }
+  });
   return context.newPage();
 }
 

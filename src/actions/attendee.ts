@@ -194,8 +194,10 @@ export async function getMyGroup(token: string): Promise<ActionResult<MyGroup>> 
   });
 }
 
-// "Meet your match" on the home page: everyone who opted in, most in common
+// "Meet your match" on the dashboard's Crew tab: everyone who opted in, most in common
 // first. Public profile fields only: never email, ids or device tokens.
+// See and be seen (2026-12-14): someone who is hidden gets only how many
+// people are listed, never who.
 export type MatchView = {
   name: string;
   role: Role;
@@ -203,18 +205,24 @@ export type MatchView = {
   sectors: string[];
   sharedSectors: string[];
   lookingFor: string[];
+  sharedGoals: string[];
   intro: string | null;
   instagram: string | null;
   linkedin: string | null;
 };
 
-export type Matches = { visible: boolean; matches: MatchView[] };
+export type Matches = { visible: true; matches: MatchView[] } | { visible: false; listed: number };
 
 export async function getMatches(token: string): Promise<ActionResult<Matches>> {
   return guarded(async () => {
     const me = await findAttendee(token);
     if (!me) return fail("UNKNOWN_ATTENDEE");
     const db = serviceClient();
+    if (!me.show_in_matches) {
+      const { count, error } = await db.from("attendees").select("*", { count: "exact", head: true }).eq("show_in_matches", true);
+      if (error) throw error;
+      return ok<Matches>({ visible: false, listed: count ?? 0 });
+    }
     const rows = await selectAll((from, to) =>
       db
         .from("attendees")
@@ -243,11 +251,12 @@ export async function getMatches(token: string): Promise<ActionResult<Matches>> 
       sectors: m.sectors,
       sharedSectors: m.sharedSectors,
       lookingFor: m.lookingFor,
+      sharedGoals: m.sharedGoals,
       intro: m.intro,
       instagram: m.instagram,
       linkedin: m.linkedin,
     }));
-    return ok({ visible: me.show_in_matches, matches });
+    return ok<Matches>({ visible: true, matches });
   });
 }
 

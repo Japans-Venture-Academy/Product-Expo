@@ -721,15 +721,16 @@ describe("meet your match", () => {
     await register({ name: "Cy", sectors: ["AI"], lookingFor: ["internship"], intro: "Hiring interns", showInMatches: true, email: "cy@x.io" });
 
     const r = await getMatches(me);
-    expect(r.ok && r.data.visible).toBe(true);
-    expect(r.ok && r.data.matches.map((m) => m.name)).toEqual(["Cy", "Ben"]);
-    expect(r.ok && r.data.matches[0]).toEqual({
+    if (!r.ok || !r.data.visible) throw new Error("expected the list");
+    expect(r.data.matches.map((m) => m.name)).toEqual(["Cy", "Ben"]);
+    expect(r.data.matches[0]).toEqual({
       name: "Cy",
       role: "student",
       organization: "Keio",
       sectors: ["AI"],
       sharedSectors: ["AI"],
       lookingFor: ["internship"],
+      sharedGoals: ["internship"],
       intro: "Hiring interns",
       instagram: "aiko.t",
       linkedin: "https://www.linkedin.com/in/aiko",
@@ -748,12 +749,24 @@ describe("meet your match", () => {
     for (const { id } of data ?? []) expect(payload).not.toContain(id);
   });
 
+  it("shows someone who is hidden only how many people are listed, never who", async () => {
+    const me = await register();
+    await register({ name: "Ken", email: "ken@x.io", showInMatches: true });
+    await register({ name: "Mei", email: "mei@x.io" });
+    expect(await getMatches(me)).toEqual({ ok: true, data: { visible: false, listed: 1 } });
+
+    await setShowInMatches(me, true);
+    expect(await getMatches(me)).toMatchObject({ ok: true, data: { visible: true, matches: [{ name: "Ken" }] } });
+    await setShowInMatches(me, false);
+    expect(JSON.stringify(await getMatches(me))).not.toContain("Ken");
+  });
+
   it("lets you switch yourself on and off, and checks the token and input", async () => {
     const me = await register();
-    const viewer = await register({ name: "Mei", email: "mei@x.io" });
+    const viewer = await register({ name: "Mei", email: "mei@x.io", showInMatches: true });
     const names = async () => {
       const r = await getMatches(viewer);
-      return r.ok ? r.data.matches.map((m) => m.name) : null;
+      return r.ok && r.data.visible ? r.data.matches.map((m) => m.name) : null;
     };
     expect(await names()).toEqual([]);
     expect(await setShowInMatches(me, true)).toEqual({ ok: true, data: null });

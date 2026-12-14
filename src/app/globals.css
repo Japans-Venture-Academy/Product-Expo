@@ -4676,12 +4676,8 @@ a.px-pill:active {
 .ck-boot {
   z-index: 3;
 }
-.ck-screen .qr-box {
-  position: relative;
-  z-index: 4;
-}
 /* deep flicker: the picture slips sideways for a moment (offsets, not a
-   transform, which would put the QR code back under the overlays) */
+   transform) */
 .ck-jolt .ck-top,
 .ck-jolt .ck-scroll {
   left: 3px;
@@ -4977,12 +4973,6 @@ a.px-pill:active {
 }
 .ck-btn-hot:active {
   background: #c4f5ff;
-}
-.ck-split {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
 }
 
 /* Mission: you, in corner brackets */
@@ -5677,38 +5667,211 @@ a.px-pill:active {
   background: #7de6ff;
   box-shadow: 0 0 8px #7de6ff;
 }
-.ck-match {
-  padding: 12px 0;
-  border-bottom: 1px dashed rgba(125, 230, 255, 0.16);
+/* one line: are you on the wall yourself, and the switch */
+.ck-crew-me {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  cursor: pointer;
 }
-.ck-match-name {
-  font-size: 17px;
-  font-weight: 600;
-}
-.ck-match-who {
-  margin-top: 2px;
+.ck-crew-me .ck-text {
   font-size: 13px;
+}
+.ck-crew-me .ck-switch {
+  margin-top: 0;
+}
+/* who to show: a role's colour is its astronauts' visor */
+.ck-crew-roles {
+  display: flex;
+  gap: 6px;
+  margin-top: 14px;
+}
+.ck-crew-role {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 8px 2px 7px;
+  font: 400 10px/1 var(--font-label);
+  text-align: center;
+  color: rgba(190, 240, 255, 0.8);
+  box-shadow: inset 0 0 0 1px rgba(125, 230, 255, 0.28);
+  -webkit-tap-highlight-color: transparent;
+}
+.ck-crew-role b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-bottom: 5px;
+  font: 600 16px/1 var(--font-pixel);
+}
+.ck-crew-role i {
+  width: 8px;
+  height: 8px;
+  background: var(--v);
+}
+.ck-crew-role[aria-pressed="true"] {
+  color: #021418;
+  background: #7de6ff;
+  box-shadow: none;
+  text-shadow: none;
+}
+.ck-crew-role[aria-pressed="true"] i {
+  box-shadow: 0 0 0 1px #021418;
+}
+.ck-crew-hint {
+  margin-top: 14px;
+  font-size: 12px;
   color: rgba(220, 245, 255, 0.6);
 }
-.ck-match-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
+.ck-crew-hint i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 1px 1px 4px;
+  background: #ffd84a;
+}
+/* the wall: three astronauts a row; a tapped one's card opens under their row */
+.ck-crew {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
-  font: 400 10px/1.2 var(--font-label);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: rgba(170, 240, 255, 0.45);
 }
-.ck-match-tags .is-shared {
-  color: #ffd84a;
+.ck-crew-tile {
+  display: block;
+  width: 100%;
+  padding: 10px 4px 9px;
+  text-align: center;
+  background: rgba(125, 230, 255, 0.045);
+  box-shadow: inset 0 0 0 1px rgba(125, 230, 255, 0.16);
+  -webkit-tap-highlight-color: transparent;
 }
-.ck-match-goals {
+.ck-crew-tile:active {
+  background: rgba(125, 230, 255, 0.14);
+}
+.ck-crew-tile[aria-expanded="true"] {
+  background: rgba(255, 216, 74, 0.08);
+  box-shadow: inset 0 0 0 2px #ffd84a;
+}
+.ck-crew-face {
+  display: block;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 6px;
+}
+.ck-crew-name {
+  display: block;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* one lit square per thing in common; the row keeps its height when there are none */
+.ck-crew-pips {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  height: 6px;
   margin-top: 6px;
-  font-size: 12px;
-  color: rgba(220, 245, 255, 0.45);
+}
+.ck-crew-pips i {
+  width: 6px;
+  height: 6px;
+  background: #ffd84a;
+}
+.ck-crew-open {
+  position: relative;
+  grid-column: 1 / -1;
+  scroll-margin: 14px;
+  padding: 13px 14px 14px;
+  background: rgba(255, 216, 74, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 216, 74, 0.45);
+  animation: ck-view-in 0.18s steps(3);
+}
+/* a notch up to the astronaut it belongs to */
+.ck-crew-open::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: calc((var(--col) + 0.5) * 100% / 3 - 6px);
+  width: 12px;
+  height: 8px;
+  background: #ffd84a;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.ck-crew-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.ck-crew-who {
+  margin-top: 2px;
+  font-size: 13px;
+  color: rgba(220, 245, 255, 0.7);
+}
+.ck-crew-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font: 400 11px/1 var(--font-label);
+  letter-spacing: 0.03em;
+  color: rgba(190, 240, 255, 0.72);
+}
+.ck-crew-tags li {
+  padding: 5px 7px;
+  box-shadow: inset 0 0 0 1px rgba(125, 230, 255, 0.28);
+}
+.ck-crew-tags .is-shared {
+  color: #ffe79a;
+  background: rgba(255, 216, 74, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(255, 216, 74, 0.65);
+}
+.ck-crew-links {
+  display: flex;
+  gap: 8px;
+  margin-top: 13px;
+}
+.ck-crew-links .ck-btn {
+  flex: 1;
+  min-height: 40px;
+}
+
+/* you're hidden, so the wall is dark */
+.ck-crew-off {
+  text-align: center;
+}
+.ck-crew-off .ck-crew {
+  margin-top: 14px;
+}
+.ck-crew-off .ck-crew-face {
+  margin-bottom: 0;
+  opacity: 0.35;
+}
+.ck-crew-count {
+  margin: 18px 0 4px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.ck-crew-off .ck-btn {
+  min-width: 160px;
+  min-height: 44px;
+  margin-top: 16px;
+}
+.ck-crew-off .ck-btn:disabled {
+  opacity: 0.6;
 }
 
 /* Results: Exit Day */
