@@ -10,7 +10,7 @@ import { useStoredToken } from "@/lib/identity";
 // logo in the middle, and a chip naming this section in its rocket colour
 // (the same colours as the signs beside the rocket).
 const SECTIONS: Record<string, { label: string; color: string }> = {
-  "/dashboard": { label: "Badge", color: "#3fa9ff" },
+  "/dashboard": { label: "Dashboard", color: "#3fa9ff" },
   "/guess": { label: "Screening", color: "#a46bff" },
   "/pitch": { label: "Pitch", color: "#ff4d6d" },
   "/invest": { label: "Invest", color: "#2ecc71" },

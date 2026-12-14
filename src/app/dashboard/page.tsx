@@ -53,7 +53,7 @@ function TopBar({ tab, onTab, resultsReady }: { tab: Tab; onTab: (tab: Tab) => v
           <span className="ck-sys-link" /> Link {clock && <>· {clock}</>}
         </span>
       </div>
-      <div className="ck-tabs" role="tablist" aria-label="Badge terminal">
+      <div className="ck-tabs" role="tablist" aria-label="Dashboard terminal">
         {TABS.map((t, i) => (
           <button
             key={t.id}
