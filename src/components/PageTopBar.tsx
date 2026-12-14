@@ -18,16 +18,17 @@ const SECTIONS: Record<string, { label: string; color: string }> = {
   "/team": { label: "Team", color: "#f3e3c3" },
   "/internships": { label: "Internship Board", color: "#ffd84a" },
   "/group": { label: "Group", color: "#f3e3c3" },
-  "/card": { label: "Card", color: "#f3e3c3" },
 };
 // No way back to the rocket from these: not registered yet, or organizer pages.
 const NO_BACK = ["/", "/register", "/admin", "/stage"];
+// Pages with their own Exit at the bottom left instead.
+const OWN_EXIT = ["/card"];
 
 export function PageTopBar() {
   const pathname = usePathname();
   const token = useStoredToken();
   const section = SECTIONS[pathname];
-  const back = !!token && !NO_BACK.includes(pathname);
+  const back = !!token && !NO_BACK.includes(pathname) && !OWN_EXIT.includes(pathname);
   return (
     <div className="px-topbar">
       {back ? (

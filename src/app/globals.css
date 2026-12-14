@@ -4476,7 +4476,7 @@ a.px-pill:active {
   right: 15px;
   top: 48px;
   bottom: 170px;
-  overflow: hidden;
+  overflow: clip; /* not hidden: scrollIntoView (Show QR) slid the picture up */
   /* one-pixel stepped corners, matching the bezel */
   clip-path: polygon(
     0 3px, 3px 3px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px,
@@ -4892,6 +4892,551 @@ a.px-pill:active {
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: rgba(255, 216, 74, 0.85);
+}
+
+/* =========================================================
+   /card (2026-12-14): the crew card is a glass terminal. One device: a thin
+   brushed-silver chassis (a masked ring, so the middle stays see-through)
+   with sculpted side grips and perforated lower corners, a dark gasket
+   where the glass meets the metal, lightly smoked glass with one faint
+   reflection. The content is HTML on the glass. It stands on the red planet
+   with a soft contact shadow. Phones: near straight-on, fields stacked;
+   1024px and up: landscape, angled like a tablet on a desk.
+   (src/components/card/CrewCard.tsx) cc- the device · xb- the questions.
+   ========================================================= */
+/* the page is one screen: it never scrolls; only the glass does */
+.cc-page {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 28rem;
+  margin: 0 auto;
+  padding-top: 16px;
+  overflow: hidden;
+}
+.cc {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: clip;
+  color: #f6eee8;
+}
+.cc-stage {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  /* room under the device for its shadow and the Exit */
+  padding: 6px 14px calc(70px + env(safe-area-inset-bottom));
+  /* a soft light falling on the device */
+  background: radial-gradient(ellipse 75% 280px at 50% 32%, rgba(255, 225, 210, 0.1), transparent 70%);
+}
+.cc-device {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+/* the pixel-art bars (drawn in CrewCard.tsx): end blocks + a stretching rail */
+.cc-bar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  height: 36px;
+  filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.35));
+}
+.cc-bar svg {
+  display: block;
+  flex: none;
+  width: 72px;
+  height: 100%;
+}
+.cc-mirror {
+  display: block;
+  flex: none;
+  transform: scaleX(-1);
+}
+.cc-rail {
+  position: relative;
+  flex: 1;
+  margin: 0 -1px;
+}
+/* a short red light strip in the middle of each rail */
+.cc-rail i {
+  position: absolute;
+  left: 50%;
+  width: 30px;
+  height: calc(100% / 12);
+  translate: -50% 0;
+  background: #ff3b30;
+  box-shadow: 0 0 6px rgba(255, 59, 48, 0.8);
+  animation: cc-hum 3s steps(2) infinite;
+}
+@keyframes cc-hum {
+  50% {
+    opacity: 0.6;
+  }
+}
+/* the glass: lightly smoked and see-through */
+.cc-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0 12px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 30%),
+    rgba(24, 19, 21, 0.34);
+  -webkit-backdrop-filter: blur(1.5px) saturate(1.1);
+  backdrop-filter: blur(1.5px) saturate(1.1);
+  /* the gasket: a dark seal where the glass meets the metal */
+  box-shadow:
+    0 0 0 2px #0c0a0b,
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 3px 10px rgba(0, 0, 0, 0.45);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+/* the part of the glass that scrolls */
+.cc-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 22px 20px 30px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(246, 238, 232, 0.3) transparent;
+}
+/* "Scroll" at the bottom of the glass while there is more below */
+.cc-more {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 7px;
+  height: 64px;
+  padding-bottom: 10px;
+  background: linear-gradient(180deg, transparent, rgba(14, 9, 11, 0.88) 75%);
+  font: 400 10px/1 var(--font-label);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #f6eee8;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+.cc-more.is-on {
+  opacity: 1;
+}
+.cc-more svg {
+  width: 14px;
+  height: 8px;
+  color: #ff5a4f;
+  animation: cc-nudge 1.2s steps(2) infinite;
+}
+@keyframes cc-nudge {
+  50% {
+    translate: 0 3px;
+  }
+}
+/* the Exit of every room, bottom left */
+.cc-exit {
+  position: fixed;
+  left: 10px;
+  bottom: calc(6px + env(safe-area-inset-bottom));
+  z-index: 6;
+}
+/* one broad, faint reflection across the glass */
+.cc-card::before {
+  content: "";
+  position: absolute;
+  inset: -10% -20%;
+  pointer-events: none;
+  background: linear-gradient(118deg, transparent 30%, rgba(255, 255, 255, 0.08) 40%, rgba(255, 255, 255, 0.03) 52%, transparent 58%);
+}
+/* a contact shadow on the ground under the device: flat, stepped pixels */
+.cc-shadow {
+  position: relative;
+  z-index: -1;
+  height: 15px;
+  margin: -3px 0 0;
+  background: rgba(0, 0, 0, 0.6);
+  clip-path: polygon(3% 0, 97% 0, 97% 40%, 94% 40%, 94% 80%, 88% 80%, 88% 100%, 12% 100%, 12% 80%, 6% 80%, 6% 40%, 3% 40%);
+}
+
+/* the content on the glass: warm white, thin dividers, red only for the
+   JVA mark, LIVE and the ticked role */
+.cc-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 245, 235, 0.14);
+  font: 400 9px/1 var(--font-label);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(246, 238, 232, 0.55);
+}
+.cc-brand b {
+  margin-right: 6px;
+  font: 700 13px/1 var(--font-pixel);
+  letter-spacing: 0.04em;
+  color: #ff4b3e;
+}
+.cc-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #ff5a4f;
+}
+.cc-live i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ff3b30;
+  box-shadow: 0 0 8px #ff3b30;
+  animation: ck-blink 1.6s steps(1) infinite;
+}
+.cc-label {
+  font: 400 9px/1.2 var(--font-label);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(246, 238, 232, 0.5);
+}
+.cc-id {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+}
+.cc-photo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 72px;
+}
+.cc-photo svg {
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5));
+}
+.cc-name {
+  margin-top: 4px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 245, 235, 0.2);
+  font: 700 26px/1.05 var(--font-pixel);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.cc-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font: 400 9px/1 var(--font-label);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(246, 238, 232, 0.75);
+}
+.cc-status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #3dff8a;
+  box-shadow: 0 0 6px #3dff8a;
+}
+/* the file number gets its own line under Active crew */
+.cc-status span {
+  flex-basis: 100%;
+  margin-top: 2px;
+  color: rgba(246, 238, 232, 0.5);
+}
+.cc-field {
+  margin-top: 20px;
+}
+.cc-value {
+  margin-top: 5px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid rgba(255, 245, 235, 0.16);
+  font: 600 17px/1.25 var(--font-pixel);
+  overflow-wrap: anywhere;
+}
+/* designation: ticked like a form */
+.cc-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 9px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cc-checks li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 500 15px/1 var(--font-pixel);
+  color: rgba(246, 238, 232, 0.38);
+}
+.cc-checks i {
+  position: relative;
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid rgba(246, 238, 232, 0.35);
+  border-radius: 3px;
+}
+.cc-checks .is-on {
+  color: #f6eee8;
+}
+.cc-checks .is-on i {
+  border-color: #ff5a4f;
+  background: rgba(255, 90, 79, 0.16);
+}
+.cc-checks .is-on i::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  background:
+    linear-gradient(45deg, transparent 42%, #ff5a4f 42% 58%, transparent 58%),
+    linear-gradient(-45deg, transparent 42%, #ff5a4f 42% 58%, transparent 58%);
+  animation: cc-tick 0.25s cubic-bezier(0.3, 1.6, 0.6, 1) 0.9s both;
+}
+@keyframes cc-tick {
+  from {
+    opacity: 0;
+    scale: 2;
+  }
+}
+/* personal log on faint ruled lines */
+.cc-log {
+  margin-top: 4px;
+  background: repeating-linear-gradient(transparent 0 25px, rgba(255, 245, 235, 0.1) 25px 26px);
+  font: 500 15px/26px var(--font-pixel);
+  color: #f6eee8;
+}
+/* each value types itself in, one after another */
+.cc-typed {
+  animation: cc-type 0.6s steps(14) both;
+  animation-delay: calc(var(--s, 0) * 0.32s + 0.35s);
+}
+@keyframes cc-type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.cc-links {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cc-links a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  border-bottom: 1px solid rgba(255, 245, 235, 0.16);
+  font: 600 17px/1.2 var(--font-pixel);
+  color: #f6eee8;
+}
+.cc-links a > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cc-links b {
+  font-weight: 400;
+  color: rgba(246, 238, 232, 0.6);
+}
+.cc-links i {
+  font-style: normal;
+  font-size: 18px;
+  color: rgba(246, 238, 232, 0.7);
+  transition: translate 0.2s;
+}
+.cc-links a:active i {
+  translate: 3px -3px;
+}
+.cc-none {
+  margin-top: 6px;
+  font-size: 14px;
+  color: rgba(246, 238, 232, 0.55);
+}
+.cc-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 20px;
+  font: 400 8px/1 var(--font-label);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(246, 238, 232, 0.42);
+}
+
+/* computers: landscape, angled like a tablet standing on a desk */
+@media (min-width: 1024px) {
+  .cc-page {
+    max-width: 64rem;
+  }
+  .cc-stage {
+    padding: 24px 48px calc(84px + env(safe-area-inset-bottom));
+  }
+  .cc-device {
+    width: 100%;
+    max-width: 900px;
+    max-height: 640px;
+    margin: 0 auto;
+    transform: perspective(2200px) rotateX(8deg) rotateY(-10deg);
+    transform-origin: 50% 100%;
+  }
+  .cc-bar {
+    height: 48px;
+  }
+  .cc-bar svg {
+    width: 96px;
+  }
+  .cc-rail i {
+    width: 44px;
+  }
+  .cc-card {
+    margin: 0 16px;
+  }
+  .cc-scroll {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    grid-auto-flow: dense;
+    column-gap: 56px;
+    align-content: start;
+    padding: 30px 44px 40px;
+  }
+  .cc-top,
+  .cc-foot,
+  .xb,
+  .cc-extra {
+    grid-column: 1 / -1;
+  }
+  .cc-id,
+  .cc-f-log {
+    grid-column: 1;
+  }
+  .cc-f-role,
+  .cc-f-org,
+  .cc-f-links {
+    grid-column: 2;
+  }
+  .cc-f-log {
+    grid-row: span 2;
+  }
+  .cc-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  .cc-name {
+    font-size: 34px;
+  }
+  .cc-shadow {
+    height: 20px;
+    margin: -4px 3% 0 0;
+  }
+}
+
+/* the planet rises behind the device's lower half */
+/* pinned to the screen (not the page column), so it spans wide screens too */
+.cc-planet {
+  position: fixed;
+  z-index: 1;
+  left: -50vw;
+  right: -50vw;
+  bottom: 0;
+  height: 40dvh;
+  border-radius: 50% 50% 0 0 / 110px 110px 0 0;
+  background:
+    radial-gradient(ellipse 34% 60px at 50% 0, rgba(255, 150, 120, 0.42), transparent 75%),
+    radial-gradient(circle at 37% 12%, rgba(0, 0, 0, 0.22) 0 20px, transparent 21px),
+    radial-gradient(circle at 63% 6%, rgba(0, 0, 0, 0.2) 0 11px, transparent 12px),
+    radial-gradient(circle at 58% 26%, rgba(0, 0, 0, 0.16) 0 30px, transparent 31px),
+    repeating-linear-gradient(172deg, rgba(255, 120, 90, 0.05) 0 14px, transparent 14px 40px),
+    linear-gradient(180deg, #7a1214 0%, #3a0709 160px, #1a0405 360px, #0e0203 100%);
+  box-shadow:
+    0 -16px 60px rgba(233, 29, 29, 0.5),
+    0 -2px 18px rgba(255, 140, 110, 0.45),
+    inset 0 2px 0 rgba(255, 180, 160, 0.65),
+    inset 0 24px 50px rgba(255, 90, 70, 0.22);
+}
+.cc-join {
+  margin-top: 8px;
+  text-align: center;
+  font-size: 14px;
+  color: rgba(255, 220, 214, 0.65);
+}
+.xb {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(255, 245, 235, 0.14);
+}
+.cc-extra {
+  margin-top: 26px;
+}
+.xb + .cc-join {
+  margin-top: 32px;
+}
+.cc-join-link {
+  font-weight: 600;
+  color: #ff8a80;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* the briefing: no panel, a heading and numbered lines on the planet */
+.xb-tag {
+  font: 400 10px/1 var(--font-label);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #ff8a80;
+}
+.xb .xb-title {
+  font: 700 20px/1.15 var(--font-pixel);
+  letter-spacing: -0.02em;
+}
+.xb-list {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.xb-list li {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 6px;
+  padding: 13px 0;
+  border-top: 1px solid rgba(255, 245, 235, 0.12);
+  font-size: 15px;
+  line-height: 1.4;
+  color: rgba(255, 240, 236, 0.92);
+}
+.xb-list li > span {
+  font: 700 22px/1 var(--font-pixel);
+  color: transparent;
+  -webkit-text-stroke: 1px #ff5a4f;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-live i,
+  .cc-rail i,
+  .cc-more svg,
+  .cc-typed,
+  .cc-checks .is-on i::after {
+    animation: none;
+  }
 }
 
 /* Mission log: one line per part of the evening */

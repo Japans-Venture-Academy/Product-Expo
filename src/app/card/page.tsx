@@ -2,17 +2,44 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 
 import { getCard, getCardQuestions, type CardQuestions, type CardView } from "@/actions/attendee";
-import { buttonClass, Card, linkClass, Loading, mutedClass, Notice, Page, secondaryButtonClass } from "@/components/ui";
+import { CrewCard } from "@/components/card/CrewCard";
+import { PageTopBar } from "@/components/PageTopBar";
+import { Loading, Notice } from "@/components/ui";
 import { useStoredToken } from "@/lib/identity";
 import { fail, type ActionResult } from "@/lib/types";
-import { instagramUrl } from "@/lib/validation";
 
 // The page a QR card opens (/card?id=...). Anyone can see it, registered or
 // not: it shows only what the owner chose to share. Links are built from
-// validated values only (R3/D15).
+// validated values only (R3/D15). The card itself (a glass crew record
+// floating in space) is src/components/card/CrewCard.tsx. Registered
+// scanners also get the briefing: questions to ask this person.
+
+// One screen, no page scroll: the card fills it and only its glass scrolls.
+// No tab bar here (like the rooms in the rocket): the Exit sits bottom left.
+function Shell({ children }: { children: ReactNode }) {
+  const token = useStoredToken();
+  return (
+    <main className="app-page cc-page">
+      <header className="relative z-10 mb-1 px-4">
+        <PageTopBar />
+      </header>
+      {children}
+      {/* The way out, like every room: back to the launch pad. Only for
+          people with a profile: a stranger gets "Join here" on the card. */}
+      {token && (
+        <Link href="/launchpad" className="fb-exit cc-exit">
+          <svg className="fb-exit-arrow" viewBox="0 0 4 7" aria-hidden="true" shapeRendering="crispEdges">
+            <path d="M3 0h1v1H3zM2 1h2v1H2zM1 2h3v1H1zM0 3h4v1H0zM1 4h3v1H1zM2 5h2v1H2zM3 6h1v1H3z" />
+          </svg>
+          Exit
+        </Link>
+      )}
+    </main>
+  );
+}
 
 function ContactCard() {
   const id = useSearchParams().get("id") ?? "";
@@ -49,64 +76,32 @@ function ContactCard() {
 
   const loaded = result?.id === id ? result.card : null;
   const questions = asked?.id === id && token ? asked.questions : null;
-  if (!loaded) return <Page title="Contact card"><Loading /></Page>;
-  if (!loaded.ok) return <Page title="Contact card"><Notice tone="error">{loaded.message}</Notice></Page>;
+  if (!loaded) return <Shell><Loading /></Shell>;
+  if (!loaded.ok) return <Shell><Notice tone="error">{loaded.message}</Notice></Shell>;
   const card = loaded.data;
 
   return (
-    <Page title={card.name}>
-      <Card>
-        <p className="eyebrow">Met at the Expo</p>
-        <p className="mt-2 text-sm capitalize text-white/85">
-          <span className="font-bold text-jva-text">{card.role}</span>
-          {card.organization ? ` · ${card.organization}` : ""}
-          {card.startupName ? ` · pitching with ${card.startupName}` : ""}
-        </p>
-        {card.intro && <p className="mt-1.5 text-sm italic text-white/80">“{card.intro}”</p>}
-
-        {card.linkedin || card.instagram ? (
-          <div className="mt-5 flex flex-col gap-2.5">
-            {card.linkedin && (
-              <a href={card.linkedin} target="_blank" rel="noopener noreferrer" className={buttonClass}>
-                LinkedIn
-              </a>
-            )}
-            {card.instagram && (
-              <a href={instagramUrl(card.instagram)} target="_blank" rel="noopener noreferrer" className={`${secondaryButtonClass} min-h-12 w-full text-base`}>
-                Instagram @{card.instagram}
-              </a>
-            )}
-          </div>
-        ) : (
-          <p className={`mt-4 text-sm ${mutedClass}`}>{card.name} hasn&apos;t shared any social links.</p>
-        )}
-      </Card>
-
-      {questions && questions.questions.length > 0 && (
-        <Card>
-          <h2 className="text-lg font-bold">{questions.isMe ? "What people may ask you" : `Questions to ask ${card.name}`}</h2>
-          <ol className="mt-3 space-y-2.5 text-[15px] leading-snug text-white/85">
-            {questions.questions.map((q, i) => (
-              <li key={q} className="flex gap-2.5">
-                <span aria-hidden="true" className="font-bold text-jva-text">
-                  {i + 1}.
-                </span>
-                {q}
-              </li>
-            ))}
-          </ol>
-        </Card>
-      )}
-
-      {token === null && (
-        <p className={`mt-6 text-center text-sm ${mutedClass}`}>
-          At the Product Expo?{" "}
-          <Link href="/register" className={linkClass}>
-            Join here
-          </Link>
-        </p>
-      )}
-    </Page>
+    <Shell>
+      <CrewCard
+        card={card}
+        cardId={id}
+        briefing={
+          questions && questions.questions.length > 0
+            ? { title: questions.isMe ? "What people may ask you" : `Questions to ask ${card.name}`, questions: questions.questions }
+            : null
+        }
+        extra={
+          token === null && (
+            <p className="cc-join">
+              At the Product Expo?{" "}
+              <Link href="/register" className="cc-join-link">
+                Join here
+              </Link>
+            </p>
+          )
+        }
+      />
+    </Shell>
   );
 }
 
