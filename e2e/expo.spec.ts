@@ -38,8 +38,9 @@ test("the whole event, end to end", async ({ browser }) => {
   });
 
   await test.step("QR card: Aiko shows her code, a stranger's phone opens her card", async () => {
-    await aiko.getByRole("tab", { name: "Crew" }).click();
-    await aiko.getByRole("button", { name: "Show QR" }).click();
+    // The launch pad's name chip is the QR card button.
+    await aiko.goto("/launchpad");
+    await aiko.getByRole("button", { name: /My QR/ }).click();
     await expect(aiko.getByRole("img", { name: "QR code for Aiko's card" })).toBeVisible();
     const href = await aiko.getByRole("link", { name: "Preview my card" }).getAttribute("href");
     expect(href).toMatch(/\/card\?id=[0-9a-f-]{36}$/);

@@ -7,7 +7,6 @@ import { getMe } from "@/actions/attendee";
 import { CockpitRoom } from "@/components/cockpit/CockpitRoom";
 import { ExitDay } from "@/components/ExitDay";
 import { MeetYourMatch } from "@/components/MeetYourMatch";
-import { MyQrCard } from "@/components/MyQrCard";
 import { Stamps } from "@/components/Stamps";
 import { Notice } from "@/components/ui";
 import { STARTUPS } from "@/content/startups";
@@ -18,8 +17,8 @@ import { useEventState } from "@/lib/useEventState";
 // The badge page is a room in the rocket: the page sits on the big screen of
 // a dark cockpit, with the astronaut at the desk in front of it. The screen is
 // a little computer with three tabs: Mission (you, where each part of the
-// evening stands, your stamps), Crew (your QR card, Meet your match) and
-// Results (Exit Day). "See results" links open /dashboard#results.
+// evening stands, your stamps), Crew (Meet your match) and Results
+// (Exit Day). "See results" links open /dashboard#results.
 
 type Tab = "mission" | "crew" | "results";
 const TABS: { id: Tab; label: string }[] = [
@@ -136,12 +135,7 @@ export default function DashboardPage() {
     );
   else if (!result.ok) body = <Notice tone="error">{result.message}</Notice>;
   else if (tab === "crew") {
-    body = (
-      <>
-        <MyQrCard name={result.data.name} />
-        <MeetYourMatch />
-      </>
-    );
+    body = <MeetYourMatch />;
   } else if (tab === "results") {
     body = <ExitDay quizRevealed={!!state?.quiz_revealed} investingRevealed={!!state?.investing_revealed} />;
   } else {

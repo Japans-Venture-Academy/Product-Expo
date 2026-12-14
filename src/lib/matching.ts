@@ -61,11 +61,11 @@ export type Matchable = { sectors: readonly string[]; lookingFor: readonly strin
 export function rankMatches<T extends Matchable>(
   me: Matchable,
   others: readonly T[],
-): (T & { sharedSectors: string[]; score: number })[] {
+): (T & { sharedSectors: string[]; sharedGoals: string[]; score: number })[] {
   const scored = others.map((other, index) => {
     const sharedSectors = other.sectors.filter((s) => me.sectors.includes(s));
     const sharedGoals = other.lookingFor.filter((g) => me.lookingFor.includes(g));
-    return { index, value: { ...other, sharedSectors, score: sharedSectors.length + sharedGoals.length } };
+    return { index, value: { ...other, sharedSectors, sharedGoals, score: sharedSectors.length + sharedGoals.length } };
   });
   scored.sort((a, b) => b.value.score - a.value.score || a.index - b.index);
   return scored.map((s) => s.value);

@@ -34,7 +34,7 @@ const STEPS: { spot: TourSpot; room?: { name: string; color: string }; text: str
   {
     spot: "badge-timeline",
     room: { name: "Dashboard · Timeline", color: "#8fd0ff" },
-    text: "Your Dashboard has your stamps, your QR card and your results at the end. Lost? Timeline shows what's happening now.",
+    text: "Your Dashboard has your stamps, people to meet and your results at the end. Lost? Timeline shows what's happening now.",
   },
   {
     spot: "general",
