@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 
 import { registerAttendee } from "@/actions/attendee";
+import { SignaturePad } from "@/components/register/SignaturePad";
 import { Arrow, Clip, Corner, Hand, Tick } from "@/components/register/sprites";
 import { GOALS, type GoalId } from "@/content/goals";
 import { SECTORS } from "@/content/sectors";
@@ -33,10 +34,13 @@ function useIsInAppBrowser(): boolean {
 const AUDIENCE_ROLES = ["student", "investor"] as const;
 type AudienceRole = (typeof AUDIENCE_ROLES)[number];
 
+// Fits on a name card and in one line of the badge; the server allows up to 60.
+const NAME_MAX = 40;
+
 const STEPS = [
-  { title: "About you", hint: "The basics, so people know who they're talking to." },
-  { title: "Your interests", hint: "We use these to match you with people, startups and internships." },
-  { title: "Stay connected", hint: "How people can find you after today." },
+  { title: "About you", hint: "" },
+  { title: "Your interests", hint: "We use these to match you." },
+  { title: "Stay connected", hint: "" },
 ] as const;
 
 // Which step shows each field, so a server error can jump back to it.
@@ -299,7 +303,7 @@ function RegisterForm() {
   function checkStep(index: number): Record<string, string> {
     const found: Record<string, string> = {};
     if (index === 0) {
-      if (eventCode.trim() === "") found.eventCode = "Enter the event code from your name card or the screen";
+      if (eventCode.trim() === "") found.eventCode = "Enter the event code";
       if (name.trim() === "") found.name = "Enter your name";
       if (!pitching && !role) found.role = "Pick student or investor";
     }
@@ -389,7 +393,7 @@ function RegisterForm() {
             Page {i + 1} of {STEPS.length}
           </p>
         </div>
-        <p className="rg-hint">{STEPS[i].hint}</p>
+        {STEPS[i].hint && <p className="rg-hint rg-oneline" style={{ "--n": STEPS[i].hint.length } as CSSProperties}>{STEPS[i].hint}</p>}
 
         {i === 0 && (
           <div>
@@ -420,8 +424,11 @@ function RegisterForm() {
             </div>
 
             <div className="rg-field">
-              <label className="rg-label" htmlFor="name">
+              <label className="rg-label rg-label-row" htmlFor="name">
                 Your name
+                <span aria-hidden="true" className="tabular-nums">
+                  {name.length}/{NAME_MAX}
+                </span>
               </label>
               <input
                 id="name"
@@ -431,7 +438,7 @@ function RegisterForm() {
                   setName(e.target.value);
                   clearError("name");
                 }}
-                maxLength={60}
+                maxLength={NAME_MAX}
                 autoComplete="name"
                 enterKeyHint="next"
                 aria-invalid={!!errors.name}
@@ -508,7 +515,7 @@ function RegisterForm() {
         {i === 1 && (
           <div>
             <fieldset className="rg-field" aria-describedby={describedBy("sectors")}>
-              <legend className="rg-label">Sectors you&apos;re interested in</legend>
+              <legend className="rg-label rg-label-big">Sectors you&apos;re interested in</legend>
               <p className="rg-small">Pick at least one{sectors.length > 0 ? ` · ${sectors.length} selected` : ""}</p>
               <div className="rg-chips">
                 {SECTORS.map((sector) => (
@@ -529,7 +536,7 @@ function RegisterForm() {
 
             <div className="rg-divider" aria-hidden="true" />
             <fieldset className="rg-field" aria-describedby={describedBy("lookingFor")}>
-              <legend className="rg-label">What are you here for? {optional}</legend>
+              <legend className="rg-label rg-label-big">What are you here for? {optional}</legend>
               <p className="rg-small">Pick any. It helps the right people find you.</p>
               <div className="rg-chips">
                 {GOALS.map((goal) => (
@@ -661,13 +668,15 @@ function RegisterForm() {
                 {intro.length}/{INTRO_MAX}
               </p>
               <FieldError id="intro-error" message={errors.intro} />
-              <p className="rg-small">Your links and intro are shared with your networking group.</p>
+            </div>
+
+            <div className="rg-field">
+              <SignaturePad />
             </div>
           </div>
         )}
 
         {live && current && message && <Tip tone="error">{message}</Tip>}
-        {last && <p className="rg-foot">No password needed. Your profile is saved on this phone.</p>}
 
         {/* Bottom corners of the page: Back on the left, the flashing Next page on the right. */}
         <div className="rg-corners">
@@ -697,13 +706,13 @@ function RegisterForm() {
 
   return (
     <main className="rg-page">
-      {/* The site's fonts (Kalam is the pen); React moves these into <head>. */}
+      {/* The site's fonts (Gochi Hand is the pen); React moves these into <head>. */}
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}
       <link
         rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Space+Grotesk:wght@400..700&family=Space+Mono:wght@400;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Space+Grotesk:wght@400..700&family=Space+Mono:wght@400;700&display=swap"
         precedence="default"
       />
 
@@ -784,3 +793,4 @@ export default function RegisterPage() {
     </Suspense>
   );
 }
+
