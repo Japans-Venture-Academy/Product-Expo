@@ -9,7 +9,7 @@ import { ExitDay } from "@/components/ExitDay";
 import { MeetYourMatch } from "@/components/MeetYourMatch";
 import { MyQrCard } from "@/components/MyQrCard";
 import { Stamps } from "@/components/Stamps";
-import { Loading, Notice } from "@/components/ui";
+import { Notice } from "@/components/ui";
 import { STARTUPS } from "@/content/startups";
 import { EVENT_TZ } from "@/content/timeline";
 import { useAttendeeQuery } from "@/lib/identity";
@@ -125,7 +125,14 @@ export default function DashboardPage() {
   const top = <TopBar tab={tab} onTab={open} resultsReady={resultsReady} />;
 
   let body: ReactNode;
-  if (!result) body = <Loading />;
+  // While it loads: one line in the screen's own glowing type, not the app's
+  // plain loading skeleton.
+  if (!result)
+    body = (
+      <p className="ck-label" role="status">
+        Loading…
+      </p>
+    );
   else if (!result.ok) body = <Notice tone="error">{result.message}</Notice>;
   else if (tab === "crew") {
     body = (

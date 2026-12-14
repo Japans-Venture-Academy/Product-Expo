@@ -7,7 +7,7 @@ import { getBriefs, getMyInvestments, setInvestReason, submitInvestments } from 
 import { FuelBay } from "@/components/fuelbay/FuelBay";
 import { BriefSheet } from "@/components/fuelbay/BriefSheet";
 import { TermSheet } from "@/components/fuelbay/TermSheet";
-import { Loading, Notice, Page } from "@/components/ui";
+import { Notice, Page } from "@/components/ui";
 import { INVEST_REASONS, type InvestReason } from "@/content/reasons";
 import { TIMELINE } from "@/content/timeline";
 import { STARTUPS } from "@/content/startups";
@@ -115,7 +115,51 @@ export default function InvestPage() {
     return () => document.removeEventListener("keydown", onKey);
   }, [overlayOpen, briefId]);
 
-  if (!result || !state) return <Page title="Term Sheet"><Loading /></Page>;
+  // While the fund and the event state load, show the bay itself with empty
+  // tanks (not a plain page), so loading feels like walking into the room.
+  // Same tree shape as below, so the canvas stays and the tanks just fill.
+  if (!result || !state) {
+    return (
+      <>
+        <FuelBay
+          startups={STARTUPS.map((s) => ({ id: s.id, name: s.name, color: s.color, amount: 0, max: 0, locked: false }))}
+          budget={0}
+          step={INVEST_STEP}
+          enabled={false}
+          onChange={() => {}}
+          onOpenInfo={() => {}}
+          infoId={null}
+          info={null}
+          invest={{ shown: false, disabled: true, ready: false, label: "Invest", onPress: () => {} }}
+          celebrate={0}
+          activeId={null}
+          onActive={() => {}}
+          hud={
+            <div className="fb-panel">
+              <p className="fb-eyebrow">
+                JVA <span className="text-jva-text">·</span> Fuel bay
+              </p>
+              <h1 className="title-dot fb-title mt-1">Term Sheet</h1>
+              <p className="fb-small" role="status">
+                Loading…
+              </p>
+            </div>
+          }
+          bar={
+            <div className="fb-bar-row">
+              <Link href="/launchpad" className="fb-exit">
+                <svg className="fb-exit-arrow" viewBox="0 0 4 7" aria-hidden="true" shapeRendering="crispEdges">
+                  <path d="M3 0h1v1H3zM2 1h2v1H2zM1 2h3v1H1zM0 3h4v1H0zM1 4h3v1H1zM2 5h2v1H2zM3 6h1v1H3z" />
+                </svg>
+                Exit
+              </Link>
+            </div>
+          }
+          lock={null}
+        />
+      </>
+    );
+  }
   if (!result.ok) return <Page title="Term Sheet"><Notice tone="error">{result.message}</Notice></Page>;
 
   // Personal budget from the server: ¥1M + Deal Screening bonus + recall bonus (F3).

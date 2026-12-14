@@ -7,7 +7,7 @@ import { getMyGuesses, getQuizResults, submitGuess, type QuizResults } from "@/a
 import { getMyRecallResults, submitRecallAnswer, type RecallRoundResult } from "@/actions/recall";
 import { StampOffice, type OfficeCrate } from "@/components/stampoffice/StampOffice";
 import { StampDisc } from "@/components/Stamps";
-import { Loading, Notice } from "@/components/ui";
+import { Notice } from "@/components/ui";
 import { SCREENING_IDS, STARTUPS } from "@/content/startups";
 import { formatYen } from "@/lib/constants";
 import { useAttendeeQuery, useResultHandler } from "@/lib/identity";
@@ -26,6 +26,21 @@ type Startup = (typeof STARTUPS)[number];
 // A startup's two Deal Screening questions: its description pick (id = the
 // startup id) and its "Guess the number" question.
 const idsOf = (s: Startup) => [s.id, s.number.id];
+
+// While the room loads: a line on the wall screen in its own style (blinking
+// dots), not the app's plain loading skeleton.
+function ScreenLoading() {
+  return (
+    <p className="so-wait" role="status">
+      Loading
+      <span className="so-wait-dots" aria-hidden="true">
+        <span>.</span>
+        <span>.</span>
+        <span>.</span>
+      </span>
+    </p>
+  );
+}
 
 // One closed round: "Round CommuMate: 2/3 · +¥100,000 added to your fund",
 // then each question with the correct option and whether I got it.
@@ -80,7 +95,7 @@ function RecallScreen({ state }: { state: EventState }) {
   const [saving, setSaving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  if (!result) return <Loading />;
+  if (!result) return <ScreenLoading />;
   if (!result.ok) return <Notice tone="error">{result.message}</Notice>;
   const { openRound, rounds, ownStartupId, totalBonus } = result.data;
   // The poll can be ahead of the last fetch: only show a round that both agree is open.
@@ -438,7 +453,7 @@ export default function GuessPage() {
   );
 
   let screen;
-  if (!result || !state) screen = <Loading />;
+  if (!result || !state) screen = <ScreenLoading />;
   else if (!result.ok) screen = <Notice tone="error">{result.message}</Notice>;
   else if (recallView && hasRounds) screen = <RecallScreen state={state} />;
   else {

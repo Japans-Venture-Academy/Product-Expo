@@ -7,7 +7,7 @@ import { askQuestion } from "@/actions/qa";
 import { Officer } from "@/components/comms/art";
 import { CommsRoom } from "@/components/comms/CommsRoom";
 import type { Comms } from "@/components/comms/room";
-import { buttonClass, Loading } from "@/components/ui";
+import { buttonClass } from "@/components/ui";
 import { STARTUPS } from "@/content/startups";
 import { useDeviceToken, useResultHandler } from "@/lib/identity";
 import { useEventState } from "@/lib/useEventState";
@@ -151,7 +151,9 @@ export default function PitchPage() {
           </div>
         )}
         {!ready ? (
-          <Loading />
+          <p className="cd-term-sub" role="status">
+            Connecting…
+          </p>
         ) : state.qa_open && startup ? (
           <form onSubmit={onSubmit}>
             <label htmlFor="question" className="cd-term-title">
