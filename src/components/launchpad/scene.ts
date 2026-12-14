@@ -731,9 +731,8 @@ export function createScene(opts: SceneOptions): Scene {
   function drawGeneral() {
     if (!G.vis) return;
     const look = GENERAL_LOOK;
-    // shouting, he slams his fist into his palm in quick bursts
-    const shoutPunch = bubbleOn && !reduce && time % 1.4 < 0.72 && Math.floor(time / 0.18) % 2 === 0;
-    const sp = G.to !== null || G.pacing ? (Math.floor(G.dist / 4) % 2 ? look.walk : look.stand) : shoutPunch || G.punch ? look.pose : look.stand;
+    // (his punches, steps and turns come from idleGeneral, talking or not)
+    const sp = G.to !== null || G.pacing ? (Math.floor(G.dist / 4) % 2 ? look.walk : look.stand) : G.punch ? look.pose : look.stand;
     const gx = G.x + G.ox;
     // once they've talked, his bubble is gone, so a soft gold glow says he can still be tapped
     if (G.talked && G.to === null) drawAura(sp, gx, GROUND, G.dir);
@@ -763,27 +762,42 @@ export function createScene(opts: SceneOptions): Scene {
       }
     o.globalAlpha = 1;
   }
-  // Every 8 s on the pad, while nobody needs him: he slams his fist into his
-  // palm, glares, paces a few steps towards the rocket and marches back.
+  // On the pad, while nobody needs him, he walks his beat (a 12 s loop): stands,
+  // marches slowly towards the rocket, stops and looks it over, glances back,
+  // marches home. Every other loop he ends with two slow, heavy fist-into-palm
+  // hits. While his bubble is up he talks: a step to the side now and then,
+  // and a single punch every few seconds instead of a flurry.
+  const GEN_LOOP = 12;
   function idleGeneral(dt: number) {
     const free = atHome && !locked && !flying && !P.path.length && !bubbleOn && !reduce;
+    const talking = bubbleOn && !reduce;
     G.punch = false;
-    let want = 0;
+    let want = 0,
+      face = -1; // which way he looks while standing still
     if (free) {
       G.idleT += dt;
-      const ph = G.idleT % 8;
-      if (ph >= 1.5 && ph < 2.7) G.punch = Math.floor((ph - 1.5) / 0.15) % 2 === 0;
-      else if (ph >= 3.5 && ph < 5.4) want = -6;
-      if (ph >= 4.7 && ph < 5.1) G.punch = Math.floor((ph - 4.7) / 0.13) % 2 === 0;
-    } else G.idleT = 0;
+      const ph = G.idleT % GEN_LOOP,
+        punchLoop = Math.floor(G.idleT / GEN_LOOP) % 2 === 0;
+      if (ph >= 2 && ph < 6.5) want = -14; // out towards the rocket, and a stop there
+      if (ph >= 5 && ph < 5.8) face = 1; // glances back over his shoulder
+      if (punchLoop && ph >= 9.5 && ph < 10.6) G.punch = ph < 9.85 || ph >= 10.2;
+    } else {
+      G.idleT = 0;
+      if (talking) {
+        if (time % 6 >= 2.4 && time % 6 < 4.4) want = -2; // a step to the side and back
+        const p = time % 3.2;
+        G.punch = p >= 1.2 && p < 1.55; // one hit every 3.2 s
+      }
+    }
     const d = want - G.ox,
-      step = (free ? 7 : 20) * dt;
+      step = (free ? 6 : talking ? 5 : 20) * dt;
     G.pacing = Math.abs(d) > 0.01;
     if (G.pacing) {
+      G.punch = false;
       G.dir = Math.sign(d);
       G.ox = Math.abs(d) <= step ? want : G.ox + Math.sign(d) * step;
       G.dist += Math.min(step, Math.abs(d));
-    } else if (G.to === null) G.dir = -1; // back on his spot, facing the pad
+    } else if (G.to === null) G.dir = face;
   }
   function updateGeneral(dt: number) {
     if (G.to === null) return idleGeneral(dt);
