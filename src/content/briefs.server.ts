@@ -52,4 +52,14 @@ export const BRIEFS: Record<StartupId, Brief> = {
     milestone: "University beta in early 2027; 250 paying subscribers by the end of 2027.",
     openQuestion: "Will students pay ¥980 a month when Google's try-on is free?",
   },
+  // PLACEHOLDER until Cogita sends its deck (added 2026-12-14).
+  cogita: {
+    problem: "To be confirmed.",
+    solution: "To be confirmed.",
+    customer: "To be confirmed.",
+    evidence: "To be confirmed.",
+    ask: "To be confirmed.",
+    milestone: "To be confirmed.",
+    openQuestion: "To be confirmed.",
+  },
 };

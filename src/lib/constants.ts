@@ -8,14 +8,15 @@ export const BUDGET = 1_000_000;
 // 3/3 is "Perfect Due Diligence".
 export const RECALL_BONUS = [0, 50_000, 100_000, 200_000] as const;
 
-// Deal Screening bonus (approved 2026-12-11), by correct answers out of the 8
-// screening questions, counted once Deal Screening is closed: the first tier
-// an attendee reaches. 8/8 also earns the Sharp Eye bonus stamp.
-// Max budget: BUDGET + ¥200,000 + 4 × ¥200,000 = ¥2,000,000.
+// Deal Screening bonus (approved 2026-12-11), by correct answers out of the 10
+// screening questions (5 startups since 2026-12-14; the tiers kept their share:
+// all, 3/4 and half), counted once Deal Screening is closed: the first tier
+// an attendee reaches. 10/10 also earns the Sharp Eye bonus stamp.
+// Max budget: BUDGET + ¥200,000 + 5 × ¥200,000 = ¥2,200,000.
 export const SCREENING_BONUS: readonly { min: number; bonus: number }[] = [
-  { min: 8, bonus: 200_000 },
-  { min: 6, bonus: 100_000 },
-  { min: 4, bonus: 50_000 },
+  { min: 10, bonus: 200_000 },
+  { min: 8, bonus: 100_000 },
+  { min: 5, bonus: 50_000 },
 ];
 
 // How often phones poll the event_state row (P3: "live" means within ~3s).

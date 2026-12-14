@@ -50,7 +50,7 @@ export type QuizResults =
       answers: Record<string, number>;
       myGuesses: Record<string, number>;
       // Total = Deal Screening (2 per startup: the description and the number)
-      // + recall (1 per question of a closed round). maxScore = 8 + 12 = 20.
+      // + recall (1 per question of a closed round). maxScore = 10 + 15 = 25.
       myScore: number;
       myScreeningScore: number;
       myRecallScore: number;

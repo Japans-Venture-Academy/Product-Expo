@@ -228,7 +228,7 @@ test("the whole event, end to end", async ({ browser }) => {
     await kenji.getByRole("button", { name: "Close" }).click();
     await expect(kenji.getByText("You can't invest in your own startup.")).toHaveCount(0);
 
-    // Aiko's fund is ¥1,300,000: +¥100k for 7/8 in Deal Screening (2026-12-11)
+    // Aiko's fund is ¥1,300,000: +¥100k for 9/10 in Deal Screening (2026-12-11)
     // and +¥200k for a perfect recall round.
     await aiko.goto("/invest");
     await expect(aiko.getByTestId("fund-total")).toHaveText("¥1,300,000", LIVE);
@@ -300,8 +300,8 @@ test("the whole event, end to end", async ({ browser }) => {
     // Exit Day is the badge page's Results tab ("See results" links open it).
     await aiko.goto("/dashboard#results");
     await expect(aiko.getByRole("tab", { name: /Results/, selected: true })).toBeVisible();
-    // Screening 7/8 (2 questions per startup) + recall 3/3 = 10 of 20.
-    await expect(aiko.getByTestId("quiz-score")).toHaveText(`${STARTUPS.length * 2 - 1 + 3}/20`, LIVE);
+    // Screening 9/10 (2 questions per startup) + recall 3/3 = 12 of 25 (5 per startup).
+    await expect(aiko.getByTestId("quiz-score")).toHaveText(`${STARTUPS.length * 2 - 1 + 3}/${STARTUPS.length * 5}`, LIVE);
     await expect(aiko.getByText("The investment ranking is revealed after investing closes.")).toBeVisible();
 
     await adminToggle(host, "Close investing", "Open investing");

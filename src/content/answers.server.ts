@@ -14,6 +14,7 @@ export const ANSWERS: Record<StartupId, number> = {
   commumate: 2,
   folio: 0,
   weare: 1,
+  cogita: 0, // PLACEHOLDER until Cogita sends its content
 };
 
 // Deal Screening "Guess the number": index (0–2) of the right option of each
@@ -23,6 +24,7 @@ export const NUMBER_ANSWERS: Record<NumberQuestionId, 0 | 1 | 2> = {
   "commumate-n": 2,
   "folio-n": 1,
   "weare-n": 2,
+  "cogita-n": 0, // PLACEHOLDER
 };
 
 // The whole Deal Screening key: description picks and number questions.
@@ -44,4 +46,7 @@ export const RECALL_ANSWERS: Record<RecallQuestionId, 0 | 1 | 2> = {
   "weare-q1": 0,
   "weare-q2": 1,
   "weare-q3": 1,
+  "cogita-q1": 0, // PLACEHOLDER (cogita-q1..q3)
+  "cogita-q2": 0,
+  "cogita-q3": 0,
 };

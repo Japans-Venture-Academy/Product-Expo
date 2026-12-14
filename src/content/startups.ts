@@ -1,6 +1,6 @@
 import type { Sector } from "./sectors";
 
-// The 4 teams of JVA's 8th cohort. Names, team names, members and what each
+// The 5 teams of JVA's 8th cohort (Cogita added 2026-12-14). Names, team names, members and what each
 // startup does come from the expo site (jvastartupbootcamp.vercel.app/expo.html,
 // read 2026-12-10). DRAFT until the teams confirm: color, tag, hook, facts and
 // the 2 decoys. The recall questions are drafts built only from the site; the
@@ -215,6 +215,46 @@ export const STARTUPS = [
         id: "weare-q3",
         question: "What is the WEARÉ team called?",
         options: ["Kohkis", "Beauty Power", "Random Koreans"],
+      },
+    ],
+  },
+  // Cogita, the 5th team (added 2026-12-14). PLACEHOLDER: everything below
+  // except the name is a stand-in until the team sends its details (what it
+  // does, team, number question, recall questions). Answers and brief too.
+  {
+    id: "cogita",
+    name: "Cogita",
+    color: "#34d399",
+    tag: "TBC",
+    sectors: ["AI"],
+    hook: "Details coming soon",
+    facts: ["Team and members to be confirmed", "Who it's for: to be confirmed", "More at the pitch tonight"],
+    quizOptions: [
+      "Cogita description, option A (to be confirmed)",
+      "Cogita description, option B (to be confirmed)",
+      "Cogita description, option C (to be confirmed)",
+    ],
+    number: {
+      id: "cogita-n",
+      lens: "TBC",
+      question: "Cogita's number question (to be confirmed)",
+      options: ["Option A", "Option B", "Option C"],
+    },
+    recall: [
+      {
+        id: "cogita-q1",
+        question: "Cogita recall question 1 (to be confirmed)",
+        options: ["Option A", "Option B", "Option C"],
+      },
+      {
+        id: "cogita-q2",
+        question: "Cogita recall question 2 (to be confirmed)",
+        options: ["Option A", "Option B", "Option C"],
+      },
+      {
+        id: "cogita-q3",
+        question: "Cogita recall question 3 (to be confirmed)",
+        options: ["Option A", "Option B", "Option C"],
       },
     ],
   },
