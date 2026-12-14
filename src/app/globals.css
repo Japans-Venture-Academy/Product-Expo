@@ -816,35 +816,33 @@ html:has(.lp-scene, .ck-room, .fb-room, .tl-scene, .cd-room, .so-room, .ib-room)
     opacity 0.2s var(--dl, 0ms),
     transform 0.3s ease var(--dl, 0ms);
 }
+/* the arrow is a border triangle (not a clip-path, which would cut off its outline) */
 .lp-tag i {
   display: block;
-  width: 8px;
-  height: 10px;
-  background: var(--c);
-  clip-path: polygon(100% 0, 0 50%, 100% 100%);
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 5px 8px 5px 0;
+  border-color: transparent var(--c) transparent transparent;
   animation: lp-nudge 1.1s ease-in-out infinite;
 }
-/* floating text, no plate: a thin 1px outline and a soft dark glow keep it readable
-   (the old thick 2px outline was made for a pixel font and chewed up
-   Space Mono's thin strokes on phones) */
+/* no box, glow or underline (the owner asked on 2026-12-14): white text and a
+   thin 1px dark outline around the text and the arrow, so both read on the
+   white booster and the dark sky alike */
+.lp-tag-bd,
+.lp-tag i {
+  filter: drop-shadow(1px 0 0 #0d0b18) drop-shadow(-1px 0 0 #0d0b18) drop-shadow(0 1px 0 #0d0b18) drop-shadow(0 -1px 0 #0d0b18);
+}
 .lp-tag-bd {
   display: flex;
   align-items: center;
-  padding: 2px 1px 4px;
-  background: linear-gradient(var(--c), var(--c)) 0 100% / 100% 2px no-repeat;
+  padding: 2px 1px;
 }
 .lp-tag strong {
   font: 700 11px/1 var(--font-label);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #fff;
-  text-shadow:
-    1px 0 #0d0b18,
-    -1px 0 #0d0b18,
-    0 1px #0d0b18,
-    0 -1px #0d0b18,
-    0 0 4px rgba(13, 11, 24, 0.9),
-    0 2px 6px rgba(13, 11, 24, 0.7);
 }
 .lp-tag:hover strong,
 .lp-tag.lp-tag-on strong {
