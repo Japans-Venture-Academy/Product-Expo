@@ -14,7 +14,7 @@
   --font-pixel: "Space Grotesk", "Satoshi", system-ui, sans-serif;
   --font-label: "Space Mono", ui-monospace, monospace;
   /* the register clipboard's handwriting pen, and plain numbers */
-  --font-pen: "Kalam", "Satoshi", cursive;
+  --font-pen: "Gochi Hand", "Satoshi", cursive; /* pen font (typed answers), picked 2026-12-14 */
   --font-mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
 
   --color-canvas: #0a0a0f;
@@ -3926,7 +3926,7 @@ a.px-pill:active {
 /* mistakes are marked in red pen */
 .rg-error {
   margin-top: 4px;
-  font: 400 18px/1.3 var(--font-pen);
+  font: 700 13px/1.3 var(--font-label);
   color: #c4161c;
 }
 .rg-error::before {
@@ -7576,4 +7576,33 @@ a.px-pill:active {
   font-feature-settings:
     "liga" 0,
     "clig" 0;
+}
+
+/* Register page: every printed text is typewriter (Courier Prime), only the
+   answers stay in the pen font (--font-pen). Picked 2026-12-14. */
+.rg-page {
+  --font-pixel: "Courier Prime", ui-monospace, monospace;
+  --font-label: "Courier Prime", ui-monospace, monospace;
+}
+.rg-page .rg-label-big {
+  font-size: 15px;
+  font-weight: 700;
+}
+/* hints kept on one line: the text shrinks to the paper's width (--n =
+   its number of characters; Courier Prime letters are 0.6em wide) */
+.rg-page .rg-leaf {
+  container-type: inline-size;
+}
+.rg-page .rg-oneline {
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: min(13px, calc(100cqi / (var(--n) * 0.6) - 0.1px));
+}
+/* a label with a counter on the right ("Your name … 0/40") */
+.rg-page .rg-label-row {
+  display: flex;
+  justify-content: space-between;
+}
+.rg-page .rg-label-row span {
+  color: #8a8392;
 }

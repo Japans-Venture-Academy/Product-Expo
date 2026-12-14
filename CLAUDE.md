@@ -122,7 +122,7 @@ src/components/       ← launchpad/scene.ts (the rocket canvas: doors light up 
                         PageTopBar (‹ Rocket · JVA logo · section chip), PixelAstronaut, TimelineFlight (the /timeline rocket and trajectory) + timeline/planets.tsx (its pixel planets), Stamps + ExitDay (dashboard tabs), Wrapped + WrappedStory (Exit Day facts, stories + share image),
                         QrCode (the only QR drawer, uqr: attendee cards + /stage), ui.tsx (Page, Card, Notice…)
                         Look = "pixel edition" of the launch pad: pixel frames (--px-* 9-slice SVGs) on .panel/.btn-cta/.btn-ghost/.px-field/.px-choice,
-                        Space Grotesk titles/speech (`--font-pixel`) + Space Mono labels (`--font-label`) (loaded in layout.tsx), Satoshi body, Kalam pen on /register (`--font-pen`), system mono numbers; chosen 2026-12-14 for readability, all set once in src/app/globals.css `@theme`.
+                        Space Grotesk titles/speech (`--font-pixel`) + Space Mono labels (`--font-label`) (loaded in layout.tsx), Satoshi body, Gochi Hand pen on /register (was Kalam until 2026-12-14) (`--font-pen`), system mono numbers; chosen 2026-12-14 for readability, all set once in src/app/globals.css `@theme`.
                         Inside <Page> (.app-page) every rounded-* corner is squared by one unlayered rule.
 supabase/migrations/  ← database schema, applied in file-name order: 0001_init, 0002_profile_details, 0003_contact_cards,
                         then the timestamped F2–F5 files (2026…_f2_registration.sql …). New files: `supabase migration new` (timestamp sorts last)
