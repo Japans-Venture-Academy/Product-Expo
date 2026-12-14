@@ -1,6 +1,6 @@
 import type { Sector } from "./sectors";
 
-// The 5 teams of JVA's 8th cohort (Cogita added 2026-12-14). Names, team names, members and what each
+// The 5 teams of JVA's 8th cohort (Cogita added 2026-12-14, from its deck). Names, team names, members and what each
 // startup does come from the expo site (jvastartupbootcamp.vercel.app/expo.html,
 // read 2026-12-10). DRAFT until the teams confirm: color, tag, hook, facts and
 // the 2 decoys. The recall questions are drafts built only from the site; the
@@ -218,43 +218,58 @@ export const STARTUPS = [
       },
     ],
   },
-  // Cogita, the 5th team (added 2026-12-14). PLACEHOLDER: everything below
-  // except the name is a stand-in until the team sends its details (what it
-  // does, team, number question, recall questions). Answers and brief too.
+  // Cogita (Cogita Labs), the 5th team (added 2026-12-14). Written from its
+  // deck of 2026-12-14; DRAFT until the team confirms, like the others. The
+  // number question and the recall answers are on the pitch slides (not the
+  // backup ones), so the room hears them on stage. All three descriptions are
+  // about math for international-school kids, so the number question doesn't
+  // give the answer away.
   {
     id: "cogita",
     name: "Cogita",
     color: "#34d399",
-    tag: "TBC",
-    sectors: ["AI"],
-    hook: "Details coming soon",
-    facts: ["Team and members to be confirmed", "Who it's for: to be confirmed", "More at the pitch tonight"],
+    tag: "Math",
+    sectors: ["Edtech", "AI"],
+    hook: 'A new path to "I can"',
+    facts: [
+      "Founded by Emma, who tutors Japanese and English",
+      "Starts in Japan, with Grades 5–7",
+      "Parental consent for every child, and no student data sold",
+    ],
     quizOptions: [
-      "Cogita description, option A (to be confirmed)",
-      "Cogita description, option B (to be confirmed)",
-      "Cogita description, option C (to be confirmed)",
+      "A homework app for international-school kids that solves any math problem from a photo",
+      "A marketplace that matches international-school families with bilingual math tutors",
+      "A math app for international-school kids that teaches each lesson through their hobbies",
     ],
     number: {
       id: "cogita-n",
-      lens: "TBC",
-      question: "Cogita's number question (to be confirmed)",
-      options: ["Option A", "Option B", "Option C"],
+      lens: "Market size",
+      question: "About how many students go to international schools worldwide?",
+      options: ["2.6 million", "7.6 million", "19 million"],
     },
     recall: [
       {
         id: "cogita-q1",
-        question: "Cogita recall question 1 (to be confirmed)",
-        options: ["Option A", "Option B", "Option C"],
+        question: "What can parents try for free?",
+        options: [
+          "A diagnostic that shows why their child is stuck",
+          "A live lesson with a math teacher",
+          "A week of unlimited homework help",
+        ],
       },
       {
         id: "cogita-q2",
-        question: "Cogita recall question 2 (to be confirmed)",
-        options: ["Option A", "Option B", "Option C"],
+        question: "What does a month of Cogita cost?",
+        options: ["¥980", "¥3,980", "¥9,800"],
       },
       {
         id: "cogita-q3",
-        question: "Cogita recall question 3 (to be confirmed)",
-        options: ["Option A", "Option B", "Option C"],
+        question: "Who is Cogita looking for?",
+        options: [
+          "Schools that want it in every classroom",
+          "A seed investor for ¥10 million",
+          "A technical cofounder and a math teacher advisor",
+        ],
       },
     ],
   },

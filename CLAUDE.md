@@ -19,7 +19,7 @@ If someone asks "how do I run / use / change X?", point them to `docs/GUIDE.md` 
 
 ## 2. What the app is (spec)
 
-A **phone-only web app** for JVA's one-day Product Expo (Tue 15 Dec 2026). 5 bootcamp startups pitch (Cogita joined on 2026-12-14; its content is still a placeholder) to 100–200 attendees (students, founders, investors). Everyone in the room plays an investor: screen the deals, listen to the pitches, invest, get a personal result. The event happens **once, live**, so reliability beats extra features. The current change brief is `docs/EXPO_CHANGES.md` (its §2 changes were approved by the owner on 2026-12-07).
+A **phone-only web app** for JVA's one-day Product Expo (Tue 15 Dec 2026). 5 bootcamp startups pitch (Cogita joined on 2026-12-14; its content was written from its deck that day, a draft like the others) to 100–200 attendees (students, founders, investors). Everyone in the room plays an investor: screen the deals, listen to the pitches, invest, get a personal result. The event happens **once, live**, so reliability beats extra features. The current change brief is `docs/EXPO_CHANGES.md` (its §2 changes were approved by the owner on 2026-12-07).
 
 Attendee journey (all on their phone, opened from a QR code; no install, no account):
 Pages are named after the investor journey; the routes stay the same.

@@ -52,14 +52,17 @@ export const BRIEFS: Record<StartupId, Brief> = {
     milestone: "University beta in early 2027; 250 paying subscribers by the end of 2027.",
     openQuestion: "Will students pay ¥980 a month when Google's try-on is free?",
   },
-  // PLACEHOLDER until Cogita sends its deck (added 2026-12-14).
+  // From Cogita's deck of 2026-12-14 (added that day); DRAFT until the team confirms.
   cogita: {
-    problem: "To be confirmed.",
-    solution: "To be confirmed.",
-    customer: "To be confirmed.",
-    evidence: "To be confirmed.",
-    ask: "To be confirmed.",
-    milestone: "To be confirmed.",
-    openQuestion: "To be confirmed.",
+    problem:
+      "Bright kids at international schools give up on math: gaps from moving schools, math in a second language, and the belief they're \"not a math person\".",
+    solution:
+      "A free diagnostic finds why the child is stuck. Then each lesson carries the math through what they love (football becomes ratios), with hints, not answers.",
+    customer: "Families of Grade 5–7 international-school students in Japan. ¥3,980 a month, less than one private tutoring lesson.",
+    evidence:
+      "7.6M students at international schools worldwide (ISC Research). Across the OECD, 65% of students worry about poor marks in math (PISA 2022). No product or pilot yet: the roadmap starts with 20 parent interviews.",
+    ask: "A technical cofounder, a math teacher advisor, and families and educators who want to help.",
+    milestone: "A pilot with 20–30 learners, then 10–15 paying families in the first year.",
+    openQuestion: "Will parents pay ¥3,980 a month when ChatGPT explains math for free?",
   },
 };
