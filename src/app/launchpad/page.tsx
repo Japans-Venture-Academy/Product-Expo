@@ -5,10 +5,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { getMe } from "@/actions/attendee";
 import { GeneralTalk } from "@/components/launchpad/GeneralTalk";
+import { LaunchTour, TOUR_KEY } from "@/components/launchpad/LaunchTour";
 import { LaunchWrap } from "@/components/launchpad/LaunchWrap";
 import { QrMark, QrSheet } from "@/components/launchpad/QrSheet";
 import { startRedSky } from "@/components/launchpad/redSky";
-import { createScene, type LaunchBeat, type Scene, type SceneStart, type TargetId } from "@/components/launchpad/scene";
+import { createScene, type LaunchBeat, type Scene, type SceneStart, type TargetId, type TourSpot } from "@/components/launchpad/scene";
 import { useAttendeeQuery } from "@/lib/identity";
 import { INTERN_TYPE_KEY, isArchetypeId } from "@/lib/interntype";
 import { investedKey, readStored, useStoredValue, writeStored } from "@/lib/storage";
@@ -127,6 +128,20 @@ export default function LaunchpadPage() {
       setGone(true);
     });
   }, [ready, revealed, qrOpen, epoch]);
+  // First visit on this phone: once the astronaut stands on the pad, the
+  // General gives a short tour while the camera pans to each part.
+  const [touring, setTouring] = useState(false);
+  useEffect(() => {
+    if (!ready || launching || qrOpen || talking || readStored(TOUR_KEY)) return;
+    if (sceneRef.current?.tourStart()) setTouring(true);
+  }, [ready, launching, qrOpen, talking]);
+  const tourLook = useCallback((spot: TourSpot) => sceneRef.current?.tourLook(spot), []);
+  const endTour = useCallback(() => {
+    writeStored(TOUR_KEY, "1");
+    setTouring(false);
+    sceneRef.current?.tourEnd();
+  }, []);
+
   const endWrap = useCallback(() => {
     setGone(false);
     void sceneRef.current?.land();
@@ -178,6 +193,7 @@ export default function LaunchpadPage() {
       setQrOpen(false);
       setBeat(null);
       setGone(false);
+      setTouring(false);
     };
   }, [router]);
 
@@ -193,11 +209,11 @@ export default function LaunchpadPage() {
       <canvas
         ref={canvasRef}
         className="lp-canvas"
-        aria-label="Pixel launch pad with a rocket. Tap a part of the rocket, or its label, to visit that section. A general in green beside the rocket calls you over: tap him to hear about the Internship Board."
+        aria-label="Pixel launch pad with a rocket. Tap a part of the rocket, or its label, to visit that section. A general in green stands beside the rocket: tap him to hear about the Internship Board."
       />
       <nav ref={tagsRef} aria-label="Rocket sections" className="lp-tags lp-tags-off" />
 
-      <header className={`lp-hud${launching ? " lp-hud-off" : ""}`}>
+      <header className={`lp-hud${launching || touring ? " lp-hud-off" : ""}`}>
         <div className="lp-chip lp-px lp-chip-logo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/jva-logo-white.png" alt="JVA" width={24} height={20} />
@@ -228,6 +244,8 @@ export default function LaunchpadPage() {
         </div>
       )}
       {launching && <LaunchWrap quizRevealed={!!state?.quiz_revealed} show={gone} onDone={endWrap} onShare={shareWrap} />}
+
+      {touring && <LaunchTour onLook={tourLook} onDone={endTour} />}
 
       {talking && (
         <GeneralTalk

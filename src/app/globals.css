@@ -1146,29 +1146,6 @@ html:has(.lp-scene, .ck-room, .fb-room, .tl-scene, .cd-room, .so-room, .ib-room)
   background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 4' width='7' height='4' shape-rendering='crispEdges'><rect x='0' y='0' width='1' height='1' fill='%230d0b18'/><rect x='1' y='0' width='5' height='1' fill='%23fff'/><rect x='6' y='0' width='1' height='1' fill='%230d0b18'/><rect x='1' y='1' width='1' height='1' fill='%230d0b18'/><rect x='2' y='1' width='3' height='1' fill='%23fff'/><rect x='5' y='1' width='1' height='1' fill='%230d0b18'/><rect x='2' y='2' width='1' height='1' fill='%230d0b18'/><rect x='3' y='2' width='1' height='1' fill='%23fff'/><rect x='4' y='2' width='1' height='1' fill='%230d0b18'/><rect x='3' y='3' width='1' height='1' fill='%230d0b18'/></svg>") 0 0 / 100% 100%;
 }
 
-/* the General's shout (scene.ts): the same bubble, smaller, and tappable */
-.lp-say.lp-say-gen {
-  font-size: 9px;
-  line-height: 1.3;
-  padding: 0 2px;
-  border-width: 8px; /* frame pixels drawn 2× instead of 3× */
-  background: none;
-  cursor: pointer;
-  /* one size the whole time: no pop from small to big, it just fades in */
-  scale: 1;
-  transition: opacity 0.18s;
-}
-.lp-say.lp-say-gen::after {
-  top: calc(100% + 6px);
-  width: 14px;
-  height: 8px;
-  margin-left: -7px;
-}
-.lp-say-gen.lp-say-on {
-  pointer-events: auto;
-  animation: lp-bob 1.2s steps(2, jump-none) infinite;
-}
-
 /* the talk with the General (GeneralTalk.tsx): the launch pad darkens and an
    RPG dialogue box sits at the bottom, his portrait standing on its top edge */
 .lp-talk {
@@ -1260,8 +1237,164 @@ html:has(.lp-scene, .ck-room, .fb-room, .tl-scene, .cd-room, .so-room, .ib-room)
   margin-top: 12px;
 }
 
+/* the first-visit tour (LaunchTour.tsx): the same dialogue box, at the top of
+   the screen, over the undimmed pad so the camera can show each part */
+.lp-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  cursor: pointer;
+}
+/* a see-through blue hologram: glowing edge, corner
+   brackets, scanlines and a flicker now and then */
+.lp-talk-box.lp-tour-box {
+  --holo: #5cc8ff;
+  top: max(18px, env(safe-area-inset-top));
+  bottom: auto;
+  min-height: 0;
+  padding: 20px 16px 12px;
+  background:
+    repeating-linear-gradient(0deg, rgba(92, 200, 255, 0.07) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, rgba(18, 52, 92, 0.55), rgba(6, 20, 44, 0.42));
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  border: 1px solid rgba(92, 200, 255, 0.55);
+  box-shadow:
+    0 0 18px rgba(92, 200, 255, 0.28),
+    inset 0 0 24px rgba(92, 200, 255, 0.12);
+  animation:
+    lp-tour-down 0.35s cubic-bezier(0.3, 1.4, 0.6, 1) both,
+    lp-tour-flicker 5s steps(1, end) 0.6s infinite;
+}
+/* corner brackets */
+.lp-tour-box::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  pointer-events: none;
+  --b: linear-gradient(var(--holo), var(--holo));
+  background:
+    var(--b) left top / 14px 2px,
+    var(--b) left top / 2px 14px,
+    var(--b) right top / 14px 2px,
+    var(--b) right top / 2px 14px,
+    var(--b) left bottom / 14px 2px,
+    var(--b) left bottom / 2px 14px,
+    var(--b) right bottom / 14px 2px,
+    var(--b) right bottom / 2px 14px;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0 4px var(--holo));
+}
+/* the beam it is projected from, fading down from its bottom edge */
+.lp-tour-box::after {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  top: 100%;
+  height: 26px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(92, 200, 255, 0.22), transparent);
+  clip-path: polygon(0 0, 100% 0, 80% 100%, 20% 100%);
+}
+@keyframes lp-tour-down {
+  from {
+    translate: 0 -40px;
+    opacity: 0;
+  }
+}
+@keyframes lp-tour-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  91% {
+    opacity: 0.72;
+  }
+  92% {
+    opacity: 1;
+  }
+  94% {
+    opacity: 0.85;
+  }
+  95% {
+    opacity: 1;
+  }
+}
+.lp-tour-box .lp-talk-name,
+.lp-tour-skip {
+  position: absolute;
+  top: -12px;
+  padding: 4px 8px 3px;
+  font: 400 11px/1 var(--font-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--holo);
+  background: rgba(5, 16, 34, 0.9);
+  border: 1px solid rgba(92, 200, 255, 0.7);
+  box-shadow: 0 0 8px rgba(92, 200, 255, 0.35);
+  text-shadow: 0 0 6px rgba(92, 200, 255, 0.8);
+}
+.lp-tour-skip {
+  right: 10px;
+  cursor: pointer;
+}
+.lp-tour-box .lp-talk-text {
+  color: #eaf7ff;
+  text-shadow: 0 0 8px rgba(92, 200, 255, 0.45);
+}
+.lp-tour-box .lp-talk-more {
+  background: var(--holo);
+  filter: drop-shadow(0 0 4px var(--holo));
+}
+.lp-tour-box .lp-btn {
+  color: #031226;
+  background: var(--holo);
+  border-color: var(--holo);
+  box-shadow: 0 0 12px rgba(92, 200, 255, 0.5);
+}
+/* the room he is talking about: a glowing title in that room's colour */
+.lp-tour-room {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 6px;
+  font: 700 17px/1.15 var(--font-pixel);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-shadow:
+    0 0 10px currentColor,
+    0 0 2px currentColor;
+}
+.lp-tour-room::before {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 1em;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+}
+.lp-tour-text {
+  font-size: 17px;
+}
+.lp-tour-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 20px;
+  margin-top: 8px;
+}
+.lp-tour-count {
+  font: 400 11px/1 var(--font-label);
+  letter-spacing: 0.06em;
+  color: rgba(92, 200, 255, 0.65);
+}
+.lp-talk-more.lp-tour-more {
+  position: static;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .lp-say-gen.lp-say-on,
+  .lp-talk-box.lp-tour-box,
   .lp-talk,
   .lp-talk-box,
   .lp-talk-more {

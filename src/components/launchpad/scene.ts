@@ -55,8 +55,17 @@ export type Scene = {
   setLive: (ids: ReadonlySet<TargetId>) => void;
   /** The dialogue with the General closed: open = go to the Internship Board, else back to the pad. */
   endTalk: (open: boolean) => Promise<void>;
+  /** Starts the first-visit tour if the astronaut is standing on the pad: locks the doors. False if it can't start now. */
+  tourStart: () => boolean;
+  /** Pans and zooms the camera to what the General is talking about. */
+  tourLook: (spot: TourSpot) => void;
+  /** Pulls the camera back to the whole pad and unlocks the doors. */
+  tourEnd: () => void;
   destroy: () => void;
 };
+
+/** What the camera looks at during the tour. */
+export type TourSpot = "general" | "pad" | "quiz" | "pitch" | "invest" | "badge-timeline";
 
 const SECTIONS: Target[] = [
   // Top to bottom; read from the bottom up, the order of the evening as you
@@ -112,11 +121,7 @@ const CLIMB = ["w.www..", "wwwwww.", ".wwwww.", ".kkkkk.", ".kkkkkw", ".kkkkkw",
 // the General: a head taller than the astronaut and twice as broad; his looks are in generalLooks.ts.
 const GEN_X = 164; // where he stands, right of the rocket
 const GEN_H = GEN_LOOK_H;
-const GEN_Z = 3; // camera zoom while it watches him walk in
-// Kept per phone: he has made his entrance (after the first trip into a section),
-// and you've talked to him (then his "you forgot something" bubble stays away).
-const GEN_IN_KEY = "jva:general-in";
-const GEN_TALKED_KEY = "jva:general-talked";
+const GEN_Z = 3; // camera zoom when the tour looks at him
 function readFlag(key: string): boolean {
   try {
     return localStorage.getItem(key) === "1";
@@ -490,6 +495,7 @@ export function createScene(opts: SceneOptions): Scene {
   let lit: ReadonlySet<TargetId> = new Set();
   const litK: Partial<Record<TargetId, number>> = {};
   let hovered: Target | null = null;
+  let tourFocus: TargetId | null = null; // the door the tour is showing
   // Doors stay shut while the astronaut waits; they only open when he walks
   // through one. (The "inviting doors" that slid open one at a time were
   // removed on 2026-12-14 at the owner's request.)
@@ -497,8 +503,9 @@ export function createScene(opts: SceneOptions): Scene {
     const y0 = s.floor - 11,
       inv = 0,
       k = Math.max(doorK[s.id] ?? 0, inv),
-      // every door looks the same (plain white); live phases show on the signs instead
-      lk = 0,
+      // every door looks the same (plain white); live phases show on the signs instead.
+      // Only the door the tour is talking about lights up in its section colour.
+      lk = tourFocus === s.id ? 1 : 0,
       lc = SIGN_COL[s.id],
       on = lk > 0.5;
     if (lk > 0) {
@@ -718,20 +725,16 @@ export function createScene(opts: SceneOptions): Scene {
   }
 
   /* ---------- the General: opens the Internship Board ---------- */
-  // He isn't there at first. The first time the astronaut comes back out of a
-  // section, the camera pans to the bottom right and follows him walking in;
-  // he shouts in a pixel bubble, then the camera pulls back (generalEntrance).
-  // After that he stands on the pad on every visit. Tapping him (or the
-  // bubble) walks the astronaut over and opens the dialogue (onTalk; the page draws it).
+  // He always stands on the pad, right of the rocket (his "Hey, you forgot
+  // something!" entrance was removed on 2026-12-14: the first-visit tour
+  // introduces him instead). Tapping him walks the astronaut over and opens
+  // the dialogue (onTalk; the page draws it).
   const G = {
     x: GEN_X,
     dir: -1,
-    vis: readFlag(GEN_IN_KEY) || readFlag(GEN_TALKED_KEY), // he has made his entrance on this phone
     to: null as number | null,
     res: null as null | (() => void),
     dist: 0,
-    cut: false, // shouting during his entrance, while the camera is on him
-    talked: readFlag(GEN_TALKED_KEY), // the bubble stays away once they've talked
     // his idle routine on the pad (updateGeneral): ox = steps off his spot, punch = fist in palm
     ox: 0,
     pacing: false,
@@ -739,13 +742,12 @@ export function createScene(opts: SceneOptions): Scene {
     idleT: 0,
   };
   function drawGeneral() {
-    if (!G.vis) return;
     const look = GENERAL_LOOK;
     // (his punches, steps and turns come from idleGeneral, talking or not)
     const sp = G.to !== null || G.pacing ? (Math.floor(G.dist / 4) % 2 ? look.walk : look.stand) : G.punch ? look.pose : look.stand;
     const gx = G.x + G.ox;
-    // once they've talked, his bubble is gone, so a soft gold glow says he can still be tapped
-    if (G.talked && G.to === null) drawAura(sp, gx, GROUND, G.dir);
+    // a soft glow now and then says he can be tapped (not while he gives the tour)
+    if (G.to === null && !genTalking) drawAura(sp, gx, GROUND, G.dir);
     drawSprite(sp, look.col, gx, GROUND, G.dir);
   }
   // A pixel halo just outside the sprite's dark outline: a white ring 2 pixels out,
@@ -775,12 +777,13 @@ export function createScene(opts: SceneOptions): Scene {
   // On the pad, while nobody needs him, he walks his beat (a 12 s loop): stands,
   // marches slowly towards the rocket, stops and looks it over, glances back,
   // marches home. Every other loop he ends with two slow, heavy fist-into-palm
-  // hits. While his bubble is up he talks: a step to the side now and then,
+  // hits. While he gives the tour he talks: a step to the side now and then,
   // and a single punch every few seconds instead of a flurry.
   const GEN_LOOP = 12;
+  let genTalking = false;
   function idleGeneral(dt: number) {
-    const free = atHome && !locked && !flying && !P.path.length && !bubbleOn && !reduce;
-    const talking = bubbleOn && !reduce;
+    const free = atHome && !locked && !flying && !P.path.length && !genTalking && !reduce;
+    const talking = genTalking && !reduce;
     G.punch = false;
     let want = 0,
       face = -1; // which way he looks while standing still
@@ -1001,35 +1004,6 @@ export function createScene(opts: SceneOptions): Scene {
     if (sayEl.classList.contains("lp-say-on")) placeBubble(sayEl, P.x + 0.5, P.y - P.hop - 11);
   }
 
-  // The General's shout. A real button too, so tapping the bubble works like tapping him.
-  const genSayEl = document.createElement("button");
-  genSayEl.type = "button";
-  genSayEl.className = "lp-say lp-say-gen";
-  genSayEl.tabIndex = -1; // keyboard users get the Internship Board sign button instead
-  genSayEl.setAttribute("aria-hidden", "true");
-  // one <i> per letter, so his entrance can type the shout out
-  const genChars: HTMLElement[] = [];
-  ["Hey, you", "forgot", "something!"].forEach((ln, li) => {
-    if (li) genSayEl.append(document.createElement("br"));
-    for (const ch of ln) {
-      const i = document.createElement("i");
-      i.textContent = ch;
-      i.className = "lp-say-ch";
-      genSayEl.append(i);
-      genChars.push(i);
-    }
-  });
-  genSayEl.addEventListener("click", () => void go(GENERAL));
-  host.append(genSayEl);
-  let bubbleOn = false;
-  function placeGenSay() {
-    const on = G.vis && G.to === null && !G.talked && !flying && (G.cut || (ready && atHome));
-    if (on !== bubbleOn) {
-      bubbleOn = on;
-      genSayEl.classList.toggle("lp-say-on", on);
-    }
-    if (on) placeBubble(genSayEl, G.x + G.ox + 0.5, GROUND - GEN_H - 1);
-  }
   async function say() {
     sayChars.forEach((c) => c.classList.remove("lp-say-ch"));
     sayEl.classList.add("lp-say-on");
@@ -1203,7 +1177,6 @@ export function createScene(opts: SceneOptions): Scene {
     goId = 0;
   async function go(t: Target) {
     if (locked || !atHome || destroyed) return;
-    if (t === GENERAL && !G.vis) return; // he hasn't made his entrance yet
     if (t === SIGN) {
       tlSeen = true;
       setFlag(TL_SEEN_KEY);
@@ -1221,8 +1194,6 @@ export function createScene(opts: SceneOptions): Scene {
       // face each other, then the page opens the dialogue
       P.dir = 1;
       G.dir = -1;
-      G.talked = true;
-      setFlag(GEN_TALKED_KEY);
       await tween(0.3, () => {});
       if (!destroyed && id === goId) opts.onTalk();
       return;
@@ -1291,45 +1262,81 @@ export function createScene(opts: SceneOptions): Scene {
       tween(0.2, (k) => {
         doorK[t.id] = 1 - k;
       });
-    if (!G.vis) {
-      // first time back out of a section: the General makes his entrance
-      if (!t.ground) void tween(0.5, () => {}).then(closeDoor);
-      await generalEntrance(focusOf(t));
-    } else {
-      await camTo(focusOf(t), camHome());
-      if (!t.ground) void closeDoor();
-    }
+    await camTo(focusOf(t), camHome());
+    if (!t.ground) void closeDoor();
     atHome = true;
     locked = false;
     tagEls.forEach((el) => el.classList.remove("lp-tag-on"));
     showTags(true);
   }
-  // The camera pans from the door down to the bottom right, follows the
-  // General marching in, holds while he shouts (letters typing out), then
-  // pulls back out to the whole pad.
-  let follow = false;
-  async function generalEntrance(from: Cam) {
-    await camTo(from, { x: GEN_X + 4, y: GROUND - 10, z: GEN_Z });
-    G.vis = true;
-    G.x = W - ox + 14; // just past the right edge of the screen
-    G.dir = -1;
-    follow = true;
-    await new Promise<void>((res) => {
-      G.to = GEN_X;
-      G.res = res;
-    });
-    follow = false;
-    genChars.forEach((c) => c.classList.remove("lp-say-ch"));
-    G.cut = true;
-    await tween(0.15, () => {});
-    await tween(0.9, (k) => {
-      const n = Math.ceil(k * genChars.length);
-      genChars.forEach((c, i) => c.classList.toggle("lp-say-ch", i < n));
-    });
-    await tween(1.3, () => {}); // he flexes while you read it
-    setFlag(GEN_IN_KEY);
-    await camTo(cam, camHome());
-    G.cut = false;
+  /* ---------- the first-visit tour (the page draws the General's lines) ---------- */
+  // The camera pans and zooms to whatever he is talking about. The dialogue box
+  // sits at the top of the screen, so each subject is framed a little below the middle.
+  let touring = false,
+    lookId = 0;
+  function tourCam(spot: TourSpot): Cam {
+    if (spot === "pad") return camHome();
+    let p: Pt, z: number;
+    if (spot === "general") {
+      p = { x: GEN_X - 4, y: GROUND - 10 };
+      z = GEN_Z;
+    } else if (spot === "badge-timeline") {
+      // the Dashboard door and the Timeline hologram together
+      p = { x: 80, y: 244 };
+      z = 1.9;
+    } else {
+      const s = SECTIONS.find((x) => x.id === spot)!;
+      p = { x: DOOR_X + 12, y: (s.top + s.bot) / 2 };
+      z = 2;
+    }
+    return { x: p.x, y: p.y - (H / z) * 0.1, z };
+  }
+  // Pans from wherever the camera is now; a newer look takes over from an older one.
+  function look(to: Cam) {
+    const id = ++lookId,
+      from = { ...cam };
+    return tween(reduce ? 0.4 : 0.9, (k) => {
+      if (id !== lookId) return;
+      const e = ease(k);
+      cam = { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, z: from.z * Math.pow(to.z / from.z, e) };
+    }).then(() => id === lookId);
+  }
+  const tagsShown = (on: boolean) => {
+    if (on) placeTags();
+    tagsEl.classList.toggle("lp-tags-off", !on);
+  };
+  function tourStart(): boolean {
+    if (touring || destroyed || flying || locked || !atHome || P.path.length) return false;
+    touring = true;
+    genTalking = true;
+    locked = true;
+    fast = false;
+    hovered = null;
+    return true;
+  }
+  async function tourLook(spot: TourSpot) {
+    if (!touring || destroyed) return;
+    tourFocus = spot === "badge-timeline" ? "badge" : spot === "quiz" || spot === "pitch" || spot === "invest" ? spot : null;
+    if (spot !== "pad") {
+      atHome = false;
+      tagsShown(false);
+    }
+    const done = await look(tourCam(spot));
+    if (done && spot === "pad" && touring) {
+      atHome = true;
+      tagsShown(true);
+    }
+  }
+  async function tourEnd() {
+    if (!touring || destroyed) return;
+    touring = false;
+    genTalking = false;
+    tourFocus = null;
+    if (await look(camHome())) {
+      atHome = true;
+      locked = false;
+      tagsShown(true);
+    }
   }
   // Intro after sign-up: the astronaut first fills about a third of the
   // screen, then walks to the rocket while the camera pulls back, so he
@@ -1403,7 +1410,7 @@ export function createScene(opts: SceneOptions): Scene {
       }
     }
     if (sx >= HOLO.x - 1 && sx <= HOLO.x + HOLO.w && sy >= HOLO.y - 1 && sy <= GROUND) return SIGN;
-    if (G.vis && Math.abs(sx - G.x - G.ox) <= 8 && sy >= GROUND - GEN_H - 4 && sy <= GROUND + 3) return GENERAL;
+    if (Math.abs(sx - G.x - G.ox) <= 8 && sy >= GROUND - GEN_H - 4 && sy <= GROUND + 3) return GENERAL;
     return null;
   }
   const onMove = (e: PointerEvent) => {
@@ -1637,7 +1644,6 @@ export function createScene(opts: SceneOptions): Scene {
     puffs = puffs.filter((p) => p.t < p.life);
     if (introCam) introFrame();
     else if (atHome) cam = camHome();
-    else if (follow) cam = { x: cam.x + (G.x - cam.x) * Math.min(1, dt * 5), y: cam.y, z: cam.z }; // keep the marching General in shot
     // compose world
     o.clearRect(0, 0, W, H); // transparent: the red sky shows through
     o.drawImage(bg, 0, 0);
@@ -1703,7 +1709,6 @@ export function createScene(opts: SceneOptions): Scene {
     sy = Math.max(0, Math.min(H - vh, sy));
     view = { x: sx, y: sy };
     placeSay();
-    placeGenSay();
     placeHurry(dt);
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, cv.width, cv.height);
@@ -1721,8 +1726,6 @@ export function createScene(opts: SceneOptions): Scene {
   showTags(false);
   if (opts.start.kind === "return") {
     const id = opts.start.id;
-    // no bubble if we just came back from his Internship Board
-    G.talked = G.talked || id === "internships";
     void stepOut(TARGETS.find((t) => t.id === id) ?? SIGN);
   } else if (opts.start.kind === "intro") void intro();
   else stand();
@@ -1739,6 +1742,9 @@ export function createScene(opts: SceneOptions): Scene {
       labelTags();
     },
     endTalk,
+    tourStart,
+    tourLook: (spot) => void tourLook(spot),
+    tourEnd: () => void tourEnd(),
     destroy() {
       destroyed = true;
       cancelAnimationFrame(raf);
@@ -1747,7 +1753,6 @@ export function createScene(opts: SceneOptions): Scene {
       removeEventListener("resize", resize);
       tagsEl.replaceChildren();
       sayEl.remove();
-      genSayEl.remove();
       hurryEl.remove();
       tweens.length = 0;
     },

@@ -77,10 +77,10 @@ export function GeneralTalk({ onDone }: { onDone: (open: boolean) => void }) {
   };
 
   return (
-    <div className="lp-talk" role="dialog" aria-modal="true" aria-label="The General" onClick={advance} onKeyDown={onKey}>
+    <div className="lp-talk" role="dialog" aria-modal="true" aria-label="General Rockie J" onClick={advance} onKeyDown={onKey}>
       <div ref={boxRef} className="lp-talk-box" tabIndex={-1}>
         <canvas ref={faceRef} className={`lp-talk-face ${mouthOpen ? "lp-talk-face-up" : ""}`} width={24} height={26} aria-hidden="true" />
-        <span className="lp-talk-name">General</span>
+        <span className="lp-talk-name">General Rockie J</span>
         <p className="sr-only" aria-live="polite">
           {line}
         </p>
