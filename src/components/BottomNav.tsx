@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { useStoredToken } from "@/lib/identity";
 import { investedKey, useStoredValue } from "@/lib/storage";
 import type { EventState } from "@/lib/types";
 import { useEventState } from "@/lib/useEventState";
@@ -53,18 +52,15 @@ const LINKS: { href: string; label: string; icon: string; color: string; live?: 
 // The launch pad is its own full-screen navigation (the rocket); /stage is the projector.
 // The badge page and the fuel bay (Invest) are rooms in the rocket with their own Exit,
 // and so is the Timeline hologram on the pad. So is the comms deck (Pitch), and the
-// Internship Board, where the talk with the General carries on.
-const HIDDEN_ON = ["/", "/register", "/admin", "/launchpad", "/stage", "/dashboard", "/invest", "/guess", "/timeline", "/pitch", "/internships"];
+// Internship Board, where the talk with the General carries on, and the QR
+// card page (one screen with its own Exit; strangers get "Join here" there).
+const HIDDEN_ON = ["/", "/register", "/admin", "/launchpad", "/stage", "/dashboard", "/invest", "/guess", "/timeline", "/pitch", "/internships", "/card"];
 
 export function BottomNav() {
   const pathname = usePathname();
   const { state } = useEventState();
   const invested = useStoredValue(state ? investedKey(state.event_epoch) : null) === "1";
-  const token = useStoredToken();
   if (HIDDEN_ON.includes(pathname)) return null;
-  // A scanned QR card can be opened by someone who never registered: the tabs
-  // would only send them to /register, so hide them there.
-  if (pathname === "/card" && !token) return null;
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-white/[0.09] bg-[#08060b]">
       <ul className="mx-auto flex max-w-md justify-between px-1 pb-[env(safe-area-inset-bottom)]">
