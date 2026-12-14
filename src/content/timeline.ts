@@ -34,7 +34,7 @@ export const TIMELINE: readonly TimelineItem[] = [
     time: "19:15",
     title: "Startup pitches",
     cue: "pitches",
-    description: "Aeruba, CommuMate, Folio and WEARÉ take the stage: a 3-minute pitch and 5 minutes of Q&A each. A short recall round after each team earns you extra capital.",
+    description: "Aeruba, CommuMate, Folio, WEARÉ and Cogita take the stage: a 3-minute pitch and 5 minutes of Q&A each. A short recall round after each team earns you extra capital.",
   },
   {
     time: "20:00",

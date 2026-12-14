@@ -8,7 +8,7 @@ import { SCREENING_BONUS } from "./constants";
 
 export type ScreeningResult = {
   correct: number; // right answers
-  total: number; // screening questions (8)
+  total: number; // screening questions (10)
   bonus: number; // yen added to the personal budget
 };
 

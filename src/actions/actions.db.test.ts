@@ -458,7 +458,7 @@ describe("recall rounds (F3)", () => {
       myScore: SCREENING_IDS.length + 3,
       myScreeningScore: SCREENING_IDS.length,
       myRecallScore: 3,
-      maxScore: 20,
+      maxScore: 25,
       myRank: 1,
     });
     expect(r.ok && r.data.revealed && r.data.leaderboard.map((row) => [row.name, row.score])).toEqual([
@@ -529,9 +529,9 @@ describe("Deal Screening bonus (2026-12-11)", () => {
     await setState({ guessing_open: true });
     const wrong = (id: string) => (SCREENING_ANSWERS[id] + 1) % 3;
     for (const [i, id] of SCREENING_IDS.entries()) {
-      await submitGuess(aiko, id, SCREENING_ANSWERS[id]); // 8/8
-      await submitGuess(ken, id, i < 6 ? SCREENING_ANSWERS[id] : wrong(id)); // 6/8
-      await submitGuess(mei, id, i < 3 ? SCREENING_ANSWERS[id] : wrong(id)); // 3/8
+      await submitGuess(aiko, id, SCREENING_ANSWERS[id]); // 10/10
+      await submitGuess(ken, id, i < 8 ? SCREENING_ANSWERS[id] : wrong(id)); // 8/10
+      await submitGuess(mei, id, i < 4 ? SCREENING_ANSWERS[id] : wrong(id)); // 4/10
     }
     // Still open: answers can change, so no bonus and nothing about them yet.
     const whileOpen = await getMyInvestments(aiko);
@@ -540,9 +540,9 @@ describe("Deal Screening bonus (2026-12-11)", () => {
 
     await setState({ guessing_open: false });
     for (const [token, correct, bonus] of [
-      [aiko, 8, 200_000],
-      [ken, 6, 100_000],
-      [mei, 3, 0],
+      [aiko, 10, 200_000],
+      [ken, 8, 100_000],
+      [mei, 4, 0],
     ] as const) {
       const r = await getMyInvestments(token);
       expect(r.ok && r.data.budget).toBe(BUDGET + bonus);
