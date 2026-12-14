@@ -1,24 +1,24 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { getMe } from "@/actions/attendee";
-import { getInvestingResults } from "@/actions/invest";
 import { GeneralTalk } from "@/components/launchpad/GeneralTalk";
+import { LaunchWrap } from "@/components/launchpad/LaunchWrap";
 import { QrMark, QrSheet } from "@/components/launchpad/QrSheet";
 import { startRedSky } from "@/components/launchpad/redSky";
-import { createScene, type Scene, type SceneStart, type TargetId } from "@/components/launchpad/scene";
+import { createScene, type LaunchBeat, type Scene, type SceneStart, type TargetId } from "@/components/launchpad/scene";
 import { useAttendeeQuery } from "@/lib/identity";
 import { INTERN_TYPE_KEY, isArchetypeId } from "@/lib/interntype";
-import { formatYen } from "@/lib/constants";
 import { investedKey, readStored, useStoredValue, writeStored } from "@/lib/storage";
 import { useEventState } from "@/lib/useEventState";
 
 const PATHS = ["/invest", "/pitch", "/guess", "/dashboard", "/timeline", "/internships"];
 const INTRO_SEEN_KEY = "jva:launchpad-intro";
-// The rocket lifts off once per event, the first time this phone sees the reveal.
+// The rocket lifts off once per event, the first time this phone sees the reveal
+// on the pad, and opens the Wrapped stories (2026-12-14; before that it showed
+// an Audience Award card, which is on the dashboard's Results tab anyway).
 const launchedKey = (epoch: string) => `jva:launched:${epoch}`;
 
 // The section the astronaut walked into last. When the phone comes back here,
@@ -105,28 +105,36 @@ export default function LaunchpadPage() {
     sceneRef.current?.setLit(lit);
   }, [lit]);
 
-  // Lift-off at the investing reveal, then the Audience Award on top of the sky.
-  const [award, setAward] = useState<{ name: string; total: number } | null>(null);
+  // Lift-off at the investing reveal: 3, 2, 1, lift-off and fireworks, then a
+  // "Wrapped is ready" card (`gone`: the rocket has left). Its button opens the
+  // stories; closing them, or "Later", lands the rocket.
+  const [beat, setBeat] = useState<LaunchBeat | null>(null);
+  const [gone, setGone] = useState(false);
+  const launching = beat !== null || gone;
   const epoch = state?.event_epoch;
   useEffect(() => {
     // `ready` = the astronaut is on the pad, so the scene exists and can fly.
-    if (!ready || !revealed || epoch === undefined || readStored(launchedKey(epoch))) return;
+    // Not while the QR card is up: the stories would open over it.
+    if (!ready || !revealed || qrOpen || epoch === undefined || readStored(launchedKey(epoch))) return;
     const scene = sceneRef.current;
     if (!scene) return;
     writeStored(launchedKey(epoch), "1");
     // No cleanup cancel: launching hides the doors, which flips `ready` and
     // re-runs this effect. A scene that was torn down meanwhile is skipped.
-    void Promise.all([scene.launch(), getInvestingResults().catch(() => null)]).then(([, r]) => {
+    void scene.launch(setBeat).then(() => {
       if (sceneRef.current !== scene) return;
-      const top = r?.ok && r.data.revealed ? r.data.ranking[0] : null;
-      if (top) setAward({ name: top.name, total: top.total });
-      else void scene.land();
+      setBeat(null);
+      setGone(true);
     });
-  }, [ready, revealed, epoch]);
-  const closeAward = () => {
-    setAward(null);
+  }, [ready, revealed, qrOpen, epoch]);
+  const endWrap = useCallback(() => {
+    setGone(false);
     void sceneRef.current?.land();
-  };
+  }, []);
+  const shareWrap = useCallback(() => {
+    setGone(false);
+    router.push("/dashboard#share");
+  }, [router]);
 
   // The scene runs only while this page is on screen. Cache Components keeps
   // the page around (hidden) after navigating away, which runs this cleanup,
@@ -168,6 +176,8 @@ export default function LaunchpadPage() {
       setReady(false);
       setTalking(false);
       setQrOpen(false);
+      setBeat(null);
+      setGone(false);
     };
   }, [router]);
 
@@ -187,7 +197,7 @@ export default function LaunchpadPage() {
       />
       <nav ref={tagsRef} aria-label="Rocket sections" className="lp-tags lp-tags-off" />
 
-      <header className="lp-hud">
+      <header className={`lp-hud${launching ? " lp-hud-off" : ""}`}>
         <div className="lp-chip lp-px lp-chip-logo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/jva-logo-white.png" alt="JVA" width={24} height={20} />
@@ -209,23 +219,15 @@ export default function LaunchpadPage() {
 
       {qrOpen && me && <QrSheet name={me.name} onClose={closeQr} />}
 
-      {award && (
-        <div className="lp-award" role="dialog" aria-modal="false" aria-labelledby="lp-award-title">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/jva-logo-white.png" alt="JVA" width={39} height={32} />
-          <p id="lp-award-title">Audience Award</p>
-          <b>{award.name}</b>
-          <span>{formatYen(award.total)} invested</span>
-          <div className="lp-award-btns">
-            <button type="button" className="lp-btn lp-btn-ghost" onClick={closeAward}>
-              Back to the pad
-            </button>
-            <Link href="/dashboard#results" className="lp-btn">
-              See results
-            </Link>
-          </div>
+      {beat !== null && (
+        <div className="lp-count" role="status">
+          <small>Investing closed · results are in</small>
+          <p key={beat} className={beat === "liftoff" ? "lp-count-go" : undefined}>
+            {beat === "liftoff" ? "Liftoff!" : beat}
+          </p>
         </div>
       )}
+      {launching && <LaunchWrap quizRevealed={!!state?.quiz_revealed} show={gone} onDone={endWrap} onShare={shareWrap} />}
 
       {talking && (
         <GeneralTalk

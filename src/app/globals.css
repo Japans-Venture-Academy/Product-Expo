@@ -626,11 +626,91 @@ html:has(.lp-scene, .ck-room, .fb-room, .tl-scene, .cd-room, .so-room, .ib-room)
   filter: drop-shadow(0 0 6px rgba(255, 40, 40, 0.35));
 }
 
-/* Audience Award card that drops in after the rocket lifts off */
-.lp-award {
+/* The lift-off at the investing reveal (2026-12-14): the chips step aside, a
+   countdown over the sky, then a card to open the Wrapped stories (ws-).
+   (Replaced the Audience Award card.) */
+.lp-hud-off .lp-chip {
+  opacity: 0;
+  pointer-events: none;
+}
+.lp-count {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 15%;
+  z-index: 5;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+  pointer-events: none;
+}
+.lp-count small {
+  font: 12px var(--font-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffd84a;
+  text-shadow:
+    0 2px 0 #0d0b18,
+    0 0 10px rgba(13, 11, 24, 0.8);
+}
+.lp-count p {
+  margin: 0;
+  font: 700 96px/1 var(--font-pixel);
+  color: #fff;
+  -webkit-text-stroke: 3px #0d0b18;
+  paint-order: stroke fill;
+  text-shadow:
+    0 6px 0 #0d0b18,
+    0 0 30px rgba(255, 60, 40, 0.55);
+  animation: lp-count-in 0.8s cubic-bezier(0.3, 1.6, 0.6, 1) both;
+}
+.lp-count p.lp-count-go {
+  font-size: 64px;
+  color: #ffd84a;
+  animation: lp-count-go 1.8s ease-out both;
+}
+@keyframes lp-count-in {
+  0% {
+    opacity: 0;
+    scale: 1.8;
+  }
+  25%,
+  80% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 0.85;
+  }
+}
+@keyframes lp-count-go {
+  0% {
+    opacity: 0;
+    scale: 0.4;
+  }
+  15% {
+    opacity: 1;
+    scale: 1.12;
+  }
+  25% {
+    scale: 1;
+  }
+  70% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -40px;
+  }
+}
+/* after the fireworks: the Wrapped is ready, tap to play (no pop-up out of nowhere) */
+.lp-ready {
   position: fixed;
   left: 50%;
-  top: 38%;
+  top: 42%;
   z-index: 6;
   width: min(86vw, 340px);
   translate: -50% -50%;
@@ -641,45 +721,70 @@ html:has(.lp-scene, .ck-room, .fb-room, .tl-scene, .cd-room, .so-room, .ib-room)
     0 0 0 4px #0d0b18,
     0 8px 0 4px rgba(0, 0, 0, 0.5),
     0 0 40px rgba(255, 26, 26, 0.35);
-  padding: 16px 14px 14px;
-  animation: lp-award-in 0.45s cubic-bezier(0.3, 1.6, 0.6, 1) both;
+  padding: 18px 16px 8px;
+  animation: lp-pop-in 0.45s cubic-bezier(0.3, 1.6, 0.6, 1) both;
 }
-@keyframes lp-award-in {
+.lp-ready-kick {
+  margin: 0;
+  font: 12px var(--font-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffd84a;
+}
+.lp-ready h2 {
+  margin: 6px 0 4px;
+  font: 600 30px/1.1 var(--font-pixel);
+  color: #fff;
+  text-shadow: 0 0 18px rgba(255, 170, 60, 0.45);
+}
+.lp-ready-text {
+  margin: 0 0 14px;
+  font-size: 15px;
+  color: #f3e3c3;
+}
+.lp-btn.lp-ready-play {
+  width: 100%;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  font-size: 14px;
+  animation: lp-ready-glow 1.6s ease-in-out infinite;
+}
+.lp-btn.lp-ready-play:disabled {
+  opacity: 0.6;
+  animation: none;
+}
+@keyframes lp-ready-glow {
+  50% {
+    box-shadow:
+      0 0 0 3px rgba(255, 216, 74, 0.6),
+      0 0 26px rgba(255, 216, 74, 0.55);
+  }
+}
+.lp-ready-later {
+  margin-top: 4px;
+  padding: 10px 14px;
+  font: 12px var(--font-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #c9bfd9;
+  background: none;
+  border: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-count p,
+  .lp-count p.lp-count-go,
+  .lp-ready,
+  .lp-btn.lp-ready-play {
+    animation: none;
+  }
+}
+/* the pop-in of the QR card */
+@keyframes lp-pop-in {
   from {
     opacity: 0;
     scale: 0.6;
   }
-}
-.lp-award img {
-  display: block;
-  height: 32px;
-  width: auto;
-  margin: 0 auto 10px;
-}
-.lp-award p {
-  margin: 0;
-  font: 12px var(--font-label);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #ffd84a;
-}
-.lp-award b {
-  display: block;
-  margin: 6px 0 2px;
-  font: 600 38px/1.1 var(--font-pixel);
-  color: #fff;
-  text-shadow: 0 0 18px rgba(255, 170, 60, 0.45);
-  overflow-wrap: anywhere;
-}
-.lp-award span {
-  font-size: 15px;
-  color: #f3e3c3;
-}
-.lp-award-btns {
-  display: flex;
-  gap: 8px;
-  justify-content: center;
-  margin-top: 14px;
 }
 .lp-btn.lp-btn-ghost {
   background: #14121c;
@@ -743,7 +848,7 @@ html:has(.lp-scene, .ck-room, .fb-room, .tl-scene, .cd-room, .so-room, .ib-room)
     0 8px 0 4px rgba(0, 0, 0, 0.5),
     0 0 40px rgba(255, 26, 26, 0.35);
   padding: 16px 14px 14px;
-  animation: lp-award-in 0.3s cubic-bezier(0.3, 1.6, 0.6, 1) both;
+  animation: lp-pop-in 0.3s cubic-bezier(0.3, 1.6, 0.6, 1) both;
 }
 .lp-qr-title {
   margin: 0;
@@ -1168,8 +1273,7 @@ html:has(.lp-scene, .ck-room, .fb-room, .tl-scene, .cd-room, .so-room, .ib-room)
   }
   .lp-tag i,
   .lp-tag-live,
-  .lp-hint::before,
-  .lp-award {
+  .lp-hint::before {
     animation: none;
   }
 }
