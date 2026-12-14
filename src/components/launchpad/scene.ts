@@ -38,12 +38,19 @@ export type SceneOptions = {
   onTalk: () => void;
 };
 
+/** The launch's beats, for the page's countdown text. */
+export type LaunchBeat = 3 | 2 | 1 | "liftoff";
+
 export type Scene = {
   /** Doors whose windows glow in their section colour (phases the evening has reached). */
   setLit: (ids: ReadonlySet<TargetId>) => void;
-  /** Lift-off: waits until the astronaut is on the pad, then flies the rocket off the top. */
-  launch: () => Promise<void>;
-  /** Brings a launched rocket back down onto the pad and re-enables the doors. */
+  /**
+   * The launch at the investing reveal: waits until the astronaut is on the pad,
+   * counts down (onBeat), lifts off and sets off fireworks where the rocket left
+   * the sky. Resolves after the first fireworks; they keep going until land().
+   */
+  launch: (onBeat?: (beat: LaunchBeat) => void) => Promise<void>;
+  /** Stops the fireworks, brings a launched rocket back down onto the pad and re-enables the doors. */
   land: () => Promise<void>;
   setLive: (ids: ReadonlySet<TargetId>) => void;
   /** The dialogue with the General closed: open = go to the Internship Board, else back to the pad. */
@@ -52,13 +59,14 @@ export type Scene = {
 };
 
 const SECTIONS: Target[] = [
-  // Top to bottom; read from the bottom up: Invest, your badge, Deal Screening,
-  // Pitch Meeting. The top section (40–76) has no door: Exit Day used to be
-  // there and is now the badge page's Results tab (removed 2026-12-12).
-  { id: "pitch", top: 78, bot: 114, floor: 112, label: "Pitch", path: "/pitch" },
-  { id: "quiz", top: 116, bot: 152, floor: 150, label: "Screening", path: "/guess" },
-  { id: "badge", top: 154, bot: 190, floor: 188, label: "Dashboard", path: "/dashboard" },
-  { id: "invest", top: 192, bot: 228, floor: 226, label: "Invest", path: "/invest" },
+  // Top to bottom; read from the bottom up, the order of the evening as you
+  // climb (2026-12-14): Dashboard, Deal Screening, Pitch Meeting, Invest. The
+  // top section (40–76) has no door: Exit Day used to be there and is now the
+  // dashboard's Results tab (removed 2026-12-12).
+  { id: "invest", top: 78, bot: 114, floor: 112, label: "Invest", path: "/invest" },
+  { id: "pitch", top: 116, bot: 152, floor: 150, label: "Pitch", path: "/pitch" },
+  { id: "quiz", top: 154, bot: 190, floor: 188, label: "Screening", path: "/guess" },
+  { id: "badge", top: 192, bot: 228, floor: 226, label: "Dashboard", path: "/dashboard" },
 ];
 const SIGN: Target = { id: "timeline", ground: true, label: "Timeline", path: "/timeline", top: 0, bot: 0, floor: 0 };
 // The General standing on the pad, right of the rocket: talking to him opens the Internship Board.
@@ -149,6 +157,8 @@ const FONT: Record<string, string> = {
   Z: "ccc..c.c.c..ccc",
 };
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+// Firework colours: the section signs' colours, JVA red and gold.
+const FIREWORK_COLS = ["#ff4d6d", "#a46bff", "#2ecc71", "#3fa9ff", "#e91d1d", "#ffd84a"];
 const textW = (t: string) => t.length * 4 - 1;
 const ease = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 
@@ -816,7 +826,8 @@ export function createScene(opts: SceneOptions): Scene {
       G.dist += sp;
     }
   }
-  type Puff = { x: number; y: number; vx: number; vy: number; r: number; life: number; t: number };
+  // drag slows a puff down (the lift-off cloud), grow is how fast it swells (px/s)
+  type Puff = { x: number; y: number; vx: number; vy: number; r: number; life: number; t: number; drag?: number; grow?: number };
   let puffs: Puff[] = [],
     puffT = 0,
     dustT = 0;
@@ -1463,7 +1474,10 @@ export function createScene(opts: SceneOptions): Scene {
   async function waitHome() {
     while (!destroyed && (locked || !atHome)) await tween(0.25, () => {});
   }
-  async function launch() {
+  // 3, 2, 1 (the engines cough into life on "1"), lift-off with a cloud of
+  // smoke rolling along the pad, the climb and fireworks in the sky it left.
+  // Then the page shows its "Wrapped is ready" card while the fireworks go on.
+  async function launch(onBeat?: (beat: LaunchBeat) => void) {
     if (flying) return;
     flying = true;
     await waitHome();
@@ -1476,17 +1490,80 @@ export function createScene(opts: SceneOptions): Scene {
       lift = LIFT_TOP;
       return;
     }
-    await tween(0.9, (k) => {
-      burn = k;
-      shake = k;
+    for (const n of [3, 2, 1] as const) {
+      onBeat?.(n);
+      await tween(0.8, (k) => {
+        if (n !== 1) return;
+        burn = 0.25 * k;
+        shake = 0.3 * k;
+      });
+    }
+    onBeat?.("liftoff");
+    billow();
+    await tween(0.6, (k) => {
+      burn = 0.25 + 0.75 * k;
+      shake = 0.3 + 0.7 * k;
     });
     await tween(2.4, (k) => {
       lift = LIFT_TOP * k * k * k;
       shake = 1 - k;
     });
+    for (let i = 0; i < 5; i++) {
+      burst(i);
+      await tween(0.3, () => {});
+    }
+    fireworksOn = !destroyed;
+    await tween(0.4, () => {});
+  }
+  // The cloud the engines push out along the pad at lift-off.
+  function billow() {
+    for (let i = 0; i < 26; i++) {
+      const side = i % 2 ? 1 : -1;
+      puffs.push({ x: CX + side * (4 + Math.random() * 30), y: 285 - Math.random() * 3, vx: side * (30 + Math.random() * 50), vy: -1 - Math.random() * 4, r: 2, life: 2.4 + Math.random(), t: 0, drag: 1.2, grow: 3 });
+    }
+  }
+  /* ---------- fireworks after lift-off ---------- */
+  // Pixel bursts that fall a little and fade, each in a section colour.
+  type Ember = { x: number; y: number; vx: number; vy: number; t: number; life: number; c: string };
+  let embers: Ember[] = [],
+    fireworksOn = false, // one now and then while the rocket is away
+    fwT = 0;
+  function burst(i: number) {
+    const x = 34 + ((i * 47 + Math.random() * 30) % 112),
+      y = 10 + Math.random() * 60,
+      c = FIREWORK_COLS[(i + Math.floor(Math.random() * 2)) % FIREWORK_COLS.length],
+      n = 32;
+    for (let j = 0; j < n; j++) {
+      const a = (j / n) * Math.PI * 2 + Math.random() * 0.2,
+        v = 28 + Math.random() * 18;
+      embers.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 1.1 + Math.random() * 0.5, c });
+    }
+  }
+  function drawEmbers(dt: number) {
+    for (const p of embers) {
+      p.t += dt;
+      const drag = Math.max(0, 1 - 1.8 * dt);
+      p.vx *= drag;
+      p.vy = p.vy * drag + 26 * dt; // gravity
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+    }
+    embers = embers.filter((p) => p.t < p.life);
+    if (fireworksOn && !reduce && (fwT -= dt) <= 0) {
+      fwT = 0.9 + Math.random() * 0.9;
+      burst(Math.floor(Math.random() * 6));
+    }
+    for (const p of embers) {
+      const f = p.t / p.life;
+      o.globalAlpha = 1 - f * f;
+      R(Math.round(p.x), Math.round(p.y), 1, 1, f < 0.12 ? "#fff" : p.c);
+      if (f < 0.35) R(Math.round(p.x - p.vx * 0.04), Math.round(p.y - p.vy * 0.04), 1, 1, p.c); // a short trail
+    }
+    o.globalAlpha = 1;
   }
   async function land() {
     if (!flying || destroyed) return;
+    fireworksOn = false;
     if (reduce) lift = 0;
     else {
       burn = 0.6;
@@ -1552,9 +1629,10 @@ export function createScene(opts: SceneOptions): Scene {
     HOLO.glitch = Math.max(0, HOLO.glitch - dt);
     for (const p of puffs) {
       p.t += dt;
+      if (p.drag) p.vx *= Math.max(0, 1 - p.drag * dt);
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.r = 1.5 + p.t * 1.6;
+      p.r = 1.5 + p.t * (p.grow ?? 1.6);
     }
     puffs = puffs.filter((p) => p.t < p.life);
     if (introCam) introFrame();
@@ -1611,6 +1689,7 @@ export function createScene(opts: SceneOptions): Scene {
     if (!flying) for (const s of SECTIONS) drawArm(s);
     drawPuffs();
     drawSparks(dt);
+    drawEmbers(dt);
     drawGeneral();
     drawPilot();
     drawHint();

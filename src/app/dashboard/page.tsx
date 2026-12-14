@@ -107,10 +107,11 @@ export default function DashboardPage() {
   const { state } = useEventState();
   const [tab, setTab] = useState<Tab>("mission");
 
-  // "See results" links open this page on the Results tab (#results).
+  // "See results" links open this page on the Results tab (#results), and so
+  // does #share (the launch pad's Wrapped stories: Wrapped scrolls to the image).
   // Runs again each time the page is shown (Cache Components keeps it mounted).
   useEffect(() => {
-    const pick = () => setTab(window.location.hash === "#results" ? "results" : "mission");
+    const pick = () => setTab(window.location.hash === "#results" || window.location.hash === "#share" ? "results" : "mission");
     pick();
     window.addEventListener("hashchange", pick);
     return () => window.removeEventListener("hashchange", pick);

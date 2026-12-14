@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 
 import { getQuizResults } from "@/actions/guess";
@@ -93,16 +93,39 @@ function slidesFor(wrap: Revealed, score: Score): Slide[] {
   return slides;
 }
 
-export function Wrapped({ quizRevealed }: { quizRevealed: boolean }) {
+export type WrapView = { wrap: Revealed; score: Score; slides: Slide[] };
+
+/**
+ * This phone's Wrapped, loaded on mount (getMyWrap, plus the Deal Screening
+ * score once the quiz is revealed): null while loading, "none" when there is
+ * nothing to show (investing isn't revealed yet, or the call failed).
+ * Used by the dashboard's Results tab and by the launch pad's lift-off.
+ */
+export function useWrap(quizRevealed: boolean): WrapView | "none" | null {
   const { result } = useAttendeeQuery(getMyWrap);
   const { result: quiz } = useAttendeeQuery(getQuizResults, quizRevealed);
+  // the same object until a result changes (the launch pad hands it up through an effect)
+  return useMemo(() => {
+    if (!result || (quizRevealed && !quiz)) return null;
+    if (!result.ok || !result.data.revealed) return "none";
+    const wrap = result.data;
+    const q = quiz?.ok && quiz.data.revealed ? quiz.data : null;
+    const score: Score = q ? { score: q.myScore, max: q.maxScore, rank: q.myRank, of: q.entrants } : null;
+    return { wrap, score, slides: slidesFor(wrap, score) };
+  }, [result, quiz, quizRevealed]);
+}
+
+export function Wrapped({ quizRevealed }: { quizRevealed: boolean }) {
+  const view = useWrap(quizRevealed);
   const [playing, setPlaying] = useState(false);
   const shareRef = useRef<HTMLDivElement>(null);
-  if (!result?.ok || !result.data.revealed) return null; // the rest of Exit Day still shows
-  const wrap = result.data;
-  const q = quiz?.ok && quiz.data.revealed ? quiz.data : null;
-  const score: Score = q ? { score: q.myScore, max: q.maxScore, rank: q.myRank, of: q.entrants } : null;
-  const slides = slidesFor(wrap, score);
+  const loaded = !!view && view !== "none";
+  // "Get my share image" at the end of the launch pad's stories opens /dashboard#share.
+  useEffect(() => {
+    if (loaded && window.location.hash === "#share") shareRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [loaded]);
+  if (!view || view === "none") return null; // the rest of Exit Day still shows
+  const { wrap, score, slides } = view;
 
   return (
     <section aria-labelledby="wrapped-title">
