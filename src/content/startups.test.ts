@@ -6,8 +6,8 @@ import { RECALL_QUESTIONS, SCREENING_IDS, STARTUPS } from "@/content/startups";
 import { BRIEF_FIELDS } from "@/lib/brief";
 
 describe("STARTUPS", () => {
-  it("has 4 startups with unique ids and 3 quiz options each", () => {
-    expect(STARTUPS).toHaveLength(4);
+  it("has 5 startups with unique ids and 3 quiz options each", () => {
+    expect(STARTUPS).toHaveLength(5);
     expect(new Set(STARTUPS.map((s) => s.id)).size).toBe(STARTUPS.length);
     for (const startup of STARTUPS) {
       expect(startup.quizOptions).toHaveLength(3);

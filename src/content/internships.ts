@@ -1,6 +1,6 @@
 import type { Sector } from "./sectors";
 
-// The 4 cohort startups are hiring at their booths during networking (expo site,
+// The 5 cohort startups are hiring at their booths during networking (expo site,
 // 2026-12-10). The exact roles aren't public yet, so each entry points people to
 // the booth. Add other companies with a booth here once the organizers confirm
 // the list (EXPO_CHANGES.md §5). Attendees are recommended the internship with
@@ -49,6 +49,14 @@ export const INTERNSHIPS: readonly Internship[] = [
     role: "Internships & startup roles",
     sectors: ["AI", "Consumer"],
     description: "Meet Konstantin, Gia Linh and Enkhtselmeg and ask what they're hiring for.",
+    booth: BOOTH,
+  },
+  {
+    id: "cogita-booth",
+    company: "Cogita",
+    role: "Internships & startup roles",
+    sectors: ["AI"], // PLACEHOLDER until Cogita confirms
+    description: "Meet the Cogita team and ask what they're hiring for.",
     booth: BOOTH,
   },
 ];

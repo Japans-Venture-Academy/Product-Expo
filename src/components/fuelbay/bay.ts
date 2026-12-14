@@ -1,7 +1,7 @@
-// The Term Sheet (/invest) is the rocket's fuel bay: four big glass tanks,
+// The Term Sheet (/invest) is the rocket's fuel bay: big glass tanks,
 // one per startup, each filling with that startup's own colour of fuel. The
-// astronaut stands at the console in front of them, seen from behind: four
-// faders side by side just above his head, a big red Invest button beside
+// astronaut stands at the console in front of them, seen from behind: a
+// fader per tank side by side just above his head, a big red Invest button beside
 // them that he slaps, and the clutter of a working desk around them (gauge,
 // switches, a mug, a little screen). The page (React) owns the numbers;
 // this canvas draws the room and animates the fuel towards them.
@@ -23,7 +23,7 @@ export const PX = 3;
 const FPS = 30;
 const MAX_CONTENT_W = 216; // art px; wider windows show more wall
 const PLATE = 13; // name plate rows under each tank (the plate itself is DOM)
-const FADER_GAP = 14; // art px between the faders' slots
+const FADER_GAP = 14; // art px between the faders' slots (closer with 5+ tanks)
 const BTN_R = 9; // the red button's dome
 
 const rand = Math.random;
@@ -1176,12 +1176,15 @@ export function startFuelBay({ room, canvas, hud, bar, tanks: specs, reduceMotio
     colR = [];
     tc = [];
     fx = [];
+    // the faders and the red button right of them must stay inside the
+    // content: with five tanks on a narrow phone they stand a little closer
+    const gap = clamp(Math.floor(((CW / 2 - 32) * 2) / Math.max(1, N - 1)), 12, FADER_GAP);
     for (let i = 0; i < N; i++) {
       colL.push(Math.round(g0 + spacing * i));
       colR.push(Math.round(g0 + spacing * (i + 1)));
       tc.push(Math.round(g0 + spacing * (i + 0.5)));
       // the faders side by side, centred over his head
-      fx.push(cx + Math.round(FADER_GAP * (i - (N - 1) / 2)) + 1);
+      fx.push(cx + Math.round(gap * (i - (N - 1) / 2)) + 1);
     }
     // the red button beside them, its bottom on the panel's bottom
     btnX = fx[N - 1] + 8 + 2 + BTN_R + 3;

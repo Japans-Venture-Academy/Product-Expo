@@ -53,7 +53,7 @@ type Props = {
   lock?: { title: string; sub: string } | null;
 };
 
-// The Term Sheet as a room in the rocket: four glass fuel tanks over a
+// The Term Sheet as a room in the rocket: a glass fuel tank per startup over a
 // console of faders and a big red button, the astronaut working them from
 // behind (canvas: bay.ts). The tank tap areas, name plates, faders and button
 // are DOM, laid over the art where bay.ts says. Styles: the fb- classes in
@@ -199,7 +199,7 @@ export function FuelBay({ startups, budget, step, enabled, onChange, onOpenInfo,
                 {s.locked ? (
                   <span className="fb-plate-amount fb-plate-own">Your startup</span>
                 ) : (
-                  <output className={`fb-plate-amount${s.amount > 0 ? "" : " fb-plate-zero"}`} data-testid={`amount-${s.id}`}>
+                  <output className={`fb-plate-amount${s.amount > 0 ? "" : " fb-plate-zero"}${s.amount >= 1_000_000 ? " fb-plate-long" : ""}`} data-testid={`amount-${s.id}`}>
                     {formatYen(s.amount)}
                   </output>
                 )}
@@ -259,7 +259,7 @@ export function FuelBay({ startups, budget, step, enabled, onChange, onOpenInfo,
   );
 }
 
-// Investing isn't open: a steel locking bar is clamped across the four faders
+// Investing isn't open: a steel locking bar is clamped across the faders
 // with a padlock and a tag hanging off it, and a hinged cover with its own
 // padlock sits over the red button. When investing opens, the padlocks spring
 // open, the bar drops away and the cover flips up.

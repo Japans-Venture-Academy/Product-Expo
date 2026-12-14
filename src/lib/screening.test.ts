@@ -6,8 +6,8 @@ import { screeningBonus, screeningResult } from "@/lib/screening";
 import { earnedStamps, type StampProgress } from "@/lib/stamps";
 
 describe("Deal Screening bonus (2026-12-11)", () => {
-  it("pays by tier: 8/8 +¥200k, 6–7 +¥100k, 4–5 +¥50k, below 4 nothing", () => {
-    expect([8, 7, 6, 5, 4, 3, 0].map(screeningBonus)).toEqual([
+  it("pays by tier: 10/10 +¥200k, 8–9 +¥100k, 5–7 +¥50k, below 5 nothing", () => {
+    expect([10, 9, 8, 7, 5, 4, 0].map(screeningBonus)).toEqual([
       200_000, 100_000, 100_000, 50_000, 50_000, 0, 0,
     ]);
   });
@@ -22,7 +22,7 @@ describe("Deal Screening bonus (2026-12-11)", () => {
     expect(screeningResult({ a: 0, "a-n": 1, b: 2, "b-n": 0 }, key)).toEqual({
       correct: 4,
       total: 4,
-      bonus: 50_000,
+      bonus: 0,
     });
     expect(screeningResult({ a: 1, b: 2 }, key)).toEqual({ correct: 1, total: 4, bonus: 0 });
     expect(screeningResult({}, key)).toMatchObject({ correct: 0 });
@@ -31,7 +31,7 @@ describe("Deal Screening bonus (2026-12-11)", () => {
 
 describe("Sharp Eye bonus stamp", () => {
   const base: StampProgress = {
-    screened: 8,
+    screened: 10,
     recallBonus: 0,
     perfectRounds: 0,
     asked: 0,

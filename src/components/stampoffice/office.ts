@@ -2,7 +2,7 @@
 // astronaut like the badge cockpit, the fuel bay and the comms deck. On the
 // wall: the stamp card and, under it, the big screen. Under that is his desk:
 // the cassette reader in front of him (a chunky beige machine with a door in
-// its front) and, beside it, a little upright holder where four cassettes lie
+// its front) and, beside it, a little upright holder where the cassettes lie
 // flat on top of each other, one per startup. Only their edges show: each in
 // its startup's colour, with a paper label carrying the name (the label's
 // text is DOM, so it stays sharp).
@@ -40,7 +40,6 @@ const CAS_H = 5;
 const CAS_END = 3; // the plastic at each end of the spine (the label is between)
 const PITCH = CAS_H + 1; // a cassette and the thin shelf under it, in the holder
 const HOLDER_W = CAS_W + 2;
-const HOLDER_H = 1 + PITCH * 4 + 1; // top cap, four places, base
 const DOOR_W = CAS_W + 2; // the reader's door, in its front
 const DOOR_H = CAS_H + 2;
 const DRIVE_HALF = 20; // the reader, each side of its centre
@@ -226,6 +225,7 @@ export function startOffice({
   if (!bctx || !fctx) return noop;
 
   const N = colors.length;
+  const HOLDER_H = 1 + PITCH * N + 1; // top cap, a place per startup, base
   const tones = colors.map((hex) => {
     const c = rgb(hex);
     return { c, hi: mix(c, WHITE, 0.45), deep: mix(c, BLACK, 0.45) };
