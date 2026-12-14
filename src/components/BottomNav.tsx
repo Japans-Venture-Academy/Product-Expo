@@ -47,7 +47,7 @@ const LINKS: { href: string; label: string; icon: string; color: string; live?: 
   { href: "/guess", label: "Screening", icon: "quiz", color: "#a46bff", live: (s) => s.guessing_open || s.recall_round !== null },
   { href: "/pitch", label: "Pitch", icon: "pitch", color: "#ff4d6d", live: (s) => s.qa_open },
   { href: "/invest", label: "Invest", icon: "invest", color: "#2ecc71", live: (s, done) => s.investing_open && !done.invested },
-  { href: "/dashboard", label: "Badge", icon: "badge", color: "#3fa9ff" },
+  { href: "/dashboard", label: "Dashboard", icon: "badge", color: "#3fa9ff" },
 ];
 
 // The launch pad is its own full-screen navigation (the rocket); /stage is the projector.

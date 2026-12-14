@@ -57,7 +57,7 @@ const SECTIONS: Target[] = [
   // there and is now the badge page's Results tab (removed 2026-12-12).
   { id: "pitch", top: 78, bot: 114, floor: 112, label: "Pitch", path: "/pitch" },
   { id: "quiz", top: 116, bot: 152, floor: 150, label: "Screening", path: "/guess" },
-  { id: "badge", top: 154, bot: 190, floor: 188, label: "Badge", path: "/dashboard" },
+  { id: "badge", top: 154, bot: 190, floor: 188, label: "Dashboard", path: "/dashboard" },
   { id: "invest", top: 192, bot: 228, floor: 226, label: "Invest", path: "/invest" },
 ];
 const SIGN: Target = { id: "timeline", ground: true, label: "Timeline", path: "/timeline", top: 0, bot: 0, floor: 0 };
