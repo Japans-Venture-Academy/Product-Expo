@@ -480,27 +480,12 @@ export function createScene(opts: SceneOptions): Scene {
   let lit: ReadonlySet<TargetId> = new Set();
   const litK: Partial<Record<TargetId, number>> = {};
   let hovered: Target | null = null;
-  // Inviting doors: while the astronaut waits on the pad, one door at a time
-  // (bottom up) slides partly open, warm light pours out onto the walkway,
-  // then it closes again. No text needed: it reads as "you can go in here".
-  // The slide stays quick; the doors take turns slowly, with a quiet gap
-  // between one door closing and the next opening.
-  const INVITE_GAP = 4.5,
-    INVITE_LOOP = INVITE_GAP * SECTIONS.length;
-  function inviteK(s: Target) {
-    if (!(ready && atHome && !locked && !flying && !P.path.length)) return 0;
-    if (reduce) return 0.3;
-    const i = SECTIONS.length - 1 - SECTIONS.indexOf(s),
-      ph = (((time - 1 - i * INVITE_GAP) % INVITE_LOOP) + INVITE_LOOP) % INVITE_LOOP;
-    const e = (t: number) => t * t * (3 - 2 * t);
-    if (ph < 0.6) return 0.7 * e(ph / 0.6);
-    if (ph < 1.8) return 0.7;
-    if (ph < 2.4) return 0.7 * (1 - e((ph - 1.8) / 0.6));
-    return 0;
-  }
+  // Doors stay shut while the astronaut waits; they only open when he walks
+  // through one. (The "inviting doors" that slid open one at a time were
+  // removed on 2026-12-14 at the owner's request.)
   function drawDoor(s: Target) {
     const y0 = s.floor - 11,
-      inv = doorK[s.id] ? 0 : inviteK(s),
+      inv = 0,
       k = Math.max(doorK[s.id] ?? 0, inv),
       // every door looks the same (plain white); live phases show on the signs instead
       lk = 0,
