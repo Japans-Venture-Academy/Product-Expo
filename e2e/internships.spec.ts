@@ -23,7 +23,10 @@ test("intern-type quiz ends with a link to the JVA Internship Board", async ({ p
   await flip.click();
   await expect(flip).toHaveAttribute("aria-pressed", "true");
 
-  // Remembered on this phone, and can be retaken.
+  // Remembered on this phone, and can be retaken. Reduced motion stops the
+  // iPad's endless "peek" slide: a click that lands as it starts misses the
+  // moving Retake button (flaky in CI on 2026-12-15).
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
   await expect(page.getByRole("heading", { name: "The Hustler" })).toBeVisible();
   await page.getByRole("button", { name: "Retake the quiz" }).click();

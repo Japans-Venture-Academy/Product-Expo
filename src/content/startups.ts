@@ -47,6 +47,51 @@ export type Startup = {
 
 export const STARTUPS = [
   {
+    id: "folio",
+    name: "Folio",
+    color: "#38bdf8",
+    tag: "Edtech",
+    sectors: ["Edtech", "SaaS"],
+    hook: "Your CV starts before graduation",
+    facts: [
+      "Built by team Three Musketeers: Rino, Aryyan, Aung and Jason",
+      "Made for university students",
+      "Connects students with companies",
+    ],
+    quizOptions: [
+      "Short company projects that give international students real work experience",
+      "A job board that translates Japanese job ads for international students",
+      "A mock-interview coach that prepares international students for Japanese job interviews",
+    ],
+    number: {
+      id: "folio-n",
+      lens: "Market size",
+      question: "About how many international students live in Japan?",
+      options: ["40,000", "400,000", "4 million"],
+    },
+    recall: [
+      {
+        id: "folio-q1",
+        question: "What does Folio give students?",
+        options: [
+          "Cheaper textbooks through a student marketplace",
+          "Scholarships to study abroad for a semester",
+          "Hands-on experience from short company projects",
+        ],
+      },
+      {
+        id: "folio-q2",
+        question: "Folio has a free plan. What does its paid plan cost?",
+        options: ["¥799 a month", "¥1,980 a month", "¥4,980 a month"],
+      },
+      {
+        id: "folio-q3",
+        question: "What is the Folio team called?",
+        options: ["Three Musketeers", "Random Koreans", "Beauty Power"],
+      },
+    ],
+  },
+  {
     id: "aeruba",
     name: "Aeruba",
     color: "#f472b6",
@@ -129,51 +174,6 @@ export const STARTUPS = [
         id: "commumate-q3",
         question: "What is the CommuMate team called?",
         options: ["Random Koreans", "Kohkis", "Three Musketeers"],
-      },
-    ],
-  },
-  {
-    id: "folio",
-    name: "Folio",
-    color: "#38bdf8",
-    tag: "Edtech",
-    sectors: ["Edtech", "SaaS"],
-    hook: "Your CV starts before graduation",
-    facts: [
-      "Built by team Three Musketeers: Rino, Aryyan, Aung and Jason",
-      "Made for university students",
-      "Connects students with companies",
-    ],
-    quizOptions: [
-      "Short company projects that give international students real work experience",
-      "A job board that translates Japanese job ads for international students",
-      "A mock-interview coach that prepares international students for Japanese job interviews",
-    ],
-    number: {
-      id: "folio-n",
-      lens: "Market size",
-      question: "About how many international students live in Japan?",
-      options: ["40,000", "400,000", "4 million"],
-    },
-    recall: [
-      {
-        id: "folio-q1",
-        question: "What does Folio give students?",
-        options: [
-          "Cheaper textbooks through a student marketplace",
-          "Scholarships to study abroad for a semester",
-          "Hands-on experience from short company projects",
-        ],
-      },
-      {
-        id: "folio-q2",
-        question: "Folio has a free plan. What does its paid plan cost?",
-        options: ["¥799 a month", "¥1,980 a month", "¥4,980 a month"],
-      },
-      {
-        id: "folio-q3",
-        question: "What is the Folio team called?",
-        options: ["Three Musketeers", "Random Koreans", "Beauty Power"],
       },
     ],
   },

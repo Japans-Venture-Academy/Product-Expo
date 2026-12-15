@@ -115,17 +115,23 @@ export function remoteSteps(teams: readonly Team[], timeline: readonly TimelineI
     },
     {
       label: "Investing closed",
-      detail: "Investing closes and the Deal Screening answers go out. Networking time.",
-      do: [phase("investing_open", false), phase("quiz_revealed", true), at("networking")],
-      undo: [phase("quiz_revealed", false), phase("investing_open", true), at("invest")],
+      detail: "Investing closes and the Deal Screening answers go out. Booths promo and Shaha's speech.",
+      do: [phase("investing_open", false), phase("quiz_revealed", true)],
+      undo: [phase("quiz_revealed", false), phase("investing_open", true)],
       confirm: "Close investing? Phones can't change their portfolio after this.",
     },
     {
       label: "Results revealed",
       detail: "Exit Day on phones; press Space on the stage to reveal the Audience Award.",
       do: [phase("investing_revealed", true), at("results")],
-      undo: [phase("investing_revealed", false), at("networking")],
+      undo: [phase("investing_revealed", false), at("invest")],
       confirm: "Reveal the investment results on every phone and the stage?",
+    },
+    {
+      label: "Networking",
+      detail: "After the closing and group photo. Phones' timeline shows Networking.",
+      do: [at("networking")],
+      undo: [at("results")],
     },
   );
   return steps;
@@ -135,10 +141,13 @@ export function remoteSteps(teams: readonly Team[], timeline: readonly TimelineI
 // reached. Nothing is stored, so a reload or a second admin phone agrees, and
 // the switches further down the admin page still work alongside the remote.
 export function remoteStepIndex(state: RemoteState, teams: readonly Team[], timeline: readonly TimelineItem[]): number {
-  const last = 3 + teams.length * 4 + 2;
-  if (state.investing_revealed) return last;
-  if (state.investing_open) return last - 2;
-  if (state.quiz_revealed) return last - 1;
+  const last = 3 + teams.length * 4 + 3;
+  if (state.investing_revealed) {
+    const networking = timeline.findIndex((i) => i.cue === "networking");
+    return state.timeline_now !== null && state.timeline_now >= networking ? last : last - 1;
+  }
+  if (state.investing_open) return last - 3;
+  if (state.quiz_revealed) return last - 2;
   for (let i = teams.length - 1; i >= 0; i--) {
     const id = teams[i].id;
     const base = 3 + i * 4;

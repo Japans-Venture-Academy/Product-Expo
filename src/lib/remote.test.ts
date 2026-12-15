@@ -42,7 +42,7 @@ const steps = remoteSteps(STARTUPS, TIMELINE);
 
 describe("host remote", () => {
   it("has the run of show in order: doors, 4 steps per team, then investing and results", () => {
-    expect(steps).toHaveLength(3 + STARTUPS.length * 4 + 3);
+    expect(steps).toHaveLength(3 + STARTUPS.length * 4 + 4);
     expect(steps.map((s) => s.label).slice(0, 7)).toEqual([
       "Before doors",
       "Doors open",
@@ -52,7 +52,8 @@ describe("host remote", () => {
       `${STARTUPS[0].name} recall round`,
       `${STARTUPS[0].name} round results`,
     ]);
-    expect(steps.at(-1)?.label).toBe("Results revealed");
+    expect(steps.at(-2)?.label).toBe("Results revealed");
+    expect(steps.at(-1)?.label).toBe("Networking");
   });
 
   it("▶ moves exactly one step forward, from the reset state to the results", () => {
@@ -84,7 +85,7 @@ describe("host remote", () => {
       expect(s.noUndo).toBeTruthy();
     }
     for (const s of steps.filter((s) => s.do.some((op) => op.kind === "recall-close"))) expect(s.confirm).toBeTruthy();
-    expect(steps.at(-1)?.confirm).toBeTruthy();
+    expect(steps.at(-2)?.confirm).toBeTruthy();
   });
 
   it("moves the phones' timeline along: every cue is reached in order, and ◀ puts it back", () => {
@@ -111,6 +112,6 @@ describe("host remote", () => {
     // Results stay on the last closed team until the next pitch is set.
     expect(remoteStepIndex({ ...start, current_pitch: STARTUPS[0].id, recall_closed: [STARTUPS[0].id] }, STARTUPS)).toBe(6);
     expect(remoteStepIndex({ ...start, current_pitch: STARTUPS[1].id, recall_closed: [STARTUPS[0].id] }, STARTUPS)).toBe(7);
-    expect(remoteStepIndex({ ...start, recall_closed: STARTUPS.map((s) => s.id), investing_open: true }, STARTUPS)).toBe(steps.length - 3);
+    expect(remoteStepIndex({ ...start, recall_closed: STARTUPS.map((s) => s.id), investing_open: true }, STARTUPS)).toBe(steps.length - 4);
   });
 });

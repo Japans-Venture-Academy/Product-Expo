@@ -236,7 +236,7 @@ function InvestingClosed({ progress, hidden }: { progress: StageData["progress"]
   return (
     <div className="text-center">
       <Label>Term sheets are in</Label>
-      <Big className="mt-[3vh] text-[12vh]">The Audience Award is revealed at 20:50.</Big>
+      <Big className="mt-[3vh] text-[12vh]">The Audience Award is revealed at 20:15.</Big>
       <p className="mt-[5vh] text-[5vh] font-bold tabular-nums">
         {progress && !hidden ? `${plural(progress.investorCount, "investor")} · ${formatYen(progress.totalDeployed)} deployed` : "\u00a0"}
       </p>
