@@ -254,7 +254,9 @@ test("the whole event, end to end", async ({ browser }) => {
     // Not all placed (2026-12-15): the button looks dim and only explains when pressed.
     const early = aiko.getByRole("button", { name: "Allocate your whole fund to invest" });
     await expect(early).toHaveAttribute("aria-disabled", "true");
-    await early.click();
+    // force: Playwright treats aria-disabled as "not clickable" and would wait
+    // forever; a real tap goes through and gets the note.
+    await early.click({ force: true });
     await expect(aiko.getByText("Fill the tanks first: ¥500,000 still to place.")).toBeVisible();
     await expect(aiko.getByRole("dialog", { name: "Term sheet" })).toHaveCount(0);
     await addSteps(aiko, "Folio", 10); // ¥500,000: fully allocated
