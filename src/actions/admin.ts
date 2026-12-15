@@ -46,6 +46,10 @@ export type AdminOverview = {
   recallAnswerers: number;
   // One-tap investment reasons per startup: counts only, for the founders.
   reasons: ReasonSummary[];
+  // Yen invested so far (2026-12-15): the total and each startup's sum and
+  // number of backers, in STARTUPS order. Organizers only: phones still see
+  // nothing per startup until the reveal.
+  invested: { total: number; byStartup: { startupId: string; amount: number; backers: number }[] };
 };
 
 export async function getAdminOverview(): Promise<ActionResult<AdminOverview>> {
@@ -109,6 +113,13 @@ export async function getAdminOverview(): Promise<ActionResult<AdminOverview>> {
         investments,
         reasons,
       ),
+      invested: {
+        total: investments.reduce((sum, i) => sum + i.amount, 0),
+        byStartup: STARTUPS.map((s) => {
+          const rows = investments.filter((i) => i.startup_id === s.id && i.amount > 0);
+          return { startupId: s.id, amount: rows.reduce((sum, i) => sum + i.amount, 0), backers: rows.length };
+        }),
+      },
     });
   });
 }

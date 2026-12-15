@@ -10,51 +10,51 @@ import type { TourSpot } from "./scene";
 const STEPS: { spot: TourSpot; room?: { name: string; color: string }; text: string }[] = [
   {
     spot: "general",
-    text: "Welcome, recruit! You have ¥1,000,000 to invest in 5 startups.",
+    text: "Welcome, recruit! You have ¥1,000,000 to invest.",
   },
   {
     spot: "pad",
-    text: "Tap a room to go in. LIVE means it’s open.",
+    text: "Tap a room to enter. LIVE = open.",
   },
   {
     spot: "sky",
     room: { name: "Run faster", color: "#ffffff" },
-    text: "Tap the sky to make him run.",
+    text: "Tap the sky to run.",
   },
   {
     spot: "qr",
     room: { name: "Your QR", color: "#f3e3c3" },
-    text: "Tap your name. Let people scan it to swap contacts.",
+    text: "Tap your name to share your QR.",
   },
   {
     spot: "quiz",
     room: { name: "Screening", color: "#c39bff" },
-    text: "Guess what each startup does. Closes when pitches start.",
+    text: "Guess what each startup does.",
   },
   {
     spot: "quiz",
     room: { name: "Screening", color: "#c39bff" },
-    text: "5 right: +⁠¥50k. 8 right: +⁠¥100k. All 10: +⁠¥200k.",
+    text: "More right answers, more money.",
   },
   {
     spot: "pitch",
     room: { name: "Pitch", color: "#ff7a92" },
-    text: "Ask the founders questions during their pitch.",
+    text: "Ask the founders questions.",
   },
   {
     spot: "quiz",
     room: { name: "Recall round", color: "#ff4d4d" },
-    text: "After each pitch, your phone flashes red. Answer 3 questions in Screening for up to +⁠¥200k.",
+    text: "Phone flashes red? Answer fast for up to +⁠¥200k.",
   },
   {
     spot: "invest",
     room: { name: "Invest", color: "#2ecc71" },
-    text: "Split your money. The startup with the most wins the Audience Award.",
+    text: "Split your money. Most-funded wins.",
   },
   {
     spot: "badge",
     room: { name: "Dashboard", color: "#8fd0ff" },
-    text: "Your stamps and results.",
+    text: "Stamps and results.",
   },
   {
     spot: "timeline",
@@ -64,7 +64,7 @@ const STEPS: { spot: TourSpot; room?: { name: string; color: string }; text: str
   {
     spot: "general",
     room: { name: "Internship Board", color: "#ffd84a" },
-    text: "Tap me for a 1-minute intern quiz. Dismissed!",
+    text: "Tap me for an intern quiz. Dismissed!",
   },
 ];
 

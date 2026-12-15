@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { AnnouncementOverlay } from "@/components/AnnouncementOverlay";
 import { BottomNav } from "@/components/BottomNav";
 import { ConnectionBanner } from "@/components/ConnectionBanner";
+import { QaAlert } from "@/components/QaAlert";
 import { EventStateProvider } from "@/lib/useEventState";
 
 import "./globals.css";
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <ConnectionBanner />
           {children}
           <BottomNav />
+          <QaAlert />
           <AnnouncementOverlay />
         </EventStateProvider>
       </body>

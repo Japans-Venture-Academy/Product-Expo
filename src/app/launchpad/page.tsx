@@ -6,21 +6,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getMe } from "@/actions/attendee";
 import { GeneralTalk } from "@/components/launchpad/GeneralTalk";
 import { LaunchTour, TOUR_KEY } from "@/components/launchpad/LaunchTour";
-import { LaunchWrap } from "@/components/launchpad/LaunchWrap";
 import { QrMark, QrSheet } from "@/components/launchpad/QrSheet";
 import { startRedSky } from "@/components/launchpad/redSky";
 import { createScene, type LaunchBeat, type Scene, type SceneStart, type TargetId, type TourSpot } from "@/components/launchpad/scene";
 import { useAttendeeQuery } from "@/lib/identity";
 import { INTERN_TYPE_KEY, isArchetypeId } from "@/lib/interntype";
-import { investedKey, readStored, useStoredValue, writeStored } from "@/lib/storage";
+import { investedKey, launchedKey, readStored, useStoredValue, writeStored } from "@/lib/storage";
 import { useEventState } from "@/lib/useEventState";
 
 const PATHS = ["/invest", "/pitch", "/guess", "/dashboard", "/timeline", "/internships"];
 const INTRO_SEEN_KEY = "jva:launchpad-intro";
-// The rocket lifts off once per event, the first time this phone sees the reveal
-// on the pad, and opens the Wrapped stories (2026-12-14; before that it showed
-// an Audience Award card, which is on the dashboard's Results tab anyway).
-const launchedKey = (epoch: string) => `jva:launched:${epoch}`;
 
 // The section the astronaut walked into last. When the phone comes back here,
 // the astronaut steps out of that door instead of walking in from the edge.
@@ -106,28 +101,42 @@ export default function LaunchpadPage() {
     sceneRef.current?.setLit(lit);
   }, [lit]);
 
-  // Lift-off at the investing reveal: 3, 2, 1, lift-off and fireworks, then a
-  // "Wrapped is ready" card (`gone`: the rocket has left). Its button opens the
-  // stories; closing them, or "Later", lands the rocket.
+  // Lift-off at the investing reveal (2026-12-15): the astronaut boards through
+  // the Dashboard door, 3, 2, 1, lift-off and fireworks (`gone`: the rocket
+  // has left). Then the phone moves into the Dashboard, the cockpit in flight,
+  // and stays there: the General calls in on its screen with his farewell.
   const [beat, setBeat] = useState<LaunchBeat | null>(null);
   const [gone, setGone] = useState(false);
   const launching = beat !== null || gone;
   const epoch = state?.event_epoch;
+  const launchStarted = useRef(false);
+  const launched = useStoredValue(epoch !== undefined ? launchedKey(epoch) : null) === "1";
   useEffect(() => {
     // `ready` = the astronaut is on the pad, so the scene exists and can fly.
-    // Not while the QR card is up: the stories would open over it.
-    if (!ready || !revealed || qrOpen || epoch === undefined || readStored(launchedKey(epoch))) return;
+    // Not while the QR card is up.
+    if (!ready || !revealed || qrOpen || epoch === undefined || launchStarted.current || readStored(launchedKey(epoch))) return;
     const scene = sceneRef.current;
     if (!scene) return;
-    writeStored(launchedKey(epoch), "1");
+    launchStarted.current = true;
     // No cleanup cancel: launching hides the doors, which flips `ready` and
     // re-runs this effect. A scene that was torn down meanwhile is skipped.
-    void scene.launch(setBeat).then(() => {
-      if (sceneRef.current !== scene) return;
+    void scene.launch(setBeat).then(async () => {
+      if (sceneRef.current !== scene) {
+        launchStarted.current = false; // left mid-launch: it plays again next time
+        return;
+      }
       setBeat(null);
       setGone(true);
+      // a moment of fireworks over the empty pad, then into the cockpit
+      await new Promise((r) => setTimeout(r, 1800));
+      writeStored(launchedKey(epoch), "1");
     });
   }, [ready, revealed, qrOpen, epoch]);
+  // Once lifted off, the launch pad is gone for this phone: straight to the
+  // Dashboard (this also catches every room's Exit and the tab bar's Home).
+  useEffect(() => {
+    if (revealed && launched) router.replace("/dashboard#results");
+  }, [revealed, launched, router]);
   // First visit on this phone: once the astronaut stands on the pad, the
   // General gives a short tour while the camera pans to each part.
   const [touring, setTouring] = useState(false);
@@ -147,14 +156,6 @@ export default function LaunchpadPage() {
     sceneRef.current?.tourEnd();
   }, []);
 
-  const endWrap = useCallback(() => {
-    setGone(false);
-    void sceneRef.current?.land();
-  }, []);
-  const shareWrap = useCallback(() => {
-    setGone(false);
-    router.push("/dashboard#share");
-  }, [router]);
 
   // The scene runs only while this page is on screen. Cache Components keeps
   // the page around (hidden) after navigating away, which runs this cleanup,
@@ -251,7 +252,6 @@ export default function LaunchpadPage() {
           </p>
         </div>
       )}
-      {launching && <LaunchWrap quizRevealed={!!state?.quiz_revealed} show={gone} onDone={endWrap} onShare={shareWrap} />}
 
       {touring && <LaunchTour onLook={tourLook} onDone={endTour} />}
 
