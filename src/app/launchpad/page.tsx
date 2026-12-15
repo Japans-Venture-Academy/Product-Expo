@@ -214,16 +214,15 @@ export default function LaunchpadPage() {
       <nav ref={tagsRef} aria-label="Rocket sections" className="lp-tags lp-tags-off" />
 
       <header className={`lp-hud${launching || touring ? " lp-hud-off" : ""}`}>
-        <div className="lp-chip lp-px lp-chip-logo">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/jva-logo-white.png" alt="JVA" width={24} height={20} />
-          Product Expo
-        </div>
         {/* The name chip is also the QR card button: always on the pad, one tap away. */}
         {me && (
           <button ref={qrChipRef} type="button" className="lp-chip lp-px lp-chip-qr" aria-haspopup="dialog" onClick={() => setQrOpen(true)}>
-            <span className="lp-chip-name">
-              {me.name} · <b>{me.role}</b>
+            {/* only the name is cut short (…); the role always shows */}
+            <span className="lp-chip-who">
+              <span className="lp-chip-name">{me.name}</span>
+              <span className="lp-chip-role">
+                · <b>{me.role}</b>
+              </span>
             </span>
             <span className="lp-chip-qrtag">
               <QrMark />
