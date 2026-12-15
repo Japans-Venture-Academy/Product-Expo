@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 
 import { getBriefs, getMyInvestments, setInvestReason, submitInvestments } from "@/actions/invest";
 import { FuelBay } from "@/components/fuelbay/FuelBay";
@@ -24,14 +24,6 @@ const INVEST_TIME = TIMELINE[INVEST_INDEX]?.time ?? "later";
 // The organizers have moved the timeline past "Invest in startups": it was open and has closed.
 const investingPast = (now: number | null) => now !== null && INVEST_INDEX >= 0 && now > INVEST_INDEX;
 
-// "¥350k" for the bonus line under the fund total.
-function shortYen(amount: number): string {
-  // ¥1.15M rather than ¥1,150k (steps are ¥50,000, so 2 decimals is exact)
-  if (amount >= 1_000_000 && amount % 10_000 === 0) return `¥${amount / 1_000_000}M`;
-  if (amount % 1_000 === 0) return `¥${(amount / 1_000).toLocaleString("en-US")}k`;
-  return formatYen(amount);
-}
-
 // While investing is open, phones only see how many people have invested
 // (F4): no per-startup amounts until the admin reveals the results. Read
 // straight from the anon-readable investing_progress view every ~5s.
@@ -50,8 +42,9 @@ const TOAST_MS = 2600;
 
 // A notice for the bar. Built out here so the React Compiler's purity check
 // doesn't mistake tap handlers (reason chips, the term sheet) for render code.
-function noticeOf(tone: "success" | "error", text: string) {
-  return { tone, text, id: Date.now() };
+// `fade`: a quick heads-up that pops in and fades away by itself, like "saved".
+function noticeOf(tone: "success" | "error", text: string, fade = false) {
+  return { tone, text, id: Date.now(), fade };
 }
 
 // The date on the term sheet, e.g. "15 Dec 2026".
@@ -69,13 +62,15 @@ export default function InvestPage() {
   const handle = useResultHandler();
   const investors = useInvestorCount(!!state?.investing_open);
   const [draft, setDraft] = useState<Record<string, number> | null>(null);
-  const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string; id: number } | null>(null);
+  const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string; id: number; fade: boolean } | null>(null);
   // The term sheet (2026-12-11): the red button brings it up with the split
   // as it stood; signing it saves. null while it is closed.
   const [sheet, setSheet] = useState<{ amounts: Record<string, number>; date: string } | null>(null);
   const [sheetStatus, setSheetStatus] = useState<"idle" | "saving" | "signed">("idle");
   const [sheetError, setSheetError] = useState<string | null>(null);
   const [celebrate, setCelebrate] = useState(0);
+  // Bumped when Invest is pressed before the whole fund is placed: shakes the gold number.
+  const [shake, setShake] = useState(0);
   const [infoId, setInfoId] = useState<string | null>(null);
   // The investment brief open on top of the info card (approved 2026-12-11).
   const [briefId, setBriefId] = useState<string | null>(null);
@@ -85,20 +80,17 @@ export default function InvestPage() {
   const { result: briefResult } = useAttendeeQuery(getBriefs, canBrief);
   const briefs = canBrief && briefResult?.ok && briefResult.data.available ? briefResult.data.briefs : null;
   const [activeId, setActiveId] = useState<string | null>(null);
-  // The −/+ buttons in the info card make the astronaut reach for that fader
-  // for a moment, like dragging it does.
-  const releaseRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(releaseRef.current), []);
   // "Why did you back them?" (one-tap reasons, approved 2026-12-11): the
   // startups it lists, with the amount put in, or null while it is closed.
   const [reasonsFor, setReasonsFor] = useState<Record<string, number> | null>(null);
   // Taps not yet reflected in the server's copy (null = cleared).
   const [reasonEdits, setReasonEdits] = useState<Record<string, InvestReason | null>>({});
 
-  // "Saved" is a short toast: it fades out on its own. Errors stay until the
-  // next change so people can read them.
+  // "Saved" and the "fill the tanks first" heads-up are short toasts: they
+  // fade out on their own. Real errors stay until the next change so people
+  // can read them.
   useEffect(() => {
-    if (notice?.tone !== "success") return;
+    if (!notice || (notice.tone !== "success" && !notice.fade)) return;
     const timer = setTimeout(() => setNotice((n) => (n?.id === notice.id ? null : n)), TOAST_MS);
     return () => clearTimeout(timer);
   }, [notice]);
@@ -137,10 +129,7 @@ export default function InvestPage() {
           onActive={() => {}}
           hud={
             <div className="fb-panel">
-              <p className="fb-eyebrow">
-                JVA <span className="text-jva-text">·</span> Fuel bay
-              </p>
-              <h1 className="title-dot fb-title mt-1">Term Sheet</h1>
+              <h1 className="title-dot fb-title" style={{ fontSize: 26 }}>Fuel Bay</h1>
               <p className="fb-small" role="status">
                 Loading…
               </p>
@@ -164,14 +153,7 @@ export default function InvestPage() {
   if (!result.ok) return <Page title="Term Sheet"><Notice tone="error">{result.message}</Notice></Page>;
 
   // Personal budget from the server: ¥1M + Deal Screening bonus + recall bonus (F3).
-  const { allocations, ownStartupId, budget, baseBudget, screening } = result.data;
-  const screeningBonus = screening?.bonus ?? 0;
-  const recallBonus = budget - baseBudget - screeningBonus;
-  // "¥1M + ¥100k screening + ¥200k due-diligence bonus"
-  const bonusParts = [
-    screeningBonus > 0 && `${shortYen(screeningBonus)} screening`,
-    recallBonus > 0 && `${shortYen(recallBonus)} due-diligence`,
-  ].filter(Boolean);
+  const { allocations, ownStartupId, budget } = result.data;
   const amounts: Record<string, number> = draft ?? Object.fromEntries(STARTUPS.map((s) => [s.id, allocations[s.id] ?? 0]));
   const total = STARTUPS.reduce((sum, s) => sum + (amounts[s.id] ?? 0), 0);
   const remaining = budget - total;
@@ -186,26 +168,21 @@ export default function InvestPage() {
     if (reason) myReasons[id] = reason;
     else delete myReasons[id];
   }
-  // Startups I have saved money in (the reasons card lists these).
-  const backedSaved = STARTUPS.filter((s) => s.id !== ownStartupId && (allocations[s.id] ?? 0) > 0);
-
   function setAmount(startupId: string, amount: number) {
     setDraft({ ...amounts, [startupId]: amount });
     setNotice(null);
   }
 
-  // −/+ and "Fill the rest" in a tank's info card: the same change a fader
-  // makes, without having to hit a few-pixel step with a thumb.
-  function nudge(startupId: string, amount: number) {
-    setAmount(startupId, Math.max(0, amount));
-    setActiveId(startupId);
-    clearTimeout(releaseRef.current);
-    releaseRef.current = setTimeout(() => setActiveId(null), 900);
-  }
-
   // The red button: bring up the term sheet with the split as it is now.
+  // Pressed before the whole fund is placed (2026-12-15): it still clicks,
+  // but the gold "left" number shakes and a line says what's missing.
   function openSheet() {
-    if (remaining !== 0 || sheet) return;
+    if (sheet) return;
+    if (remaining !== 0) {
+      setShake((n) => n + 1);
+      setNotice(noticeOf("error", `Fill the tanks first: ${formatYen(remaining)} still to place.`, true));
+      return;
+    }
     setInfoId(null);
     setReasonsFor(null);
     setNotice(null);
@@ -271,46 +248,32 @@ export default function InvestPage() {
     }
   }
 
-  function openReasons() {
-    setInfoId(null);
-    setReasonsFor(Object.fromEntries(backedSaved.map((s) => [s.id, allocations[s.id]])));
-  }
-
+  // Header (2026-12-15): a small JVA logo and the investor count; "Fuel Bay"
+  // and one big gold number. While investing is open the gold number is
+  // what's left to place, counting down live. "Why did you back them?" is
+  // no longer linked here: it only pops up right after investing.
   const hud = (
     <div className="fb-panel">
       <div className="flex items-center justify-between gap-2">
-        <p className="fb-eyebrow">
-          JVA <span className="text-jva-text">·</span> Fuel bay
-        </p>
+        {/* Plain <img>: one small static logo doesn't need next/image's loader. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/jva-logo-white.png" alt="JVA" width={34} height={28} className="logo-glow h-4 w-auto" />
         {open && investors !== null && (
-          <p className="fb-live" data-testid="investor-count">
+          <p className="fb-live whitespace-nowrap" data-testid="investor-count">
             <span className="live-dot" aria-hidden="true" />
             {investors === 1 ? "1 person has invested" : `${investors} people have invested`}
           </p>
         )}
       </div>
-      <div className="mt-1 flex items-baseline justify-between gap-2">
-        <h1 className="title-dot fb-title">Term Sheet</h1>
-        <p className="fb-fund" data-testid="fund-total">
-          {formatYen(budget)}
+      <div className="mt-1.5 flex items-baseline justify-between gap-2">
+        <h1 className="title-dot fb-title" style={{ fontSize: 26 }}>Fuel Bay</h1>
+        {/* key: remounts to replay the shake when Invest is pressed too early */}
+        <p key={shake} className={`fb-fund${shake ? " fb-fund-shake" : ""}`} style={{ fontSize: 26 }} data-testid="fund-total">
+          {open && <span className="sr-only">Left to invest </span>}
+          {formatYen(open ? remaining : budget)}
         </p>
       </div>
-      <p className="fb-small text-right">
-        <span data-testid="fund-breakdown">
-          {bonusParts.length > 0 ? `${[shortYen(baseBudget), ...bonusParts].join(" + ")} bonus` : `${shortYen(baseBudget)} simulated capital`}
-        </span>
-        <span className="fb-play"> · not real money</span>
-      </p>
-      {open && backedSaved.length > 0 ? (
-        <p className="fb-small">
-          Tap a tank to change.{" "}
-          <button type="button" className="fb-link" onClick={openReasons}>
-            Why did you back them? ({backedSaved.filter((s) => myReasons[s.id]).length}/{backedSaved.length})
-          </button>
-        </p>
-      ) : open ? (
-        <p className="fb-small">Tap a tank for info and −/+ buttons, or slide.</p>
-      ) : revealed ? (
+      {open ? null : revealed ? (
         <p className="fb-small">
           Investing is closed and the ranking is out!{" "}
           <Link href="/dashboard#results" className="fb-link">
@@ -402,70 +365,21 @@ export default function InvestPage() {
       ) : (
         <p className="fb-info-hook">What they do is a secret until investing opens.</p>
       )}
-      {shown.id === ownStartupId ? (
-        <p className="fb-info-foot">You can&apos;t invest in your own startup.</p>
-      ) : (
-        <div className="fb-info-foot">
-          <p className="fb-info-amount">
-            <span>In this tank</span>
-            <b data-testid="info-amount">{formatYen(amounts[shown.id] ?? 0)}</b>
-          </p>
-          {open && (
-            <>
-              <div className="fb-steps">
-                <button
-                  type="button"
-                  className="fb-step"
-                  aria-label={`Take ${formatYen(INVEST_STEP)} out of ${shown.name}`}
-                  disabled={(amounts[shown.id] ?? 0) <= 0}
-                  onClick={() => nudge(shown.id, (amounts[shown.id] ?? 0) - INVEST_STEP)}
-                >
-                  <svg viewBox="0 0 7 7" aria-hidden="true" shapeRendering="crispEdges">
-                    <path d="M0 3h7v1H0z" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  className="fb-step"
-                  aria-label={`Add ${formatYen(INVEST_STEP)} to ${shown.name}`}
-                  disabled={remaining <= 0}
-                  onClick={() => nudge(shown.id, (amounts[shown.id] ?? 0) + Math.min(INVEST_STEP, remaining))}
-                >
-                  <svg viewBox="0 0 7 7" aria-hidden="true" shapeRendering="crispEdges">
-                    <path d="M3 0h1v3h3v1H4v3H3V4H0V3h3z" />
-                  </svg>
-                </button>
-                <button type="button" className="fb-fill" disabled={remaining <= 0} onClick={() => nudge(shown.id, (amounts[shown.id] ?? 0) + remaining)}>
-                  {remaining > 0 ? `Fill the rest · ${shortYen(remaining)}` : "Whole fund used"}
-                </button>
-              </div>
-              <p className="fb-steps-note">Each −/+ tap moves {formatYen(INVEST_STEP)}.</p>
-            </>
-          )}
-        </div>
-      )}
+      {/* The card only tells you about the startup (2026-12-15): no amount,
+          −/+ or "Fill the rest" here any more; the faders set the amounts. */}
+      {shown.id === ownStartupId && <p className="fb-info-foot">You can&apos;t invest in your own startup.</p>}
     </div>
   );
 
   const bar = (
     <div className="fb-bar-row">
       {notice && (
-        <div key={notice.id} className={`fb-toast ${notice.tone === "success" ? "toast-pop [&>p]:truncate [&>p]:whitespace-nowrap [&>p]:text-[13px]" : ""}`}>
+        <div key={notice.id} className={`fb-toast ${notice.tone === "success" ? "toast-pop [&>p]:truncate [&>p]:whitespace-nowrap [&>p]:text-[13px]" : notice.fade ? "toast-pop [&>p]:text-[13px]" : ""}`}>
           <Notice tone={notice.tone}>{notice.text}</Notice>
         </div>
       )}
-      {/* Why the red button is still locked, in words (it used to only look dimmed). */}
-      {open && remaining > 0 && !notice && (
-        <p className="fb-hint" data-testid="unlock-hint">
-          <svg viewBox="0 0 7 8" aria-hidden="true" shapeRendering="crispEdges">
-            <path d="M2 0h3v1H2zM1 1h1v2H1zM5 1h1v2H5zM0 3h7v5H0z" />
-          </svg>
-          <span>
-            {total === 0 ? "Put all " : "Put the last "}
-            <b>{formatYen(remaining)}</b> in the tanks to unlock <span className="fb-hint-key">Invest</span>
-          </span>
-        </p>
-      )}
+      {/* The "put all of it in the tanks" line is gone (2026-12-15): pressing
+          the red button too early pops up a short note that fades away. */}
       {/* The way out: back to the launch pad, where the astronaut steps out of this door. */}
       <Link href="/launchpad" className="fb-exit">
         <svg className="fb-exit-arrow" viewBox="0 0 4 7" aria-hidden="true" shapeRendering="crispEdges">
@@ -473,13 +387,8 @@ export default function InvestPage() {
         </svg>
         Exit
       </Link>
-      {open ? (
-        <p className="fb-left" data-testid="left-to-invest">
-          Left to invest <b>{formatYen(remaining)}</b>
-        </p>
-      ) : (
-        <p className="fb-left">Investing is closed{revealed ? "" : " right now"}.</p>
-      )}
+      {/* What's left to invest is the big gold number in the header now. */}
+      {!open && <p className="fb-left">Investing is closed{revealed ? "" : " right now"}.</p>}
     </div>
   );
 
@@ -506,7 +415,8 @@ export default function InvestPage() {
         info={why || info}
         invest={{
           shown: open,
-          disabled: remaining !== 0 || sheet !== null,
+          disabled: sheet !== null,
+          locked: remaining !== 0,
           ready: remaining === 0,
           label: "Invest",
           ariaLabel: remaining !== 0 ? "Allocate your whole fund to invest" : undefined,

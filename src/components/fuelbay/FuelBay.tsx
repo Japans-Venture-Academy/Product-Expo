@@ -22,6 +22,8 @@ export type BayInvest = {
   /** Shown only while investing is open. */
   shown: boolean;
   disabled: boolean;
+  /** Not the whole fund in the tanks yet: it can be pressed (to say why) but looks locked. */
+  locked?: boolean;
   /** Glows: the whole fund is in the tanks. */
   ready: boolean;
   label: string;
@@ -231,9 +233,10 @@ export function FuelBay({ startups, budget, step, enabled, onChange, onOpenInfo,
           type="button"
           // remounts on every press, so the label's dip under his glove replays
           key={hits}
-          className={`fb-redbtn${invest.ready ? " fb-redbtn-ready" : ""}${hits ? " fb-redbtn-hit" : ""}`}
+          className={`fb-redbtn${invest.ready ? " fb-redbtn-ready" : ""}${invest.locked ? " fb-redbtn-locked" : ""}${hits ? " fb-redbtn-hit" : ""}`}
           style={place(geo.button)}
           disabled={invest.disabled}
+          aria-disabled={invest.locked || undefined}
           aria-label={invest.ariaLabel}
           onClick={() => {
             bayRef.current?.press();

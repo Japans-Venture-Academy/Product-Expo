@@ -126,7 +126,7 @@ function mix(a: RGB, b: RGB, k: number): RGB {
 
 export function startFuelBay({ room, canvas, hud, bar, tanks: specs, reduceMotion, onLayout }: BayOptions): FuelBay {
   const ctx = canvas.getContext("2d");
-  const noop: FuelBay = { setTargets() {}, setLimits() {}, setEnabled() {}, setReady() {}, setActive() {}, press() {}, celebrate() {}, stop() {} };
+  const noop: FuelBay = { setTargets() {}, setLimits() {}, setEnabled() {}, setReady() {},setActive() {}, press() {}, celebrate() {}, stop() {} };
   if (!ctx) return noop;
 
   const N = specs.length;
@@ -188,6 +188,12 @@ export function startFuelBay({ room, canvas, hud, bar, tanks: specs, reduceMotio
     fx: number[] = []; // fader slot (the 2 px left of it and on it)
   /** Half the glass's inside width on each row (gTop..gBot-1): round shoulders, a slight bulge. */
   let half: number[] = [];
+  /** The pump housing between the header and the tanks (hsTop === hsBot: none), with a dial per tank. */
+  let hsTop = 0,
+    hsBot = 0,
+    dialY = 0,
+    dialR = 0,
+    ledY = 0;
 
   let bg = new Uint8ClampedArray(0); // the room, plain colours (RGB)
   let litBg = new Uint8ClampedArray(0); // the room, lit (RGBA)
@@ -257,17 +263,85 @@ export function startFuelBay({ room, canvas, hud, bar, tanks: specs, reduceMotio
     for (let x = 4 + Math.floor(rnd() * 8); x < W; x += 20 + Math.floor(rnd() * 10)) R(x, headerY - 1, 2, 6, "#4a4e57");
 
     for (let i = 0; i < N; i++) buildTank(i);
+    if (hsBot > hsTop) buildHousing();
     buildConsole();
+  }
+
+  /** A drop pipe with a slit of sight glass down its middle. */
+  function pipe(c: number, y0: number, y1: number) {
+    if (y1 <= y0) return;
+    R(c - 2, y0, 4, y1 - y0, "#5d626b");
+    R(c - 2, y0, 1, y1 - y0, "#8b909a");
+    R(c, y0, 1, y1 - y0, "#0d1418");
+  }
+
+  /** The pipe segments where poured fuel shows in the sight glass. */
+  const pipeRuns = (): [number, number][] =>
+    hsBot > hsTop
+      ? [
+          [headerY + 4, hsTop],
+          [hsBot, capY],
+        ]
+      : [[headerY + 4, capY]];
+
+  // The pump housing (2026-12-15): a riveted machine across all the tanks
+  // that fills the wall above them, with a pressure dial per tank (its needle
+  // shows how full that tank is), a status light under each and vent grilles.
+  function buildHousing() {
+    const l = colL[0],
+      r = colR[N - 1],
+      w = r - l,
+      h = hsBot - hsTop;
+    R(l, hsTop, w, h, "#121317");
+    R(l + 1, hsTop + 1, w - 2, h - 2, "#383c44");
+    R(l + 1, hsTop + 1, w - 2, 1, "#8b909a");
+    R(l + 1, hsBot - 2, w - 2, 1, "#24272d");
+    // hazard stripe along the top
+    for (let x = l + 2; x < r - 2; x++) R(x, hsTop + 3, 1, 2, (((x + hsTop) >> 2) & 1) === 0 ? "#b8901f" : "#1b1b1d");
+    // rivets in the corners
+    for (const [x, y] of [
+      [l + 2, hsTop + 6],
+      [r - 3, hsTop + 6],
+      [l + 2, hsBot - 4],
+      [r - 3, hsBot - 4],
+    ])
+      P(x, y, "#8b909a");
+    for (let i = 0; i < N; i++) {
+      const c = tc[i];
+      // a seam between the tanks' bays
+      if (i > 0) R(colL[i], hsTop + 6, 1, h - 8, "#24272d");
+      // the dial: dark ring, steel bezel, cream face, ticks with a red zone at the top end
+      disc(c, dialY, dialR + 2, "#121317");
+      disc(c, dialY, dialR + 1, "#7d828c");
+      P(c - Math.round(dialR * 0.6), dialY - Math.round(dialR * 0.8), "#c4c9d2");
+      disc(c, dialY, dialR, "#e9e4d6");
+      for (let k = 0; k <= 8; k++) {
+        const a = -Math.PI * 0.75 + (k / 8) * Math.PI * 1.5;
+        P(Math.round(c + Math.sin(a) * (dialR - 1)), Math.round(dialY - Math.cos(a) * (dialR - 1)), k >= 7 ? "#c21a1a" : "#3a3a3a");
+      }
+      // the status light's dark socket
+      R(c - 1, ledY - 1, 3, 3, "#121317");
+      // vent grille under it, to the housing's bottom
+      const vw = Math.max(4, colR[i] - colL[i] - 8);
+      for (let y = ledY + 4; y < hsBot - 4; y += 2) R(c - Math.floor(vw / 2), y, vw, 1, "#22252b");
+    }
   }
 
   function buildTank(i: number) {
     const c = tc[i],
       neckTop = half[0],
       neckBot = half[half.length - 1];
-    // drop pipe from the header, with a slit of sight glass down its middle
-    R(c - 2, headerY + 4, 4, capY - headerY - 4, "#5d626b");
-    R(c - 2, headerY + 4, 1, capY - headerY - 4, "#8b909a");
-    R(c, headerY + 4, 1, capY - headerY - 4, "#0d1418");
+    // drop pipe from the header (through the pump housing, if there is one)
+    for (const [y0, y1] of pipeRuns()) pipe(c, y0, y1);
+    // a red valve wheel on the pipe between the housing and the tank
+    if (hsBot > hsTop && capY - hsBot >= 8) {
+      const vy = Math.round((hsBot + capY) / 2);
+      R(c - 4, vy - 1, 9, 3, "#7a1f19");
+      R(c - 4, vy - 1, 9, 1, "#d4463a");
+      P(c, vy, "#2a2d33");
+      P(c - 4, vy + 1, "#4a1410");
+      P(c + 4, vy + 1, "#4a1410");
+    }
     // the glass: the dim inside, a lit edge round it, then a dark outline
     for (let y = gTop - 2; y < gBot + 2; y++)
       for (let x = c - maxHalf - 3; x < c + maxHalf + 3; x++) {
@@ -449,6 +523,14 @@ export function startFuelBay({ room, canvas, hud, bar, tanks: specs, reduceMotio
       R(left0 + 2, y, Math.max(0, cx - 26 - left0 - 2), 1, "#2a2d33");
       R(cx + 26, y, Math.max(0, right0 - cx - 28), 1, "#2a2d33");
     }
+    // a few loose cables hanging off the desk's ends: drawn first, so they
+    // run behind the panels and the gauge instead of across them
+    for (let i = 0; i < 2; i++) {
+      const xa = left0 + 2 + Math.floor(rnd() * 10),
+        xb = right0 - 2 - Math.floor(rnd() * 10);
+      cable(xa, consoleTop + 4, xa + 4, H, 6 + rnd() * 6);
+      cable(xb, consoleTop + 4, xb - 4, H, 6 + rnd() * 6);
+    }
     // one panel holds the faders, side by side
     const pl = fx[0] - 9,
       pr = fx[N - 1] + 8;
@@ -507,13 +589,6 @@ export function startFuelBay({ room, canvas, hud, bar, tanks: specs, reduceMotio
     putRight(8, mug);
     putRight(12, papers);
     putRight(18, screen);
-    // a few loose cables hanging off the desk's ends
-    for (let i = 0; i < 2; i++) {
-      const xa = left0 + 2 + Math.floor(rnd() * 10),
-        xb = right0 - 2 - Math.floor(rnd() * 10);
-      cable(xa, consoleTop + 4, xa + 4, H, 6 + rnd() * 6);
-      cable(xb, consoleTop + 4, xb - 4, H, 6 + rnd() * 6);
-    }
   }
 
   /** The desk's moving and glowing bits. */
@@ -581,7 +656,7 @@ export function startFuelBay({ room, canvas, hud, bar, tanks: specs, reduceMotio
   }
 
   function intensity(t: Tank) {
-    return t.locked ? 0.06 : 0.1 + 0.95 * t.level;
+    return t.locked ? 0.06 : 0.16 + 0.85 * shown(t.level);
   }
 
   function relight() {
@@ -636,7 +711,12 @@ export function startFuelBay({ room, canvas, hud, bar, tanks: specs, reduceMotio
 
   // ---------- fuel ----------
   const span = () => gBot - gTop - 4; // nozzle tip to the bottom
-  const surfaceY = (t: Tank) => gBot - t.level * span();
+  // How full a tank looks (2026-12-15): most people put ¥100k–¥300k in a
+  // startup, 10–30% of the fund, which left the tanks mostly empty. A square
+  // root fills them faster at first (10% looks a third full, 30% over half,
+  // the whole fund still exactly full); the plates show the real amounts.
+  const shown = (level: number) => Math.sqrt(clamp(level, 0, 1));
+  const surfaceY = (t: Tank) => gBot - shown(t.level) * span();
 
   function resetTank(t: Tank) {
     t.h = new Float32Array(gw);
@@ -682,6 +762,12 @@ export function startFuelBay({ room, canvas, hud, bar, tanks: specs, reduceMotio
       if (depth > 3 && rand() < 0.55)
         t.bubbles.push({ x: c0 + 0.5 + (rand() - 0.5) * 5, y: surf + 2 + rand() * Math.min(14, depth - 2), vy: -(0.25 + rand() * 0.4), down: false, phase: 0 });
       if (rand() < 0.3) t.drops.push({ x: c0 + 0.5 + (rand() - 0.5), y: surf - 1, vx: (rand() - 0.5) * 1.6, vy: -(0.7 + rand() * 1.1) });
+    }
+
+    // fuel at rest still fizzes: now and then a bubble rises from the bottom
+    if (!t.locked && t.level > 0.004 && gBot - surf > 6 && rand() < 0.045) {
+      const w = half[half.length - 1 - Math.min(4, half.length - 1)] - 1;
+      t.bubbles.push({ x: maxHalf - 0.5 + (rand() - 0.5) * 2 * w, y: gBot - 2 - rand() * 3, vy: -(0.12 + rand() * 0.2), down: false, phase: 0 });
     }
 
     // the drain: fuel runs out of the bottom and the surface pulls into a whirlpool
@@ -791,6 +877,24 @@ export function startFuelBay({ room, canvas, hud, bar, tanks: specs, reduceMotio
     const c = tc[i],
       x0 = c - maxHalf;
     const surf = surfaceY(t);
+    // The empty glass isn't just dark (2026-12-15): it holds a faint haze of
+    // the startup's colour, thicker towards the bottom, with a slow shimmer,
+    // so every tank shows its colour before anyone has put money in.
+    if (!t.locked) {
+      const breathe = reduceMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 1400 + i * 1.3);
+      for (let y = gTop; y < Math.min(gBot, Math.ceil(surf) + 1); y++) {
+        const k = (y - gTop) / (gBot - gTop),
+          hw = half[y - gTop],
+          a = 0.05 + 0.1 * k * k + 0.03 * breathe;
+        for (let x = c - hw + 1; x < c + hw - 1; x++) Eb(x, y, t.color, a);
+      }
+      // and a thin film of fuel left in the bottom of an empty tank, glowing
+      if (t.level <= 0.001 && !t.pour)
+        for (let y = gBot - 2; y < gBot; y++) {
+          const hw = half[y - gTop];
+          for (let x = c - hw + 1; x < c + hw - 1; x++) Eb(x, y, y === gBot - 2 ? t.hi : t.color, 0.45 + 0.25 * breathe);
+        }
+    }
     // fuel, column by column: a bright meniscus, then darker with depth,
     // only where the glass is (its shoulders round off the corners)
     if (t.level > 0.001 || t.pour)
@@ -844,7 +948,19 @@ export function startFuelBay({ room, canvas, hud, bar, tanks: specs, reduceMotio
       }
     }
     // the sight glass in the drop pipe shows fuel coming down while pouring
-    if (t.pour) for (let y = headerY + 4; y < capY; y++) if ((y - Math.floor(now / 40)) % 3 !== 0) E(c, y, t.color);
+    if (t.pour) for (const [y0, y1] of pipeRuns()) for (let y = y0; y < y1; y++) if ((y - Math.floor(now / 40)) % 3 !== 0) E(c, y, t.color);
+    // the tank's dial on the pump housing: the needle follows the fuel, and
+    // the light under it glows in the fuel's colour (blinks while it flows)
+    if (hsBot > hsTop) {
+      const a = -Math.PI * 0.75 + (t.locked ? 0 : shown(t.level)) * Math.PI * 1.5;
+      for (let k = 0; k < dialR - 1; k++) Lp(Math.round(c + Math.sin(a) * k), Math.round(dialY - Math.cos(a) * k), [194, 26, 26], 0.6);
+      Lp(c, dialY, [30, 30, 30], 0.6);
+      const flowing = t.pour || t.drain,
+        lit = t.locked ? Math.floor(now / 600) % 2 === 0 : flowing ? Math.floor(now / 150) % 2 === 0 : t.level > 0.001;
+      const led: RGB = t.locked ? [255, 59, 48] : t.drain ? [255, 176, 0] : t.color;
+      E(c, ledY, lit ? led : [40, 30, 32]);
+      if (lit) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) Eb(c + dx, ledY + dy, led, 0.35);
+    }
     // the drain carries fuel away while it's open
     if (t.drain) {
       const xg = colR[i] - 1,
@@ -992,32 +1108,60 @@ export function startFuelBay({ room, canvas, hud, bar, tanks: specs, reduceMotio
     { x: 0, y: 0 },
   ];
   let bx = 0;
+  // How far he has risen out of his seat to reach a high fader (art px).
+  let lift = 0;
+  // An arm's natural reach, shoulder to glove (art px), and the most he rises.
+  const REACH = 24,
+    MAX_LIFT = 36;
 
-  const rest = () => [
-    { x: cx - 13, y: sY - 1 },
-    { x: cx + 13, y: sY - 1 },
+  const rest = (up = 0) => [
+    { x: cx - 13, y: sY - 1 - up },
+    { x: cx + 13, y: sY - 1 - up },
   ];
   function resetPilot() {
     bx = cx;
+    lift = 0;
     [hands[0], hands[1]] = rest();
   }
 
   function updatePilot(now: number, dt: number) {
     let targetBx = cx;
-    const goal = rest();
+    let targetLift = 0;
+    let reachGoal: { s: number; x: number; y: number } | null = null;
     const slapping = now - pressAt < 650;
     if (slapping) {
       // up to the button, a slap, and back
-      goal[1] = { x: btnX, y: btnY - 3 };
+      reachGoal = { s: 1, x: btnX, y: btnY - 3 };
       targetBx = cx + 2;
     } else if (active !== null && tanks[active] && !tanks[active].locked) {
       const kx = fx[active] - 0.5,
         ky = knobY(tanks[active].target);
-      goal[active < N / 2 ? 0 : 1] = { x: kx, y: ky + 2 };
+      reachGoal = { s: active < N / 2 ? 0 : 1, x: kx, y: ky + 2 };
       targetBx = cx + clamp((kx - cx) * 0.1, -2, 2);
     }
-    const k = 1 - Math.exp(-dt / (slapping ? 40 : 70));
+    // A knob further than an arm's length (2026-12-15): instead of his arm
+    // stretching like rubber, he rises out of his seat towards it.
+    if (reachGoal) {
+      const shx = targetBx + (reachGoal.s === 0 ? -14 : 14),
+        dx = reachGoal.x - shx,
+        dy = sY + 1 - reachGoal.y,
+        upright = Math.sqrt(Math.max(0, REACH * REACH - dx * dx));
+      targetLift = clamp(dy - upright, 0, MAX_LIFT);
+    }
     bx += (targetBx - bx) * (1 - Math.exp(-dt / 180));
+    lift += (targetLift - lift) * (1 - Math.exp(-dt / (reduceMotion ? 1 : 90)));
+    const goal = rest(lift);
+    if (reachGoal) {
+      // the glove goes no further than his arm reaches from where he is now
+      const shx = bx + (reachGoal.s === 0 ? -14 : 14),
+        shy = sY + 1 - lift,
+        dx = reachGoal.x - shx,
+        dy = reachGoal.y - shy,
+        dist = Math.hypot(dx, dy),
+        k = dist > REACH + 2 ? (REACH + 2) / dist : 1;
+      goal[reachGoal.s] = { x: shx + dx * k, y: shy + dy * k };
+    }
+    const k = 1 - Math.exp(-dt / (slapping ? 40 : 70));
     for (const s of [0, 1]) {
       hands[s].x += (goal[s].x - hands[s].x) * k;
       hands[s].y += (goal[s].y - hands[s].y) * k;
@@ -1039,11 +1183,11 @@ export function startFuelBay({ room, canvas, hud, bar, tanks: specs, reduceMotio
   }
 
   function drawPilot(now: number) {
-    const top = Math.max(0, Math.min(fTop, btnY) - 12);
+    const top = Math.max(0, Math.min(fTop, btnY, sY - 17 - Math.ceil(lift)) - 12);
     mask.fill(0, top * W);
     const breath = !reduceMotion && Math.sin(now / 560) > 0.3 ? 1 : 0;
     const x = Math.round(bx),
-      ty = sY - 2 + breath, // top of the torso
+      ty = sY - 2 + breath - Math.round(lift), // top of the torso (higher while he rises to reach)
       hy = ty - 13; // top of the head
     // arms first: the torso hides where they pass behind it
     for (const s of [-1, 1]) {
@@ -1061,10 +1205,25 @@ export function startFuelBay({ room, canvas, hud, bar, tanks: specs, reduceMotio
       limb(shx, shy, ex, ey, 6, 2);
       M(hx - 2, hyr, 4, 3, 8);
     }
-    const prof = [10, 14, 16, 17, 18, 18, 18];
-    for (let r = 0; ty + r < H; r++) {
-      const hw = prof[Math.min(r, prof.length - 1)];
+    // The torso keeps its length (2026-12-15): standing up to reach a high
+    // fader lifts it and shows his belt and legs, instead of stretching him.
+    // Seated, the waist is down behind the bottom bar.
+    const prof = [10, 14, 16, 17, 18, 18, 18],
+      TORSO = 34,
+      waist = ty + TORSO;
+    for (let r = 0; ty + r < Math.min(H, waist); r++) {
+      const hw = r >= TORSO - 3 ? 16 : prof[Math.min(r, prof.length - 1)];
       M(x - hw, ty + r, hw * 2 + 1, 1, 1);
+    }
+    if (waist < H) {
+      M(x - 15, waist, 31, 2, 5); // belt
+      M(x - 1, waist, 3, 2, 7); // buckle
+      for (let y = waist + 2; y < H; y++) {
+        const r = y - waist - 2,
+          gap = r < 3 ? 0 : 2; // the legs part just under the hips
+        M(x - 14, y, 14 - gap, 1, 1);
+        M(x + 1 + gap, y, 14 - gap, 1, 1);
+      }
     }
     // gloves up on the console go in front of everything
     for (const s of [0, 1]) {
@@ -1137,35 +1296,39 @@ export function startFuelBay({ room, canvas, hud, bar, tanks: specs, reduceMotio
     sY = barTop - 9; // his shoulders and upper back show above the bar
     const faderBottom = sY - 19; // the faders sit just above his head
     headerY = hudRows + 1;
-    capY = headerY + 7;
-    gTop = capY + 5;
+    const gTop0 = headerY + 12; // the highest the glass may start
     // under the glass: base 5, gap 1, plate, gap 3, console edge, panel top
-    const avail = faderBottom - gTop - (5 + 1 + PLATE + 3 + 11);
+    const avail = faderBottom - gTop0 - (5 + 1 + PLATE + 3 + 11);
     // the red button needs ~26 rows beside the faders; past ~42 the reach gets silly
     const F = clamp(Math.round(avail * 0.33), 26, 42);
-    gBot = gTop + Math.max(24, avail - F);
+    gBot = gTop0 + Math.max(24, avail - F);
     plateY = gBot + 6;
     consoleTop = plateY + PLATE + 3;
     fTop = consoleTop + 11;
     fBot = Math.max(fTop + 26, faderBottom);
 
-    const CW = Math.min(cols - 6, MAX_CONTENT_W),
+    const CW = Math.min(cols - 4, MAX_CONTENT_W),
       x0 = Math.floor((cols - CW) / 2),
       colW = CW / N;
     cx = x0 + Math.floor(CW / 2);
     left0 = x0;
     right0 = x0 + CW;
-    // the glass: round shoulders top and bottom, a slight bulge in the middle
-    const hb = clamp(Math.round((colW - 11) / 2), 6, 16),
-      bulge = Math.max(2, Math.round(hb * 0.22)),
-      rad = clamp(hb - 4, 3, 7),
-      gh = gBot - gTop;
+    // The glass (2026-12-15): a round-bellied bulb, as wide as the column
+    // allows (its 2 px rim and a hair of wall between neighbours), with narrow
+    // necks at the cap and the base. It is never more than about 4x as tall as
+    // it is wide, so on a phone it isn't a long thin tube: the tank stands on
+    // its base and the drop pipe from the header gets longer instead.
+    const belly = clamp(Math.floor(colW / 2) - 3, 7, 18),
+      neck = Math.max(3, Math.round(belly * 0.45)),
+      gh = Math.min(gBot - gTop0, Math.max(30, Math.round(belly * 2 * 3.5)));
+    gTop = gBot - gh;
+    capY = gTop - 5;
+    // the side curves all the way from neck to neck, widest in the middle,
+    // like a barrel (an exponent under 1 keeps the belly full)
     half = [];
     for (let r = 0; r < gh; r++) {
-      const t = (r + 0.5) / gh,
-        dt = r < rad ? rad - r - 0.5 : r >= gh - rad ? r - (gh - rad) + 0.5 : 0,
-        inset = dt > 0 ? rad - Math.sqrt(Math.max(0, rad * rad - dt * dt)) : 0;
-      half.push(Math.max(3, Math.round(hb + bulge * Math.sin(Math.PI * t) - inset)));
+      const round = Math.sin((Math.PI * (r + 0.5)) / gh) ** 0.45;
+      half.push(Math.max(3, Math.round(neck + (belly - neck) * round)));
     }
     maxHalf = Math.max(...half);
     gw = 2 * maxHalf;
@@ -1186,6 +1349,18 @@ export function startFuelBay({ room, canvas, hud, bar, tanks: specs, reduceMotio
       // the faders side by side, centred over his head
       fx.push(cx + Math.round(gap * (i - (N - 1) / 2)) + 1);
     }
+    // the pump housing fills the wall between the header and the tank caps
+    // (a short pipe above it, a pipe with a valve wheel below it)
+    const zTop = headerY + 4,
+      zH = capY - zTop;
+    if (zH >= 40) {
+      hsTop = zTop + clamp(Math.round(zH * 0.1), 3, 8);
+      hsBot = capY - clamp(Math.round(zH * 0.2), 9, 16);
+      dialR = clamp(Math.min(belly - 1, Math.floor((hsBot - hsTop - 18) / 2)), 4, 10);
+      dialY = hsTop + 9 + dialR;
+      ledY = dialY + dialR + 5;
+    } else hsTop = hsBot = 0;
+
     // the red button beside them, its bottom on the panel's bottom
     btnX = fx[N - 1] + 8 + 2 + BTN_R + 3;
     btnY = fBot + 6 - BTN_R - 3;
