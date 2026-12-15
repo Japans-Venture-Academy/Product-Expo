@@ -92,7 +92,8 @@ export async function register(
   await page.getByRole("button", { name: "Join the Fund" }).click();
   // New attendees land on the launch pad (the rocket home screen).
   await expect(page).toHaveURL(/\/launchpad$/);
-  await expect(page.getByText(`${person.name} ·`)).toBeVisible();
+  // The name chip (top right): the name has its own span, the role sits beside it.
+  await expect(page.locator(".lp-chip-name", { hasText: person.name })).toBeVisible();
 }
 
 // On the launch pad, send the astronaut into a section of the rocket by its
