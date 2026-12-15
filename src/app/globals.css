@@ -598,7 +598,8 @@ html:has(.lp-scene, .ck-room, .fb-room, .tl-scene, .cd-room, .so-room, .ib-room)
   right: 0;
   top: 0;
   display: flex;
-  justify-content: space-between;
+  /* only the name / QR chip is left up here (the logo chip went 2026-12-15) */
+  justify-content: flex-end;
   gap: 8px;
   padding: max(10px, env(safe-area-inset-top)) 12px 0;
   pointer-events: none;
@@ -806,15 +807,27 @@ html:has(.lp-scene, .ck-room, .fb-room, .tl-scene, .cd-room, .so-room, .ib-room)
   align-items: center;
   gap: 8px;
   min-width: 0;
+  /* stays a compact box at the top right: a long name is cut short (…) */
+  max-width: min(72vw, 300px);
   cursor: pointer;
 }
 .lp-chip-qr:active {
   transform: translateY(1px);
 }
+.lp-chip-who {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5ch;
+  min-width: 0;
+}
 .lp-chip-name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* the role never shrinks: a long name gives way instead (2026-12-15) */
+.lp-chip-role {
+  flex-shrink: 0;
 }
 .lp-chip-qrtag {
   display: inline-flex;

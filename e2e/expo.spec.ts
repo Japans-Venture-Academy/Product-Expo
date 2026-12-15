@@ -387,5 +387,5 @@ test("registration needs the event code and an open registration (F2)", async ({
   await page.getByRole("button", { name: "Next page", exact: true }).click();
   await page.getByRole("button", { name: "Join the Fund" }).click();
   await expect(page).toHaveURL(/\/launchpad$/);
-  await expect(page.getByText("Nobody ·")).toBeVisible();
+  await expect(page.locator(".lp-chip-name", { hasText: "Nobody" })).toBeVisible();
 });
