@@ -31,6 +31,7 @@ export function Tablet({
   general,
   handOver,
   held = false,
+  onHeld,
   onRetake,
 }: {
   type: Archetype;
@@ -40,21 +41,32 @@ export function Tablet({
   handOver: boolean;
   /** already yours (quiz done on an earlier visit): no hand-over */
   held?: boolean;
+  /** called once the iPad is in your hands (right away when it already was) */
+  onHeld?: () => void;
   onRetake: () => void;
 }) {
   // waiting: not handed over yet (hidden); flying: on its way; held: yours
   const [stage, setStage] = useState<"waiting" | "flying" | "held">(held ? "held" : "waiting");
   const [page, setPage] = useState(MIDDLE);
+  // "Unlocked" drops in once, on the hand-over only (not when you come back to
+  // an iPad that was already yours), and is gone for good once it has played:
+  // the app keeps visited pages mounted and would replay it on every return.
+  const [toast, setToast] = useState(!held);
   // until someone turns a page, the pages peek sideways to show you can swipe
   const [touched, setTouched] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const padRef = useRef<HTMLElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
   const pagesRef = useRef<HTMLDivElement>(null);
+  const homeRef = useRef<HTMLElement>(null);
   const fistRef = useRef<HTMLDivElement>(null);
   const time = useClock();
 
   if (handOver && stage === "waiting") setStage("flying");
+
+  useEffect(() => {
+    if (stage === "held") onHeld?.();
+  }, [stage, onHeld]);
 
   // It opens on your card, the middle page.
   useLayoutEffect(() => {
@@ -74,6 +86,31 @@ export function Tablet({
     ro.observe(el);
     return () => ro.disconnect();
   }, [touched]);
+
+  // The card page never scrolls: shrink the card until it and "Retake the
+  // quiz" fit (the iPad grows once the General leaves, and the card with it).
+  // Only on the result screen, where the page has a fixed height.
+  useLayoutEffect(() => {
+    const page = homeRef.current;
+    const card = page?.querySelector<HTMLElement>(".it-card");
+    if (!page || !card || !page.closest(".ib-result")) return;
+    const retake = page.querySelector<HTMLElement>(".ib-pad-retake");
+    const fit = () => {
+      const ps = getComputedStyle(page);
+      const room = page.clientHeight - parseFloat(ps.paddingTop) - parseFloat(ps.paddingBottom);
+      const below = retake ? retake.offsetHeight + parseFloat(getComputedStyle(retake).marginTop) : 0;
+      const h = card.offsetHeight; // its size before the scale
+      if (!h || !room) return;
+      const s = Math.min(1, Math.max(0.5, (room - below) / h));
+      page.style.setProperty("--fit", s.toFixed(3));
+      page.style.setProperty("--card-h", `${h}px`);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(page);
+    ro.observe(card);
+    return () => ro.disconnect();
+  }, []);
 
   const go = (p: number) => {
     setTouched(true);
@@ -103,8 +140,14 @@ export function Tablet({
     }
     const w = wrap.getBoundingClientRect();
     const f = face.getBoundingClientRect();
-    const s = 52 / w.width; // the iPad in his hand is 52px wide
-    const miniH = w.height * s;
+    // On the result screen the iPad can be shown smaller (CSS scale) and moved
+    // down (CSS translate) while he is there; the flight below is drawn inside
+    // that, so turn screen pixels into the iPad's own: divide by the scale.
+    const ps = getComputedStyle(pad);
+    const k = ps.scale === "none" ? 1 : parseFloat(ps.scale) || 1;
+    const ty = ps.translate === "none" ? 0 : parseFloat(ps.translate.split(" ")[1] ?? "0") || 0;
+    const s = 52 / (w.width * k); // the iPad in his hand is 52px wide on screen
+    const miniH = (w.height * 52) / w.width;
     // his hand, in the iPad's own coordinates: at his shoulder, so it is held
     // up beside his face; the wrist is hidden behind the box
     const hx = f.left - 20 - w.left;
@@ -114,9 +157,9 @@ export function Tablet({
     // the iPad's centre when held: its bottom-left corner under his thumb
     const cx = hx + FIST_GRIP.x - 8 + 26;
     const cy = hy + FIST_GRIP.y - miniH / 2;
-    const dx = cx - w.width / 2,
-      dy = cy - w.height / 2;
-    const at = (y: number) => `translate(${dx}px, ${dy + y}px) scale(${s})`;
+    const dx = (cx - w.width / 2) / k,
+      dy = (cy - w.height / 2 - ty) / k;
+    const at = (y: number) => `translate(${dx}px, ${dy + y / k}px) scale(${s})`;
     const T = 1900;
     const fly = pad.animate(
       [
@@ -171,8 +214,8 @@ export function Tablet({
             </span>
           </div>
 
-          {stage === "held" && (
-            <div className="ib-pad-toast" aria-hidden="true">
+          {stage === "held" && toast && (
+            <div className="ib-pad-toast" aria-hidden="true" onAnimationEnd={() => setToast(false)}>
               <span className="ib-pad-toast-icon">
                 <TypeIcon id={type.id} scale={2} />
               </span>
@@ -196,9 +239,9 @@ export function Tablet({
             aria-label="Three pages: swipe sideways or tap the sides"
           >
             <article className="ib-pad-page" aria-label={PAGES[0]}>
-              <BoardPage />
+              <BoardPage type={type} />
             </article>
-            <article className="ib-pad-page ib-pad-home" aria-label={PAGES[1]}>
+            <article ref={homeRef} className="ib-pad-page ib-pad-home" aria-label={PAGES[1]}>
               <InternCard type={type} ready={stage === "held"} />
               <button type="button" className="ib-pad-retake" onClick={onRetake}>
                 Retake the quiz

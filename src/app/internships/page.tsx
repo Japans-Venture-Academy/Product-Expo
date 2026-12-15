@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 import { Box, GeneralPortrait, More, Said, useTypewriter, type PortraitHandle } from "@/components/internships/General";
 import { Backdrop } from "@/components/internships/Backdrop";
@@ -316,23 +316,60 @@ const HANDING = "Decoded! Here's your intern card, cadet.";
 const BACK = "Welcome back, cadet. Your card's right there.";
 
 // fresh: the quiz was just finished, so he hands the iPad over. Coming back
-// later, the iPad is already yours: no hand-over.
+// later, the iPad is already yours: no hand-over. Either way, once the iPad is
+// yours and he has said his line, he and his box fade away and the iPad
+// (shown smaller under his box until then) scales up, as if brought closer.
+const LEAVE_AFTER = 1400;
+
 function Result({ type, fresh, onRetake }: { type: Archetype; fresh: boolean; onRetake: () => void }) {
   const line = fresh ? HANDING : BACK;
   const { n, typing, finish } = useTypewriter(line);
   const general = useRef<PortraitHandle>(null);
+  const [held, setHeld] = useState(false);
+  const [gone, setGone] = useState(false);
+  const onHeld = useCallback(() => setHeld(true), []);
+  const mainRef = useRef<HTMLElement>(null);
+  const slotRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!held || typing || gone) return;
+    const id = window.setTimeout(() => setGone(true), LEAVE_AFTER);
+    return () => window.clearTimeout(id);
+  }, [held, typing, gone]);
+
+  // While he is there, the full-size iPad is shown smaller so it stands just
+  // under his box, bottom edge in place; when he leaves it scales back up.
+  useLayoutEffect(() => {
+    const main = mainRef.current,
+      slot = slotRef.current,
+      pad = main?.querySelector<HTMLElement>(".ib-pad");
+    if (!main || !slot || !pad) return;
+    const near = () => {
+      const h = pad.offsetHeight; // its full size, before the scale
+      const n = gone || !h ? 1 : Math.min(1, Math.max(0.4, (h - slot.offsetHeight - 14) / h));
+      main.style.setProperty("--near", n.toFixed(4));
+      main.style.setProperty("--near-y", `${((h * (1 - n)) / 2).toFixed(1)}px`);
+    };
+    near();
+    const ro = new ResizeObserver(near);
+    ro.observe(pad);
+    ro.observe(slot);
+    return () => ro.disconnect();
+  }, [gone]);
 
   return (
-    <main className="ib-result">
-      <div className="ib-talk ib-talk-small" onClick={finish}>
-        <GeneralPortrait ref={general} mouthOpen={mouthOpenAt(line, n)} />
-        <Box who="general">
-          <Said line={line} n={n} />
-        </Box>
+    <main ref={mainRef} className="ib-result">
+      <div ref={slotRef} className={`ib-talk-slot ${gone ? "ib-talk-gone" : ""}`} aria-hidden={gone || undefined}>
+        <div className="ib-talk ib-talk-small" onClick={finish}>
+          <GeneralPortrait ref={general} mouthOpen={mouthOpenAt(line, n)} />
+          <Box who="general">
+            <Said line={line} n={n} />
+          </Box>
+        </div>
       </div>
 
       <p className="sr-only">Your result</p>
-      <Tablet type={type} general={general} handOver={!typing} held={!fresh} onRetake={onRetake} />
+      <Tablet type={type} general={general} handOver={!typing} held={!fresh} onHeld={onHeld} onRetake={onRetake} />
     </main>
   );
 }
