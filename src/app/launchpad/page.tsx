@@ -135,10 +135,15 @@ export default function LaunchpadPage() {
     if (!ready || launching || qrOpen || talking || readStored(TOUR_KEY)) return;
     if (sceneRef.current?.tourStart()) setTouring(true);
   }, [ready, launching, qrOpen, talking]);
-  const tourLook = useCallback((spot: TourSpot) => sceneRef.current?.tourLook(spot), []);
+  const [tourSpot, setTourSpot] = useState<TourSpot | null>(null);
+  const tourLook = useCallback((spot: TourSpot) => {
+    setTourSpot(spot);
+    sceneRef.current?.tourLook(spot);
+  }, []);
   const endTour = useCallback(() => {
     writeStored(TOUR_KEY, "1");
     setTouring(false);
+    setTourSpot(null);
     sceneRef.current?.tourEnd();
   }, []);
 
@@ -213,7 +218,10 @@ export default function LaunchpadPage() {
       />
       <nav ref={tagsRef} aria-label="Rocket sections" className="lp-tags lp-tags-off" />
 
-      <header className={`lp-hud${launching || touring ? " lp-hud-off" : ""}`}>
+      {/* the tour's QR step shows the chip again, pulsing, with an arrow at it */}
+      <header
+        className={`lp-hud${launching || (touring && tourSpot !== "qr") ? " lp-hud-off" : ""}${touring && tourSpot === "qr" ? " lp-hud-tour" : ""}`}
+      >
         {/* The name chip is also the QR card button: always on the pad, one tap away. */}
         {me && (
           <button ref={qrChipRef} type="button" className="lp-chip lp-px lp-chip-qr" aria-haspopup="dialog" onClick={() => setQrOpen(true)}>
@@ -230,6 +238,7 @@ export default function LaunchpadPage() {
             </span>
           </button>
         )}
+        {me && touring && tourSpot === "qr" && <i className="lp-qr-point" aria-hidden="true" />}
       </header>
 
       {qrOpen && me && <QrSheet name={me.name} onClose={closeQr} />}
