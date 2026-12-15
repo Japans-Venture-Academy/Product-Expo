@@ -534,7 +534,7 @@ describe("dashboard stamps", () => {
     const ken = await register({ name: "Ken" });
     expect(await getMyProgress(aiko)).toEqual({
       ok: true,
-      data: { screened: 0, recallRounds: 0, recallBonus: 0, perfectRounds: 0, asked: 0, invested: false, screeningCorrect: null },
+      data: { screened: 0, screeningTotal: SCREENING_IDS.length, recallRounds: 0, recallBonus: 0, perfectRounds: 0, asked: 0, invested: false, screeningCorrect: null },
     });
 
     await setState({ guessing_open: true });
