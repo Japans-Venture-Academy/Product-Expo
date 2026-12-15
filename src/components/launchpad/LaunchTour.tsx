@@ -5,36 +5,61 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { TourSpot } from "./scene";
 
 // The first-visit tour (2026-12-14): the General walks a new attendee through
-// the launch pad in 7 short lines while the camera pans to each part.
-// Tap anywhere for the next line; Skip (or Esc) ends it.
+// the launch pad in 12 short lines while the camera pans to each part.
+// Tap anywhere for the next line, Back for the one before; Skip (or Esc) ends it.
 const STEPS: { spot: TourSpot; room?: { name: string; color: string }; text: string }[] = [
   {
     spot: "general",
-    text: "Welcome, recruit! Tonight you're an investor with ¥1,000,000 of play money. Five startups pitch for it.",
+    text: "Welcome, recruit! You have ¥1,000,000 to invest in 5 startups.",
   },
   {
     spot: "pad",
-    text: "Each part of the rocket is a room. Tap one to go in, and tap the sky to make your astronaut run faster. A red LIVE badge shows which room is open now.",
+    text: "Tap a room to go in. LIVE means it’s open.",
+  },
+  {
+    spot: "sky",
+    room: { name: "Run faster", color: "#ffffff" },
+    text: "Tap the sky to make him run.",
+  },
+  {
+    spot: "qr",
+    room: { name: "Your QR", color: "#f3e3c3" },
+    text: "Tap your name. Let people scan it to swap contacts.",
   },
   {
     spot: "quiz",
     room: { name: "Screening", color: "#c39bff" },
-    text: "Guess what each startup really does. Get them right and win up to +⁠¥200,000. It closes when the pitches start.",
+    text: "Guess what each startup does. Closes when pitches start.",
+  },
+  {
+    spot: "quiz",
+    room: { name: "Screening", color: "#c39bff" },
+    text: "5 right: +⁠¥50k. 8 right: +⁠¥100k. All 10: +⁠¥200k.",
   },
   {
     spot: "pitch",
     room: { name: "Pitch", color: "#ff7a92" },
-    text: "During a pitch, send your questions to the founder in Pitch. After each pitch, your phone flashes red: answer 3 quick questions for bonus money.",
+    text: "Ask the founders questions during their pitch.",
+  },
+  {
+    spot: "quiz",
+    room: { name: "Recall round", color: "#ff4d4d" },
+    text: "After each pitch, your phone flashes red. Answer 3 questions in Screening for up to +⁠¥200k.",
   },
   {
     spot: "invest",
     room: { name: "Invest", color: "#2ecc71" },
-    text: "Split all your money between the startups, then sign with your finger. The startup that raises the most wins the Audience Award.",
+    text: "Split your money. The startup with the most wins the Audience Award.",
   },
   {
-    spot: "badge-timeline",
-    room: { name: "Dashboard · Timeline", color: "#8fd0ff" },
-    text: "Your Dashboard has your stamps, people to meet and your results at the end. Lost? Timeline shows what's happening now.",
+    spot: "badge",
+    room: { name: "Dashboard", color: "#8fd0ff" },
+    text: "Your stamps and results.",
+  },
+  {
+    spot: "timeline",
+    room: { name: "Timeline", color: "#3dff8a" },
+    text: "What’s on now.",
   },
   {
     spot: "general",
@@ -83,8 +108,15 @@ export function LaunchTour({
       setN(0);
     }
   };
+  const back = () => {
+    if (idx === 0) return;
+    setIdx(idx - 1);
+    setN(STEPS[idx - 1].text.length); // a line already read shows at once
+  };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === "Escape") onDone();
+    else if (e.key === "ArrowLeft") back();
+    else if (e.key === "ArrowRight") advance();
     else if ((e.key === "Enter" || e.key === " ") && e.target === boxRef.current) {
       e.preventDefault();
       advance();
@@ -97,6 +129,7 @@ export function LaunchTour({
       role="dialog"
       aria-modal="true"
       aria-label="Launch pad tour"
+      data-spot={step.spot}
       onClick={advance}
       onKeyDown={onKey}
     >
@@ -125,8 +158,22 @@ export function LaunchTour({
           <span>{line.slice(n)}</span>
         </p>
         <div className="lp-tour-foot">
-          <span className="lp-tour-count">
-            {idx + 1} / {STEPS.length}
+          <span className="lp-tour-nav">
+            {idx > 0 && (
+              <button
+                type="button"
+                className="lp-tour-back"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  back();
+                }}
+              >
+                ‹ Back
+              </button>
+            )}
+            <span className="lp-tour-count">
+              {idx + 1} / {STEPS.length}
+            </span>
           </span>
           {!typing && !last && <i className="lp-talk-more lp-tour-more" aria-hidden="true" />}
           {!typing && last && (

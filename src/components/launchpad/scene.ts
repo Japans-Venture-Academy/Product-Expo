@@ -65,7 +65,7 @@ export type Scene = {
 };
 
 /** What the camera looks at during the tour. */
-export type TourSpot = "general" | "pad" | "quiz" | "pitch" | "invest" | "badge-timeline";
+export type TourSpot = "general" | "pad" | "quiz" | "pitch" | "invest" | "badge" | "timeline" | "sky" | "qr";
 
 const SECTIONS: Target[] = [
   // Top to bottom; read from the bottom up, the order of the evening as you
@@ -1275,12 +1275,16 @@ export function createScene(opts: SceneOptions): Scene {
   let touring = false,
     lookId = 0;
   function tourCam(spot: TourSpot): Cam {
-    if (spot === "pad") return camHome();
+    if (spot === "pad" || spot === "qr") return camHome();
     let p: Pt, z: number;
     if (spot === "general") {
       p = { x: GEN_X - 4, y: GROUND - 10 };
       z = GEN_Z;
-    } else if (spot === "badge-timeline") {
+    } else if (spot === "sky") {
+      // the astronaut with a patch of sky above him, for the hurry demo
+      p = { x: IDLE - 12, y: P.y - 22 };
+      z = 2.4;
+    } else if (spot === "badge" || spot === "timeline") {
       // the Dashboard door and the Timeline hologram together
       p = { x: 80, y: 244 };
       z = 1.9;
@@ -1314,14 +1318,47 @@ export function createScene(opts: SceneOptions): Scene {
     hovered = null;
     return true;
   }
+  // The "tap the sky" step: he walks off slowly, a tap lands in the sky and
+  // he runs back with speed lines, over and over until the step changes.
+  let demoId = 0;
+  function demoStop() {
+    demoId++;
+    fast = false;
+    if (P.x !== IDLE && P.vis) {
+      P.res = null;
+      P.path = [{ x: IDLE, y: P.y }];
+    }
+  }
+  async function hurryDemo() {
+    const id = ++demoId,
+      y = P.y;
+    const on = () => id === demoId && touring && !destroyed;
+    const wait = (s: number) => new Promise((r) => setTimeout(r, s * 1000));
+    while (on()) {
+      fast = false;
+      await walkTo([{ x: IDLE - 26, y }]);
+      if (!on()) return;
+      await wait(0.25);
+      if (!on()) return;
+      const k = (cam.z * scale) / dpr;
+      ripple((ox + P.x - 10 - view.x) * k, (oy + y - 24 - view.y) * k);
+      fast = true;
+      await walkTo([{ x: IDLE, y }]);
+      if (!on()) return;
+      fast = false;
+      await wait(0.9);
+    }
+  }
   async function tourLook(spot: TourSpot) {
     if (!touring || destroyed) return;
-    tourFocus = spot === "badge-timeline" ? "badge" : spot === "quiz" || spot === "pitch" || spot === "invest" ? spot : null;
+    demoStop();
+    tourFocus = spot === "quiz" || spot === "pitch" || spot === "invest" || spot === "badge" ? spot : null;
     if (spot !== "pad") {
       atHome = false;
       tagsShown(false);
     }
     const done = await look(tourCam(spot));
+    if (done && spot === "sky" && touring) void hurryDemo();
     if (done && spot === "pad" && touring) {
       atHome = true;
       tagsShown(true);
@@ -1329,6 +1366,7 @@ export function createScene(opts: SceneOptions): Scene {
   }
   async function tourEnd() {
     if (!touring || destroyed) return;
+    demoStop();
     touring = false;
     genTalking = false;
     tourFocus = null;
