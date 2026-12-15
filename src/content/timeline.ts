@@ -40,7 +40,7 @@ export const TIMELINE: readonly TimelineItem[] = [
     time: "20:00",
     title: "Invest in startups",
     cue: "invest",
-    description: "Term Sheet: invest your fund (¥1,000,000 plus your recall bonus).",
+    description: "Term Sheet: invest your fund (¥1,000,000 plus your screening and recall bonus).",
   },
   {
     time: "20:10",
@@ -52,6 +52,6 @@ export const TIMELINE: readonly TimelineItem[] = [
     time: "20:50",
     title: "Results & closing",
     cue: "results",
-    description: "Audience Award, your Investor Report, lucky draw, judges' award and group photo.",
+    description: "Audience Award, your Expo Wrapped, lucky draw, judges' award and group photo.",
   },
 ];

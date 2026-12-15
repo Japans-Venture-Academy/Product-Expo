@@ -153,7 +153,7 @@ describe("guessing", () => {
     await setState({ guessing_open: true });
     expect(await submitGuess(token, "aeruba", 1)).toEqual({ ok: true, data: null });
     expect(await submitGuess(token, "aeruba", 2)).toEqual({ ok: true, data: null });
-    expect(await getMyGuesses(token)).toEqual({ ok: true, data: { aeruba: 2 } });
+    expect(await getMyGuesses(token)).toEqual({ ok: true, data: { picks: { aeruba: 2 }, ownStartupId: null } });
     await setState({ guessing_open: false });
     expect(await submitGuess(token, "commumate", 0)).toMatchObject({ ok: false, code: "GUESSING_CLOSED" });
   });
@@ -167,12 +167,46 @@ describe("guessing", () => {
     expect(await submitGuess(token, "aeruba-q1", 0)).toMatchObject({ code: "INVALID_INPUT" });
   });
 
+  it("never lets founders screen their own startup, and counts them out of 8 (2026-12-14)", async () => {
+    const founder = await register({ name: "Kenji", role: "founder", startupId: "aeruba" });
+    await setState({ guessing_open: true });
+    expect(await submitGuess(founder, "aeruba", ANSWERS.aeruba)).toMatchObject({ ok: false, code: "OWN_SCREENING" });
+    expect(await submitGuess(founder, "aeruba-n", 0)).toMatchObject({ ok: false, code: "OWN_SCREENING" });
+    // an answer from before this rule (or slipped in another way) still never counts
+    const { data: kenji } = await admin.from("attendees").select("id").eq("device_token", founder).single();
+    await admin.from("guesses").insert({ attendee_id: kenji!.id, startup_id: "aeruba", option_index: ANSWERS.aeruba });
+    const mine = SCREENING_IDS.filter((id) => !id.startsWith("aeruba"));
+    for (const id of mine) expect(await submitGuess(founder, id, SCREENING_ANSWERS[id])).toEqual({ ok: true, data: null });
+
+    const guesses = await getMyGuesses(founder);
+    expect(guesses.ok && guesses.data.ownStartupId).toBe("aeruba");
+    expect(guesses.ok && Object.keys(guesses.data.picks).sort()).toEqual([...mine].sort());
+    expect(await getMyProgress(founder)).toMatchObject({ data: { screened: 8, screeningTotal: 8 } });
+
+    await setState({ guessing_open: false });
+    const inv = await getMyInvestments(founder);
+    // 8/8: the top tier, as 10/10 is for everyone else
+    expect(inv.ok && inv.data.screening).toEqual({ correct: 8, total: 8, bonus: 200_000 });
+    expect(inv.ok && inv.data.budget).toBe(BUDGET + 200_000);
+    expect(await getMyProgress(founder)).toMatchObject({ data: { screeningCorrect: 8 } });
+
+    await setState({ quiz_revealed: true });
+    const r = await getQuizResults(founder);
+    expect(r.ok && r.data.revealed && r.data).toMatchObject({
+      myScreeningScore: 8,
+      screeningMax: 8,
+      recallMax: 12,
+      maxScore: 20,
+    });
+    expect(r.ok && r.data.revealed && Object.keys(r.data.myGuesses)).not.toContain("aeruba");
+  });
+
   it("takes the \"Guess the number\" questions too (2026-12-11)", async () => {
     const token = await register();
     await setState({ guessing_open: true });
     expect(await submitGuess(token, "aeruba-n", 2)).toEqual({ ok: true, data: null });
     expect(await submitGuess(token, "aeruba", 0)).toEqual({ ok: true, data: null });
-    expect(await getMyGuesses(token)).toEqual({ ok: true, data: { aeruba: 0, "aeruba-n": 2 } });
+    expect(await getMyGuesses(token)).toEqual({ ok: true, data: { picks: { aeruba: 0, "aeruba-n": 2 }, ownStartupId: null } });
   });
 
   it("results before the reveal contain no correct answers; after, they score correctly", async () => {
@@ -458,6 +492,8 @@ describe("recall rounds (F3)", () => {
       myScore: SCREENING_IDS.length + 3,
       myScreeningScore: SCREENING_IDS.length,
       myRecallScore: 3,
+      screeningMax: 10,
+      recallMax: 15,
       maxScore: 25,
       myRank: 1,
     });
@@ -478,6 +514,18 @@ describe("Q&A", () => {
     const { data } = await admin.from("questions").select("startup_id, body");
     expect(data).toEqual([{ startup_id: "folio", body: "How do you make money?" }]);
   });
+
+  it("keeps one copy of a question sent twice in a row (double tap), 2026-12-14", async () => {
+    const token = await register();
+    await setState({ qa_open: true, current_pitch: "folio" });
+    expect(await askQuestion(token, "Who pays?")).toEqual({ ok: true, data: null });
+    expect(await askQuestion(token, "Who pays?")).toEqual({ ok: true, data: null });
+    expect(await askQuestion(token, "And how much?")).toEqual({ ok: true, data: null });
+    await setState({ current_pitch: "aeruba" });
+    expect(await askQuestion(token, "And how much?")).toEqual({ ok: true, data: null });
+    const { count } = await admin.from("questions").select("*", { count: "exact", head: true });
+    expect(count).toBe(3);
+  });
 });
 
 describe("dashboard stamps", () => {
@@ -486,7 +534,7 @@ describe("dashboard stamps", () => {
     const ken = await register({ name: "Ken" });
     expect(await getMyProgress(aiko)).toEqual({
       ok: true,
-      data: { screened: 0, recallRounds: 0, recallBonus: 0, perfectRounds: 0, asked: 0, invested: false, screeningCorrect: null },
+      data: { screened: 0, screeningTotal: SCREENING_IDS.length, recallRounds: 0, recallBonus: 0, perfectRounds: 0, asked: 0, invested: false, screeningCorrect: null },
     });
 
     await setState({ guessing_open: true });
@@ -507,6 +555,7 @@ describe("dashboard stamps", () => {
       ok: true,
       data: {
         screened: 2,
+        screeningTotal: SCREENING_IDS.length,
         recallRounds: 1,
         recallBonus: 200_000,
         perfectRounds: 1,
@@ -567,6 +616,24 @@ describe("Deal Screening bonus (2026-12-11)", () => {
     expect(await adminActions.setPhase("guessing_open", true)).toMatchObject({ code: "INVESTING_OPEN" });
     const { data } = await admin.from("event_state").select("guessing_open, investing_open").single();
     expect(data).toEqual({ guessing_open: false, investing_open: true });
+  });
+
+  it("never reveals answers or results while phones can still change them (2026-12-14)", async () => {
+    await loginAdmin();
+    expect(await adminActions.setPhase("guessing_open", true)).toEqual({ ok: true, data: null });
+    expect(await adminActions.setPhase("quiz_revealed", true)).toMatchObject({ code: "SCREENING_OPEN" });
+    expect(await adminActions.setPhase("guessing_open", false)).toEqual({ ok: true, data: null });
+    expect(await adminActions.setPhase("quiz_revealed", true)).toEqual({ ok: true, data: null });
+    expect(await adminActions.setPhase("guessing_open", true)).toMatchObject({ code: "ANSWERS_OUT" });
+
+    expect(await adminActions.setPhase("investing_open", true)).toEqual({ ok: true, data: null });
+    expect(await adminActions.setPhase("investing_revealed", true)).toMatchObject({ code: "INVESTING_OPEN" });
+    expect(await adminActions.setPhase("investing_open", false)).toEqual({ ok: true, data: null });
+    expect(await adminActions.setPhase("investing_revealed", true)).toEqual({ ok: true, data: null });
+    expect(await adminActions.setPhase("investing_open", true)).toMatchObject({ code: "RESULTS_OUT" });
+
+    const { data } = await admin.from("event_state").select("guessing_open, quiz_revealed, investing_open, investing_revealed").single();
+    expect(data).toEqual({ guessing_open: false, quiz_revealed: true, investing_open: false, investing_revealed: true });
   });
 });
 

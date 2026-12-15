@@ -224,7 +224,7 @@ export function TermSheet({
         </table>
         <p className="fb-sheet-terms">
           The Investor commits the amounts above to these startups. Simulated capital, not real
-          money. Open to changes until the round closes.
+          money. Open to changes until investing closes.
         </p>
 
         <div className="fb-sheet-sign">

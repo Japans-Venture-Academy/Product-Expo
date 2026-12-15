@@ -190,7 +190,10 @@ test("the whole event, end to end", async ({ browser }) => {
     for (const phone of [aiko, kenji]) {
       const dialog = phone.getByRole("dialog", { name: "📣 Announcement" });
       await expect(dialog).toContainText("Recall round: Aeruba, 60 seconds!", LIVE);
-      await phone.getByRole("button", { name: "Got it" }).click();
+      // during a round the pop-up offers "Answer now" (to /guess) or "Later"
+      await expect(dialog.getByRole("link", { name: "Answer now" })).toHaveAttribute("href", "/guess");
+      await dialog.getByRole("button", { name: "Later" }).click();
+      await expect(dialog).toBeHidden();
     }
     await expect(aiko.getByText("Recall round open: Aeruba.")).toBeVisible(); // Aiko is on /pitch
 

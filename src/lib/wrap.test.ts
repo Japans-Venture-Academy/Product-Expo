@@ -118,8 +118,8 @@ describe("investor type", () => {
 });
 
 describe("stamps in Wrapped", () => {
-  const all: StampProgress = { screened: 10, recallBonus: 200_000, perfectRounds: 1, asked: 1, invested: true, screeningCorrect: 7 };
-  const some: StampProgress = { screened: 3, recallBonus: 50_000, perfectRounds: 0, asked: 0, invested: true, screeningCorrect: null };
+  const all: StampProgress = { screened: 10, screeningTotal: 10, recallBonus: 200_000, perfectRounds: 1, asked: 1, invested: true, screeningCorrect: 7 };
+  const some: StampProgress = { screened: 3, screeningTotal: 10, recallBonus: 50_000, perfectRounds: 0, asked: 0, invested: true, screeningCorrect: null };
   const sharpOnly: StampProgress = { ...some, screened: 10, screeningCorrect: 10 };
   it("lists my stamps and the share of the room with the full badge", () => {
     expect(stampSummary(all, [all, some, some, some])).toEqual({

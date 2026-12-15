@@ -132,10 +132,22 @@ export async function setPhase(flag: PhaseFlag, value: boolean): Promise<ActionR
     // people have already seen (R7/D19). Only a full reset clears it.
     if (flag === "groups_revealed" && !value) return fail("GROUPS_LOCKED");
     const db = serviceClient();
+    // Never reveal while the phones can still change their answers: revealing
+    // the Deal Screening answers (or the investment ranking) while that part is
+    // open would let everyone copy the key (or chase the leader). Each check is
+    // one conditional UPDATE, so it can't race the opposite switch.
+    const guard = async (patch: Partial<Record<PhaseFlag, boolean>>, mustBeOff: PhaseFlag, code: ErrorCode) => {
+      const { data, error } = await db.from("event_state").update(patch).eq("id", 1).eq(mustBeOff, false).select("id");
+      if (error) throw error;
+      return data.length === 1 ? ok(null) : fail(code);
+    };
+    if (flag === "quiz_revealed" && value) return guard({ quiz_revealed: true }, "guessing_open", "SCREENING_OPEN");
+    if (flag === "investing_revealed" && value) return guard({ investing_revealed: true }, "investing_open", "INVESTING_OPEN");
     // Investing can't open while a recall round or Deal Screening is open
     // (F3, and the screening bonus of 2026-12-11): the budgets would still be
     // changing. One conditional UPDATE, so it can't race open_recall_round(),
     // which checks investing_open under a row lock, or opening Deal Screening.
+    // Nor once the results are out (hide them first).
     if (flag === "investing_open" && value) {
       const { data, error } = await db
         .from("event_state")
@@ -143,16 +155,26 @@ export async function setPhase(flag: PhaseFlag, value: boolean): Promise<ActionR
         .eq("id", 1)
         .is("recall_round", null)
         .eq("guessing_open", false)
+        .eq("investing_revealed", false)
         .select("id");
       if (error) throw error;
       if (data.length === 1) return ok(null);
-      return fail((await getEventState()).recall_round ? "RECALL_ROUND_OPEN" : "SCREENING_OPEN");
+      const now = await getEventState();
+      return fail(now.recall_round ? "RECALL_ROUND_OPEN" : now.guessing_open ? "SCREENING_OPEN" : "RESULTS_OUT");
     }
-    // ...and Deal Screening can't open while investing is: the screening bonus would vanish.
+    // ...and Deal Screening can't open while investing is (the screening bonus
+    // would vanish), nor once its answers are out (hide them first).
     if (flag === "guessing_open" && value) {
-      const { data, error } = await db.from("event_state").update({ guessing_open: true }).eq("id", 1).eq("investing_open", false).select("id");
+      const { data, error } = await db
+        .from("event_state")
+        .update({ guessing_open: true })
+        .eq("id", 1)
+        .eq("investing_open", false)
+        .eq("quiz_revealed", false)
+        .select("id");
       if (error) throw error;
-      return data.length === 1 ? ok(null) : fail("INVESTING_OPEN");
+      if (data.length === 1) return ok(null);
+      return fail((await getEventState()).investing_open ? "INVESTING_OPEN" : "ANSWERS_OUT");
     }
     const patch: Partial<Record<PhaseFlag, boolean>> = { [flag]: value };
     const { error } = await db.from("event_state").update(patch).eq("id", 1);

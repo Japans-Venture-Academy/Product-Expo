@@ -26,7 +26,8 @@ const investingPast = (now: number | null) => now !== null && INVEST_INDEX >= 0 
 
 // "¥350k" for the bonus line under the fund total.
 function shortYen(amount: number): string {
-  if (amount >= 1_000_000 && amount % 1_000_000 === 0) return `¥${amount / 1_000_000}M`;
+  // ¥1.15M rather than ¥1,150k (steps are ¥50,000, so 2 decimals is exact)
+  if (amount >= 1_000_000 && amount % 10_000 === 0) return `¥${amount / 1_000_000}M`;
   if (amount % 1_000 === 0) return `¥${(amount / 1_000).toLocaleString("en-US")}k`;
   return formatYen(amount);
 }
@@ -318,7 +319,7 @@ export default function InvestPage() {
         </p>
       ) : (
         <p className="fb-small">
-          Investing opens at <span className="text-[#3dff8a]">{INVEST_TIME}</span>, after the pitches. Your fund grows with every recall round you get right.
+          Investing opens at <span className="text-[#3dff8a]">{INVEST_TIME}</span>, after the pitches. Right answers in Deal Screening and the recall rounds grow your fund.
         </p>
       )}
     </div>

@@ -65,6 +65,8 @@ describe("host remote", () => {
     expect(state.recall_closed).toEqual(STARTUPS.map((s) => s.id));
     expect(state.guessing_open).toBe(false);
     expect(state.qa_open).toBe(false);
+    // nobody stays "on stage" after the pitches (2026-12-14)
+    expect(state.current_pitch).toBeNull();
   });
 
   it("◀ goes back exactly one step wherever it is allowed", () => {

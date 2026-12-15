@@ -8,9 +8,10 @@ import { getMyRecallResults, submitRecallAnswer, type RecallRoundResult } from "
 import { StampOffice, type OfficeCrate } from "@/components/stampoffice/StampOffice";
 import { StampDisc } from "@/components/Stamps";
 import { Notice } from "@/components/ui";
-import { SCREENING_IDS, STARTUPS } from "@/content/startups";
+import { STARTUPS } from "@/content/startups";
 import { formatYen } from "@/lib/constants";
 import { useAttendeeQuery, useResultHandler } from "@/lib/identity";
+import { screeningIdsFor } from "@/lib/screening";
 import { hasScreenerStamp, STAMPS } from "@/lib/stamps";
 import { ok, type EventState } from "@/lib/types";
 import { useEventState } from "@/lib/useEventState";
@@ -20,7 +21,6 @@ import { useEventState } from "@/lib/useEventState";
 const STAMP_FALLBACK_MS = 6000;
 
 const SCREENER = STAMPS.find((s) => s.id === "screener")!;
-const TOTAL = SCREENING_IDS.length;
 
 type Startup = (typeof STARTUPS)[number];
 // A startup's two Deal Screening questions: its description pick (id = the
@@ -240,18 +240,23 @@ export default function GuessPage() {
   // The cassette sitting in the reader. Its slips show only once he has punched it in.
   const [bedId, setBedId] = useState<string | null>(null);
 
-  const server = result?.ok ? result.data : null;
+  const server = result?.ok ? result.data.picks : null;
+  // A founder's own startup isn't on their card (2026-12-14): 8 questions, not 10.
+  const own = result?.ok ? result.data.ownStartupId : null;
+  const myIds = screeningIdsFor(own);
+  const TOTAL = myIds.length;
+  const onCard = STARTUPS.filter((s) => s.id !== own);
   const picks: Record<string, number> = { ...server, ...saved };
   const shown: Record<string, number> = { ...picks, ...pending };
-  const answered = SCREENING_IDS.filter((id) => picks[id] !== undefined).length;
+  const answered = myIds.filter((id) => picks[id] !== undefined).length;
   const answeredIn = (s: Startup, from: Record<string, number>) =>
     idsOf(s).filter((id) => from[id] !== undefined).length;
   const isFiled = (s: Startup, from: Record<string, number>) =>
     answeredIn(s, from) === idsOf(s).length;
-  const stamped = hasScreenerStamp(answered);
+  const stamped = hasScreenerStamp(answered, TOTAL);
   const showImprint = stamped && !stampWaiting;
   // The cassette for the reader: the one tapped last, else the first unfiled one.
-  const firstEmpty = server ? (STARTUPS.find((s) => !isFiled(s, server)) ?? STARTUPS[0]).id : null;
+  const firstEmpty = server ? (onCard.find((s) => !isFiled(s, server)) ?? onCard[0]).id : null;
   const crateId = chosen ?? firstEmpty;
 
   // A recall round opening switches the screen to it.
@@ -263,7 +268,7 @@ export default function GuessPage() {
   // The last answer saved during this visit: the astronaut types the stamp in
   // (once). Arriving with everything answered shows the card stamped.
   if (server && answered !== seenAnswered) {
-    if (seenAnswered !== null && !hasScreenerStamp(seenAnswered) && stamped) {
+    if (seenAnswered !== null && !hasScreenerStamp(seenAnswered, TOTAL) && stamped) {
       setStampCue((n) => n + 1);
       setStampWaiting(true);
     }
@@ -301,6 +306,9 @@ export default function GuessPage() {
           : "soon";
 
   const crates: OfficeCrate[] = STARTUPS.map((s) => {
+    if (s.id === own) {
+      return { id: s.id, name: s.name, color: s.color, filed: false, mark: "none", status: "Yours" };
+    }
     const filed = isFiled(s, picks);
     const right = quiz
       ? idsOf(s).filter(
@@ -415,7 +423,9 @@ export default function GuessPage() {
             ? "Stamped on your badge"
             : stamped
               ? "Stamping…"
-              : `Answer all ${TOTAL} for the stamp`}
+              : phase === "closed" || phase === "revealed"
+                ? "Closed: no stamp this time"
+                : `Answer all ${TOTAL} for the stamp`}
         </p>
       </div>
     </>
@@ -464,7 +474,7 @@ export default function GuessPage() {
     const s = STARTUPS[n];
     const filed = isFiled(s, picks);
     const nextEmpty = [...STARTUPS.slice(n + 1), ...STARTUPS.slice(0, n)].find(
-      (x) => !isFiled(x, picks),
+      (x) => x.id !== own && !isFiled(x, picks),
     );
     const onScanner = bedId === s.id;
     const hint =
@@ -490,7 +500,20 @@ export default function GuessPage() {
           {hint}
         </p>
         {error && <Notice tone="error">{error}</Notice>}
-        {!onScanner ? (
+        {onScanner && s.id === own ? (
+          // A founder's own startup: they know its answers, so it's not on their card.
+          <div className="so-own">
+            <p className="so-legend">{s.name}</p>
+            <p className="so-hint">
+              Your own startup. You already know these answers, so founders skip this cassette.
+            </p>
+            {open && nextEmpty && (
+              <button type="button" className="so-next" onClick={() => openCrate(nextEmpty.id)}>
+                Next cassette: {nextEmpty.name} <span aria-hidden="true">›</span>
+              </button>
+            )}
+          </div>
+        ) : !onScanner ? (
           <p className="so-wait" role="status">
             Reader waiting. Tap a cassette on the desk to load it
             <span className="so-wait-dots" aria-hidden="true">
@@ -602,8 +625,8 @@ export default function GuessPage() {
       hint={
         phase === "open" && !(recallView && hasRounds)
           ? // the next cassette to load: the first one not filed yet, else the one after this
-            (STARTUPS.find((x) => x.id !== crateId && !isFiled(x, picks)) ??
-              STARTUPS[(STARTUPS.findIndex((x) => x.id === crateId) + 1) % STARTUPS.length]).id
+            (onCard.find((x) => x.id !== crateId && !isFiled(x, picks)) ??
+              onCard[(onCard.findIndex((x) => x.id === crateId) + 1) % onCard.length]).id
           : null
       }
     />

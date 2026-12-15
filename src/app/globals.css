@@ -615,6 +615,8 @@ html:has(.lp-scene, .ck-room, .fb-room, .tl-scene, .cd-room, .so-room, .ib-room)
 /* the JVA logo chip, top left: the real logo, never redrawn as pixels */
 .lp-chip-logo {
   display: inline-flex;
+  /* a long name shortens the name chip, never the logo (2026-12-14) */
+  flex-shrink: 0;
   align-items: center;
   gap: 8px;
   padding: 6px 10px 6px 8px;
@@ -6161,6 +6163,10 @@ a.px-pill:active {
   inset: 0;
   z-index: 10;
   overflow: hidden;
+  /* clip, not just hide: .fb-bar::before is wider than the screen, and a
+     hidden overflow can still be scrolled sideways (the whole bay slid half
+     off-screen after closing a tank card) */
+  overflow: clip;
   background: #050507;
   color: #f1f5f9;
 }

@@ -9,7 +9,7 @@ import { BUDGET } from "@/lib/constants";
 import { isInvestReason } from "@/lib/reasons";
 import { personalBudget, recallResults, type RoundResult } from "@/lib/recall";
 import { closedRecallKey, myRecallResults, ROUNDS } from "@/lib/recall.server";
-import type { ScreeningResult } from "@/lib/screening";
+import { screeningIdsFor, type ScreeningResult } from "@/lib/screening";
 import { myScreening } from "@/lib/screening.server";
 import { rankStartups } from "@/lib/scoring";
 import { serviceClient } from "@/lib/supabase/server";
@@ -43,7 +43,7 @@ export async function getMyInvestments(token: string): Promise<ActionResult<MyIn
       db.from("investments").select("startup_id, amount").eq("attendee_id", me.id),
       myRecallResults(me.id, state.recall_closed),
       db.from("investment_reasons").select("startup_id, reason").eq("attendee_id", me.id),
-      myScreening(me.id, state),
+      myScreening(me, state),
     ]);
     if (error) throw error;
     if (reasons.error) throw reasons.error;
@@ -110,7 +110,7 @@ export async function submitInvestments(token: string, allocations: Record<strin
     // The personal budget is computed here on the server, never sent by the
     // phone. Rounds can't close and Deal Screening can't open while investing
     // is open, so it can't change between this read and the SQL call.
-    const [{ results }, screening] = await Promise.all([myRecallResults(me.id, state.recall_closed), myScreening(me.id, state)]);
+    const [{ results }, screening] = await Promise.all([myRecallResults(me.id, state.recall_closed), myScreening(me, state)]);
     const budget = personalBudget(results, screening?.bonus);
     if (nonZero.reduce((sum, [, amount]) => sum + amount, 0) > budget) return fail("OVER_BUDGET");
 
@@ -208,9 +208,9 @@ export async function getMyWrap(token: string): Promise<ActionResult<MyWrap>> {
 
     const db = serviceClient();
     const [people, investments, guesses, questions, recallAnswers, myReasons, totals, { results }, screening] = await Promise.all([
-      selectAll((from, to) => db.from("attendees").select("id, created_at").order("id").range(from, to)),
+      selectAll((from, to) => db.from("attendees").select("id, created_at, startup_id").order("id").range(from, to)),
       selectAll((from, to) => db.from("investments").select("attendee_id, startup_id, amount").order("attendee_id").order("startup_id").range(from, to)),
-      selectAll((from, to) => db.from("guesses").select("attendee_id, updated_at").order("attendee_id").order("startup_id").range(from, to)),
+      selectAll((from, to) => db.from("guesses").select("attendee_id, startup_id, updated_at").order("attendee_id").order("startup_id").range(from, to)),
       selectAll((from, to) => db.from("questions").select("attendee_id").order("id").range(from, to)),
       selectAll((from, to) =>
         db.from("recall_answers").select("attendee_id, question_id, option_index").order("attendee_id").order("question_id").range(from, to),
@@ -218,16 +218,19 @@ export async function getMyWrap(token: string): Promise<ActionResult<MyWrap>> {
       db.from("investment_reasons").select("reason").eq("attendee_id", me.id),
       db.from("investment_totals").select("*"),
       myRecallResults(me.id, state.recall_closed),
-      myScreening(me.id, state),
+      myScreening(me, state),
     ]);
     if (totals.error) throw totals.error;
     if (myReasons.error) throw myReasons.error;
 
     const allocations = new Map<string, Record<string, number>>();
     for (const i of investments) allocations.set(i.attendee_id, { ...allocations.get(i.attendee_id), [i.startup_id]: i.amount });
-    // finished screening = an answer to every screening question; when = the last one
+    // finished screening = an answer to every question on their card (a
+    // founder's has 8: not their own startup); when = the last one
+    const cardOf = new Map(people.map((p) => [p.id, screeningIdsFor(p.startup_id)]));
     const picks = new Map<string, { n: number; at: number }>();
     for (const g of guesses) {
+      if (!cardOf.get(g.attendee_id)?.includes(g.startup_id)) continue;
       const p = picks.get(g.attendee_id) ?? { n: 0, at: 0 };
       picks.set(g.attendee_id, { n: p.n + 1, at: Math.max(p.at, Date.parse(g.updated_at)) });
     }
@@ -242,7 +245,7 @@ export async function getMyWrap(token: string): Promise<ActionResult<MyWrap>> {
       me: me.id,
       allocations,
       ranking,
-      screenedAt: new Map([...picks].filter(([, p]) => p.n >= SCREENING_IDS.length).map(([id, p]) => [id, p.at])),
+      screenedAt: new Map([...picks].filter(([id, p]) => p.n >= (cardOf.get(id)?.length ?? SCREENING_IDS.length)).map(([id, p]) => [id, p.at])),
       joinedAt: new Map(people.map((p) => [p.id, Date.parse(p.created_at)])),
       asked,
     });
@@ -257,6 +260,7 @@ export async function getMyWrap(token: string): Promise<ActionResult<MyWrap>> {
       const rounds = recallResults(ROUNDS, state.recall_closed, answersBy.get(id) ?? {}, key);
       return {
         screened: picks.get(id)?.n ?? 0,
+        screeningTotal: cardOf.get(id)?.length ?? SCREENING_IDS.length,
         recallBonus: rounds.reduce((sum, r) => sum + r.bonus, 0),
         perfectRounds: rounds.filter((r) => r.score === 3).length,
         asked: asked.get(id) ?? 0,
