@@ -21,7 +21,7 @@ describe("upNext", () => {
     expect(upNext(TIMELINE, DAY, at("19:15"))).toMatchObject({ kind: "soon", index: 3 });
   });
   it("is done after the last item starts, and on later days", () => {
-    expect(upNext(TIMELINE, DAY, at("20:50"))).toMatchObject({ kind: "done", index: TIMELINE.length - 1 });
+    expect(upNext(TIMELINE, DAY, at("21:00"))).toMatchObject({ kind: "done", index: TIMELINE.length - 1 });
     expect(upNext(TIMELINE, DAY, at("10:00", "2026-12-16"))).toMatchObject({ kind: "done" });
   });
 });
@@ -49,8 +49,8 @@ describe("flightProgress (the /timeline rocket)", () => {
     expect(flightProgress(TIMELINE, DAY, at("18:30"))).toEqual({ kind: "before", seconds: 15 * 60 });
   });
   it("flies between the item that has started and the next one", () => {
-    // 19:15 → 20:00 is pitches; 19:30 is a third of the way
-    expect(flightProgress(TIMELINE, DAY, at("19:30"))).toEqual({ kind: "live", index: 2, fraction: 1 / 3 });
+    // 19:15 → 20:05 is pitches; 19:30 is 15 of its 50 minutes
+    expect(flightProgress(TIMELINE, DAY, at("19:30"))).toEqual({ kind: "live", index: 2, fraction: 0.3 });
     expect(flightProgress(TIMELINE, DAY, at("18:45"))).toEqual({ kind: "live", index: 0, fraction: 0 });
   });
   it("stays on the last item once it starts, and is done on later days", () => {
@@ -61,7 +61,7 @@ describe("flightProgress (the /timeline rocket)", () => {
 
 describe("the organizers' timeline (event_state.timeline_now)", () => {
   it("has every Host remote cue, once, in the order of the evening", () => {
-    const cues = ["doors", "opening", "pitches", "invest", "networking", "results"] as const;
+    const cues = ["doors", "opening", "pitches", "invest", "results", "networking"] as const;
     const at = cues.map((c) => cueIndex(TIMELINE, c));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);

@@ -15,8 +15,8 @@ export type Internship = {
   booth?: string; // set when the company has a booth at the expo
 };
 
-// The startups' booths are open during networking (20:10–20:50).
-const BOOTH = "Visit their booth 20:10–20:50";
+// The startups' booths are open during networking (21:00–21:30).
+const BOOTH = "Visit their booth 21:00–21:30";
 
 export const INTERNSHIPS: readonly Internship[] = [
   {
