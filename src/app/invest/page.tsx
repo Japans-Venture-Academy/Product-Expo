@@ -21,6 +21,8 @@ import { useEventState, useVisiblePolling } from "@/lib/useEventState";
 // When the timeline says investing starts (shown while it is still closed).
 const INVEST_INDEX = TIMELINE.findIndex((t) => t.title.startsWith("Invest"));
 const INVEST_TIME = TIMELINE[INVEST_INDEX]?.time ?? "later";
+// When the results are announced (the "What's next" card after investing).
+const RESULTS_TIME = TIMELINE.find((t) => t.cue === "results")?.time ?? "the end";
 // The organizers have moved the timeline past "Invest in startups": it was open and has closed.
 const investingPast = (now: number | null) => now !== null && INVEST_INDEX >= 0 && now > INVEST_INDEX;
 
@@ -85,6 +87,9 @@ export default function InvestPage() {
   const [reasonsFor, setReasonsFor] = useState<Record<string, number> | null>(null);
   // Taps not yet reflected in the server's copy (null = cleared).
   const [reasonEdits, setReasonEdits] = useState<Record<string, InvestReason | null>>({});
+  // "What's next" (2026-12-15): set right after signing; shown once the
+  // reasons card is closed, until "Got it", a tank tap or the next signing.
+  const [afterSign, setAfterSign] = useState(false);
 
   // "Saved" and the "fill the tanks first" heads-up are short toasts: they
   // fade out on their own. Real errors stay until the next change so people
@@ -95,7 +100,7 @@ export default function InvestPage() {
     return () => clearTimeout(timer);
   }, [notice]);
   // Escape closes the brief first, then the info card (or the reasons card).
-  const overlayOpen = !!infoId || reasonsFor !== null || !!briefId;
+  const overlayOpen = !!infoId || reasonsFor !== null || !!briefId || afterSign;
   useEffect(() => {
     if (!overlayOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -103,6 +108,7 @@ export default function InvestPage() {
       if (briefId) return setBriefId(null);
       setInfoId(null);
       setReasonsFor(null);
+      setAfterSign(false);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -159,6 +165,8 @@ export default function InvestPage() {
   const remaining = budget - total;
   const open = state.investing_open;
   const revealed = state.investing_revealed;
+  // Saved on the server (not just moved on the faders).
+  const hasInvested = Object.values(allocations).some((a) => a > 0);
   // The hook and facts would spoil Deal Screening, so they appear only once
   // investing opens.
   const showDetails = open || revealed;
@@ -185,6 +193,7 @@ export default function InvestPage() {
     }
     setInfoId(null);
     setReasonsFor(null);
+    setAfterSign(false);
     setNotice(null);
     setSheetError(null);
     setSheetStatus("idle");
@@ -225,9 +234,11 @@ export default function InvestPage() {
     setSheetStatus("idle");
     setSheetError(null);
     if (!signed) return;
-    setNotice(noticeOf("success", "Investments saved. Edit until investing closes."));
+    setNotice(noticeOf("success", "Investments saved."));
     setCelebrate((n) => n + 1);
     setReasonsFor(Object.keys(backed).length > 0 ? backed : null);
+    // then "What's next" (2026-12-15), once the reasons card is closed
+    setAfterSign(true);
   }
 
   // One tap saves at once (like a Deal Screening pick); tapping the chosen
@@ -273,12 +284,23 @@ export default function InvestPage() {
           {formatYen(open ? remaining : budget)}
         </p>
       </div>
-      {open ? null : revealed ? (
+      {open ? (
+        // once this phone has invested: what happens next, in one line (2026-12-15)
+        hasInvested ? (
+          <p className="fb-small" data-testid="invest-next-line">
+            <span className="text-[#3dff8a]">Invested ✓</span> Results on the big screen at {RESULTS_TIME}.
+          </p>
+        ) : null
+      ) : revealed ? (
         <p className="fb-small">
           Investing is closed and the ranking is out!{" "}
           <Link href="/dashboard#results" className="fb-link">
             See results
           </Link>
+        </p>
+      ) : investingPast(state.timeline_now) ? (
+        <p className="fb-small">
+          Investing is closed. Results on the big screen at <span className="text-[#3dff8a]">{RESULTS_TIME}</span>.
         </p>
       ) : (
         <p className="fb-small">
@@ -328,6 +350,36 @@ export default function InvestPage() {
       </ul>
       <button type="button" className="fb-done" onClick={() => setReasonsFor(null)}>
         Done
+      </button>
+    </div>
+  );
+
+  // "What's next" (2026-12-15): after signing (and the reasons card), three
+  // short lines on what happens now. "Got it" or a tank tap closes it.
+  const next = open && afterSign && reasonsFor === null && (
+    <div className="fb-info fb-why fb-next" role="dialog" aria-label="What's next" style={{ "--c": "#3dff8a" } as CSSProperties}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="fb-tag">You&apos;re invested ✓</p>
+          <h2 className="fb-info-name">What&apos;s next</h2>
+        </div>
+        <button type="button" className="fb-close" aria-label="Close" onClick={() => setAfterSign(false)}>
+          {closeIcon}
+        </button>
+      </div>
+      <ol className="fb-next-list">
+        <li>
+          <b>1</b>Changed your mind? Move the faders and sign again.
+        </li>
+        <li>
+          <b>2</b>Results on the big screen at {RESULTS_TIME}.
+        </li>
+        <li>
+          <b>3</b>Then go Home: your rocket lifts off with your Expo Wrapped.
+        </li>
+      </ol>
+      <button type="button" className="fb-done" onClick={() => setAfterSign(false)}>
+        Got it
       </button>
     </div>
   );
@@ -409,10 +461,11 @@ export default function InvestPage() {
         onChange={setAmount}
         onOpenInfo={(id) => {
           setReasonsFor(null);
+          setAfterSign(false);
           setInfoId((cur) => (cur === id ? null : id));
         }}
         infoId={infoId}
-        info={why || info}
+        info={why || info || next}
         invest={{
           shown: open,
           disabled: sheet !== null,

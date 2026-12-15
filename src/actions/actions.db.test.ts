@@ -342,6 +342,12 @@ describe("investment reasons (one tap, 2026-12-11)", () => {
     });
     expect(reasons.find((x) => x.startupId === "folio")).toMatchObject({ backers: 1, answered: 1, counts: { product: 1, impact: 0 } });
     expect(reasons.find((x) => x.startupId === "weare")).toMatchObject({ backers: 1, answered: 0 });
+    // yen invested per startup (2026-12-15): Mei moved hers to WEARÉ
+    const invested = r.ok ? r.data.invested : null;
+    expect(invested?.total).toBe(3 * BUDGET);
+    expect(invested?.byStartup.find((x) => x.startupId === "commumate")).toEqual({ startupId: "commumate", amount: 500_000 + BUDGET, backers: 2 });
+    expect(invested?.byStartup.find((x) => x.startupId === "folio")).toEqual({ startupId: "folio", amount: 500_000, backers: 1 });
+    expect(invested?.byStartup.find((x) => x.startupId === "weare")).toEqual({ startupId: "weare", amount: BUDGET, backers: 1 });
     // counts only: no names or tokens in the summary
     const summary = JSON.stringify(reasons);
     for (const s of [aiko, ken, mei, "Aiko", "Ken", "Mei"]) expect(summary).not.toContain(s);

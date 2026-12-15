@@ -8787,3 +8787,262 @@ a.px-pill:active {
 .rg-page .rg-label-row span {
   color: #8a8392;
 }
+
+/* ---------- Q&A notification (QaAlert, 2026-12-15) ----------
+   Drops in from the top of every page when Q&A opens for the startup on
+   stage: a thin dark strip lit in that startup's colour (--c). */
+.qa-alert {
+  position: fixed;
+  z-index: 45;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  left: 50%;
+  width: min(calc(100% - 20px), 440px);
+  display: flex;
+  align-items: stretch;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 26%, #0b0910) 0%, #0b0910f2 55%);
+  border-left: 3px solid var(--c);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent),
+    0 10px 30px rgba(0, 0, 0, 0.6),
+    0 0 26px color-mix(in srgb, var(--c) 35%, transparent);
+  backdrop-filter: blur(8px);
+  animation: qa-drop 0.5s var(--ease-jva) both;
+}
+@keyframes qa-drop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -140%);
+  }
+}
+.qa-alert-go {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 4px 11px 12px;
+  color: #fff;
+  -webkit-tap-highlight-color: transparent;
+}
+.qa-alert-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  font: 700 11px/1 var(--font-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c);
+}
+.qa-alert-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 15px;
+}
+.qa-alert-arrow {
+  flex: none;
+  font-size: 24px;
+  line-height: 1;
+  color: var(--c);
+}
+.qa-alert-x {
+  flex: none;
+  width: 42px;
+  font-size: 22px;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.55);
+}
+@media (prefers-reduced-motion: reduce) {
+  .qa-alert {
+    animation: none;
+  }
+}
+
+/* "What's next" after investing (2026-12-15): the reasons card's look,
+   three numbered lines with the number in a small green square. */
+.fb-next-list {
+  margin-top: 10px;
+  display: grid;
+  gap: 8px;
+  font: 400 14px/1.3 var(--font-pixel);
+  color: rgba(255, 255, 255, 0.85);
+}
+.fb-next-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+.fb-next-list b {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  background: var(--c);
+  font: 700 11px/1 var(--font-label);
+  color: #08130c;
+}
+
+/* the data disclaimer at the foot of the last register page (2026-12-15):
+   the smallest print on the clipboard */
+.rg-page .rg-fine {
+  margin-top: 10px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #8a8392;
+}
+
+/* ---------- the General's hologram call on the Dashboard (GeneralHolo, 2026-12-15) ----------
+   Only at the end of the evening: a see-through green hologram of his face
+   with scanlines and a flicker, his lines typing out beside it, then the links. */
+.ck-holo {
+  --h: #6dffc1;
+  position: relative;
+  margin-bottom: 18px;
+  padding: 10px 0 12px;
+  border-top: 1px solid rgba(109, 255, 193, 0.45);
+  border-bottom: 1px solid rgba(109, 255, 193, 0.25);
+  background: radial-gradient(ellipse 70% 100% at 18% 50%, rgba(109, 255, 193, 0.1), transparent 70%);
+  animation: ck-holo-in 0.5s steps(5) both;
+}
+@keyframes ck-holo-in {
+  from {
+    opacity: 0;
+    clip-path: inset(48% 0 48% 0);
+  }
+}
+.ck-holo-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 700 10px/1 var(--font-label);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--h);
+  text-shadow: 0 0 8px rgba(109, 255, 193, 0.6);
+}
+.ck-holo-dim {
+  font-weight: 400;
+  color: rgba(109, 255, 193, 0.6);
+  text-shadow: none;
+}
+.ck-holo-rec {
+  width: 7px;
+  height: 7px;
+  background: var(--h);
+  box-shadow: 0 0 8px var(--h);
+  animation: ck-holo-blink 1s steps(2, jump-none) infinite;
+}
+@keyframes ck-holo-blink {
+  50% {
+    opacity: 0.15;
+  }
+}
+.ck-holo-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 10px;
+}
+/* his face: the pixel portrait, turned green and see-through, with scanlines
+   over it and a projector beam under it */
+.ck-holo-face {
+  position: relative;
+  flex: none;
+  width: 72px;
+  height: 78px;
+}
+.ck-holo-face canvas {
+  width: 72px;
+  height: 78px;
+  image-rendering: pixelated;
+  filter: grayscale(1) sepia(1) hue-rotate(95deg) saturate(3.2) brightness(1.15) drop-shadow(0 0 6px rgba(109, 255, 193, 0.7));
+  opacity: 0.82;
+  animation: ck-holo-flicker 5s linear infinite;
+}
+.ck-holo-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, rgba(4, 20, 14, 0.55) 0 1px, transparent 1px 3px);
+  pointer-events: none;
+}
+.ck-holo-beam {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -8px;
+  height: 8px;
+  background: linear-gradient(rgba(109, 255, 193, 0.5), transparent);
+  clip-path: polygon(0 0, 100% 0, 70% 100%, 30% 100%);
+}
+@keyframes ck-holo-flicker {
+  0%,
+  91%,
+  93%,
+  95%,
+  100% {
+    opacity: 0.82;
+    translate: 0 0;
+  }
+  92% {
+    opacity: 0.4;
+    translate: 1px 0;
+  }
+  94% {
+    opacity: 0.65;
+    translate: -1px 0;
+  }
+}
+.ck-holo-lines {
+  min-width: 0;
+  flex: 1;
+  min-height: 78px;
+}
+.ck-holo-line {
+  font: 500 15px/1.35 var(--font-pixel);
+  color: #e6fff4;
+  text-shadow: 0 0 6px rgba(109, 255, 193, 0.45);
+}
+.ck-holo-line + .ck-holo-line {
+  margin-top: 6px;
+}
+.ck-holo-line .ck-cursor {
+  background: var(--h);
+}
+/* the links: glowing green words with a hairline under each, lit once he's done */
+.ck-holo-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 14px;
+  opacity: 0;
+  transition: opacity 0.4s steps(4);
+}
+.ck-holo-links.is-on {
+  opacity: 1;
+}
+.ck-holo-links a {
+  padding: 6px 0 5px;
+  border-bottom: 1px solid rgba(109, 255, 193, 0.55);
+  font: 700 11px/1 var(--font-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--h);
+  text-shadow: 0 0 8px rgba(109, 255, 193, 0.55);
+}
+.ck-holo-links a::after {
+  content: " ↗";
+  font-weight: 400;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ck-holo,
+  .ck-holo-rec,
+  .ck-holo-face canvas {
+    animation: none;
+  }
+}

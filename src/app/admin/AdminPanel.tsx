@@ -24,6 +24,7 @@ import { Card, faintClass, inputClass, labelClass, Loading, mutedClass, Notice, 
 import { INVEST_REASONS } from "@/content/reasons";
 import { STARTUPS } from "@/content/startups";
 import { TIMELINE } from "@/content/timeline";
+import { formatYen } from "@/lib/constants";
 import { groupColor } from "@/lib/grouping";
 import type { ActionResult } from "@/lib/types";
 import { useVisiblePolling } from "@/lib/useEventState";
@@ -163,6 +164,39 @@ export function AdminPanel() {
               </button>
             </li>
           ))}
+        </ul>
+      </Card>
+
+      {/* Yen invested so far (2026-12-15). Phones see nothing per startup until the reveal, so this stays off the projector. */}
+      <Card>
+        <h2 className="mb-1 flex items-baseline justify-between gap-3 text-lg font-bold">
+          Money invested
+          <span className="tabular-nums" data-testid="admin-invested-total">
+            {formatYen(overview.invested.total)}
+          </span>
+        </h2>
+        <p className={`mb-2 text-xs ${faintClass}`}>Live, organizers only. Keep it off the projector until the reveal.</p>
+        <ul className="divide-y divide-white/[0.07]" aria-label="Money invested">
+          {overview.invested.byStartup.map((r) => {
+            const startup = STARTUPS.find((s) => s.id === r.startupId);
+            const share = overview.invested.total > 0 ? r.amount / overview.invested.total : 0;
+            return (
+              <li key={r.startupId} className="py-2 text-sm" data-testid={`invested-${r.startupId}`}>
+                <p className="flex items-baseline justify-between gap-3">
+                  <span className="font-bold">
+                    {startupName(r.startupId)}{" "}
+                    <span className={`text-xs font-normal ${mutedClass}`}>
+                      {r.backers} {r.backers === 1 ? "backer" : "backers"}
+                    </span>
+                  </span>
+                  <span className="tabular-nums">{formatYen(r.amount)}</span>
+                </p>
+                <span className="mt-1.5 block h-1.5 bg-white/[0.07]" aria-hidden="true">
+                  <span className="block h-full" style={{ width: `${Math.round(share * 100)}%`, background: startup?.color }} />
+                </span>
+              </li>
+            );
+          })}
         </ul>
       </Card>
 

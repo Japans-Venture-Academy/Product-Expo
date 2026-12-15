@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { getMe } from "@/actions/attendee";
 import { CockpitRoom } from "@/components/cockpit/CockpitRoom";
+import { GeneralHolo } from "@/components/cockpit/GeneralHolo";
 import { ExitDay } from "@/components/ExitDay";
 import { MeetYourMatch } from "@/components/MeetYourMatch";
 import { Stamps } from "@/components/Stamps";
@@ -12,6 +13,7 @@ import { Notice } from "@/components/ui";
 import { STARTUPS } from "@/content/startups";
 import { EVENT_TZ } from "@/content/timeline";
 import { useAttendeeQuery } from "@/lib/identity";
+import { launchedKey, useStoredValue } from "@/lib/storage";
 import { useEventState } from "@/lib/useEventState";
 
 // The badge page is a room in the rocket: the page sits on the big screen of
@@ -122,6 +124,10 @@ export default function DashboardPage() {
   }
 
   const resultsReady = !!(state?.quiz_revealed || state?.investing_revealed);
+  // The end of the evening (2026-12-15): once the rocket has lifted off, the
+  // phone stays in here (no Exit), and the General calls in with his farewell.
+  const revealed = !!state?.investing_revealed;
+  const launched = useStoredValue(state ? launchedKey(state.event_epoch) : null) === "1";
   const top = <TopBar tab={tab} onTab={open} resultsReady={resultsReady} />;
 
   let body: ReactNode;
@@ -196,7 +202,8 @@ export default function DashboardPage() {
   }
 
   return (
-    <CockpitRoom top={top} view={tab}>
+    <CockpitRoom top={top} view={tab} exit={!(revealed && launched)}>
+      {revealed && result?.ok && <GeneralHolo />}
       <main id="ck-view" role="tabpanel" aria-labelledby={`ck-tab-${tab}`} className="ck-view" key={tab}>
         {body}
       </main>

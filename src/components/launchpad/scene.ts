@@ -1521,7 +1521,9 @@ export function createScene(opts: SceneOptions): Scene {
   }
   // 3, 2, 1 (the engines cough into life on "1"), lift-off with a cloud of
   // smoke rolling along the pad, the climb and fireworks in the sky it left.
-  // Then the page shows its "Wrapped is ready" card while the fireworks go on.
+  // Before that (2026-12-15) the astronaut boards: up the ladder to the
+  // Dashboard door, in, door shut. Then the page moves into the Dashboard,
+  // the cockpit of the rocket in flight.
   async function launch(onBeat?: (beat: LaunchBeat) => void) {
     if (flying) return;
     flying = true;
@@ -1531,9 +1533,25 @@ export function createScene(opts: SceneOptions): Scene {
     fast = false;
     showTags(false);
     hovered = null;
+    const door = SECTIONS[SECTIONS.length - 1]; // the Dashboard, the lowest door
     if (reduce) {
+      P.vis = false;
       lift = LIFT_TOP;
       return;
+    }
+    if (P.vis) {
+      await walkTo(pathFrom({ x: DOOR_X + 4, y: door.floor }));
+      if (destroyed) return;
+      P.dir = 1;
+      await tween(0.2, (k) => {
+        doorK[door.id] = k;
+      });
+      await tween(0.12, () => {});
+      P.vis = false;
+      await tween(0.2, (k) => {
+        doorK[door.id] = 1 - k;
+      });
+      await tween(0.4, () => {});
     }
     for (const n of [3, 2, 1] as const) {
       onBeat?.(n);

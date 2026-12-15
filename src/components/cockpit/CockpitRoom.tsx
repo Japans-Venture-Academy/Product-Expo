@@ -10,7 +10,8 @@ import { startCockpit } from "@/components/cockpit/room";
 // `top` is the screen's fixed top bar (it never scrolls); `children` scroll
 // under it. Change `view` (the tab on screen) to jump back to the top.
 // Styles: the ck- classes in globals.css.
-export function CockpitRoom({ top, view, children }: { top?: ReactNode; view?: string; children: ReactNode }) {
+// `exit={false}` hides the Exit: after the rocket's lift-off the phone stays here.
+export function CockpitRoom({ top, view, exit = true, children }: { top?: ReactNode; view?: string; exit?: boolean; children: ReactNode }) {
   const roomRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
@@ -84,12 +85,14 @@ export function CockpitRoom({ top, view, children }: { top?: ReactNode; view?: s
       </div>
       {/* The way out, the same as in the other rooms: back to the launch pad,
           where the astronaut steps out of this door. */}
-      <Link href="/launchpad" className="fb-exit ck-exit">
-        <svg className="fb-exit-arrow" viewBox="0 0 4 7" aria-hidden="true" shapeRendering="crispEdges">
-          <path d="M3 0h1v1H3zM2 1h2v1H2zM1 2h3v1H1zM0 3h4v1H0zM1 4h3v1H1zM2 5h2v1H2zM3 6h1v1H3z" />
-        </svg>
-        Exit
-      </Link>
+      {exit && (
+        <Link href="/launchpad" className="fb-exit ck-exit">
+          <svg className="fb-exit-arrow" viewBox="0 0 4 7" aria-hidden="true" shapeRendering="crispEdges">
+            <path d="M3 0h1v1H3zM2 1h2v1H2zM1 2h3v1H1zM0 3h4v1H0zM1 4h3v1H1zM2 5h2v1H2zM3 6h1v1H3z" />
+          </svg>
+          Exit
+        </Link>
+      )}
     </div>
   );
 }

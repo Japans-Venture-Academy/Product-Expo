@@ -673,6 +673,11 @@ function RegisterForm() {
             <div className="rg-field">
               <SignaturePad />
             </div>
+
+            {/* Fine print (2026-12-15): how long what they share here is kept. */}
+            <p className="rg-small rg-fine" data-testid="data-disclaimer">
+              Except your socials, everything here is only for tonight&apos;s content and is kept for this event only.
+            </p>
           </div>
         )}
 

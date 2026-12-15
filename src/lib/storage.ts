@@ -48,6 +48,11 @@ export function useStoredValue(key: string | null): string | null | undefined {
 // new epoch, which brings the dot back.
 export const investedKey = (epoch: string) => `jva:invested:${epoch}`;
 
+// Set once this phone's rocket has lifted off at the investing reveal (the
+// astronaut boarded and the phone moved into the Dashboard). From then on the
+// launch pad sends the phone straight to the Dashboard, which has no Exit.
+export const launchedKey = (epoch: string) => `jva:launched:${epoch}`;
+
 // This phone's term-sheet signature (a small PNG data URL). Stays on the
 // phone, never sent to the server; filled in again when they re-sign.
 export const signatureKey = (epoch: string) => `jva:signature:${epoch}`;
