@@ -741,7 +741,14 @@ function RegisterForm() {
 
         {stale && step === 0 && <Tip tone="error">Please register again. We couldn&apos;t find your previous registration.</Tip>}
         {inApp && step === 0 && <Tip>Tip: open this page in Safari or Chrome. Your profile is saved in this browser only.</Tip>}
-        {state && !state.registration_open && <Tip>Registration isn&apos;t open yet. It opens when doors open at 18:45.</Tip>}
+        {state &&
+          !state.registration_open &&
+          // Before doors it opens later; once the evening has started it was closed on purpose.
+          (state.timeline_now === null && !state.quiz_revealed && !state.investing_revealed ? (
+            <Tip>Registration isn&apos;t open yet. It opens when doors open at 18:45.</Tip>
+          ) : (
+            <Tip>Registration is closed right now. Ask the reception desk.</Tip>
+          ))}
 
         <form onSubmit={onSubmit} noValidate>
           <div className="rg-board">

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 
 import { getMyProgress } from "@/actions/attendee";
-import { SCREENING_IDS } from "@/content/startups";
 import { formatYen } from "@/lib/constants";
 import { useAttendeeQuery } from "@/lib/identity";
 import { BADGE_STAMPS, earnedStamps, STAMPS, type StampId, type StampInfo } from "@/lib/stamps";
@@ -87,7 +86,7 @@ export function Stamps() {
   const [tapped, setTapped] = useState<StampId | null>(null);
   if (!result?.ok) return null; // the dashboard still works without stamps
   const p = result.data;
-  const n = SCREENING_IDS.length; // 2 questions per startup
+  const n = p.screeningTotal; // 2 per startup; a founder skips their own
   const earned = earnedStamps(p);
 
   // What each stamp shows under its name, and whether it can be earned right now.

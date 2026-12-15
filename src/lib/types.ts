@@ -13,8 +13,11 @@ export type ErrorCode =
   | "INVESTING_OPEN"
   | "RECALL_CLOSED"
   | "OWN_ROUND"
+  | "OWN_SCREENING"
   | "RECALL_ROUND_OPEN"
   | "SCREENING_OPEN"
+  | "ANSWERS_OUT"
+  | "RESULTS_OUT"
   | "RECALL_ALREADY_CLOSED"
   | "NO_RECALL_ROUND"
   | "OVER_BUDGET"
@@ -37,8 +40,11 @@ const MESSAGES: Record<ErrorCode, string> = {
   INVESTING_OPEN: "Close investing first.",
   RECALL_CLOSED: "This recall round is closed.",
   OWN_ROUND: "You can't answer your own startup's round.",
+  OWN_SCREENING: "You can't screen your own startup.",
   RECALL_ROUND_OPEN: "A recall round is still open. Close it first.",
   SCREENING_OPEN: "Deal Screening is still open. Close it first: its bonus counts once it is closed.",
+  ANSWERS_OUT: "The screening answers are revealed. Hide them first, or phones could copy them.",
+  RESULTS_OUT: "The investment results are revealed. Hide them first, or phones could chase the leader.",
   RECALL_ALREADY_CLOSED: "That round is already closed: its answers are out.",
   NO_RECALL_ROUND: "No recall round is open.",
   OVER_BUDGET: "That's more than your budget.",

@@ -6,6 +6,8 @@ import { SCREENING_IDS } from "@/content/startups";
 
 export type StampProgress = {
   screened: number; // screening questions answered
+  /** screening questions on this attendee's card: 10, or 8 for a founder (not their own startup) */
+  screeningTotal: number;
   recallBonus: number; // yen from closed recall rounds
   perfectRounds: number; // closed rounds with 3/3
   asked: number; // questions sent to founders
@@ -34,7 +36,7 @@ export const STAMPS: readonly StampInfo[] = [
     id: "screener",
     name: "Screener",
     color: "#a46bff",
-    how: `Before the first pitch, answer all ${SCREENING_IDS.length} questions in Deal Screening: pick what each startup does and guess its number.`,
+    how: `Before the first pitch, answer all ${SCREENING_IDS.length} questions in Deal Screening: pick what each startup does and guess its number. Founders skip their own startup.`,
     go: { href: "/guess", label: "Deal Screening" },
   },
   {
@@ -70,7 +72,7 @@ export const STAMPS: readonly StampInfo[] = [
     id: "sharpeye",
     name: "Sharp Eye",
     color: "#2de2c8",
-    how: `Get all ${SCREENING_IDS.length} Deal Screening answers right (that also adds ¥200,000 to your fund).`,
+    how: "Get every Deal Screening answer right (that also adds ¥200,000 to your fund).",
     go: { href: "/guess", label: "Deal Screening" },
     bonus: true,
   },
@@ -79,20 +81,21 @@ export const STAMPS: readonly StampInfo[] = [
 /** The stamps of the full badge (every stamp but the bonus ones). */
 export const BADGE_STAMPS: readonly StampInfo[] = STAMPS.filter((s) => !s.bonus);
 
-/** Screener: every Deal Screening question answered, right or wrong. The
- *  Deal Screening room (/guess) slams the same stamp onto its card. */
-export const hasScreenerStamp = (screened: number) => screened >= SCREENING_IDS.length;
+/** Screener: every Deal Screening question on my card answered, right or
+ *  wrong (a founder's card has 8: not their own startup). The Deal Screening
+ *  room (/guess) slams the same stamp onto its card. */
+export const hasScreenerStamp = (screened: number, total: number) => screened >= total;
 
 /** Which stamps this progress has earned (Joined: always). */
 export function earnedStamps(p: StampProgress): Record<StampId, boolean> {
   return {
     joined: true,
-    screener: hasScreenerStamp(p.screened),
+    screener: hasScreenerStamp(p.screened, p.screeningTotal),
     diligence: p.recallBonus > 0,
     perfect: p.perfectRounds > 0,
     asked: p.asked > 0,
     invested: p.invested,
-    sharpeye: p.screeningCorrect !== null && p.screeningCorrect >= SCREENING_IDS.length,
+    sharpeye: p.screeningCorrect !== null && p.screeningCorrect >= p.screeningTotal,
   };
 }
 

@@ -9,6 +9,7 @@ import { groupColor } from "@/lib/grouping";
 import { pickStarters, rankMatches, recommendInternship } from "@/lib/matching";
 import { personalQuestions } from "@/lib/questions";
 import { myRecallResults } from "@/lib/recall.server";
+import { screeningIdsFor } from "@/lib/screening";
 import { myScreening } from "@/lib/screening.server";
 import { serviceClient } from "@/lib/supabase/server";
 import { fail, ok, type ActionResult } from "@/lib/types";
@@ -96,6 +97,7 @@ export async function getMe(token: string): Promise<ActionResult<Me>> {
 // recall results only for rounds that are already closed.
 export type MyProgress = {
   screened: number; // Deal Screening questions I've answered (2 per startup)
+  screeningTotal: number; // questions on my card: 10, or 8 for a founder (not their own startup)
   recallRounds: number; // closed rounds
   recallBonus: number; // yen earned in closed rounds
   perfectRounds: number; // closed rounds with 3/3
@@ -111,7 +113,7 @@ export async function getMyProgress(token: string): Promise<ActionResult<MyProgr
     if (!me) return fail("UNKNOWN_ATTENDEE");
     const db = serviceClient();
     const state = await getEventState();
-    const count = (table: "guesses" | "questions" | "investments") =>
+    const count = (table: "questions" | "investments") =>
       db
         .from(table)
         .select("attendee_id", { count: "exact", head: true })
@@ -120,15 +122,25 @@ export async function getMyProgress(token: string): Promise<ActionResult<MyProgr
           if (error) throw error;
           return n ?? 0;
         });
+    const mine = screeningIdsFor(me.startup_id);
     const [screened, asked, investments, { results }, screening] = await Promise.all([
-      count("guesses"),
+      // only questions on my card (a founder's own startup isn't)
+      db
+        .from("guesses")
+        .select("startup_id")
+        .eq("attendee_id", me.id)
+        .then(({ data, error }) => {
+          if (error) throw error;
+          return data.filter((g) => mine.includes(g.startup_id)).length;
+        }),
       count("questions"),
       count("investments"),
       myRecallResults(me.id, state.recall_closed),
-      myScreening(me.id, state),
+      myScreening(me, state),
     ]);
     return ok({
       screened,
+      screeningTotal: mine.length,
       recallRounds: results.length,
       recallBonus: results.reduce((sum, r) => sum + r.bonus, 0),
       perfectRounds: results.filter((r) => r.score === 3).length,

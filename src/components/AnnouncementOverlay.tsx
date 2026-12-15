@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
-import { buttonClass } from "@/components/ui";
+import { buttonClass, secondaryButtonClass } from "@/components/ui";
 import { useStoredValue, writeStored } from "@/lib/storage";
 import { useEventState } from "@/lib/useEventState";
 
@@ -22,10 +23,12 @@ export function AnnouncementOverlay() {
   }, [state, key, stored]);
 
   // The admin panel shows the last announcement itself; a pop-up would cover
-  // the controls right after the admin sends one.
-  if (pathname === "/admin") return null;
+  // the controls right after the admin sends one. The projector (/stage) shows
+  // every part of the evening itself, and nobody is there to tap "Got it".
+  if (pathname === "/admin" || pathname === "/stage") return null;
   if (!state || !key || stored == null || !state.announcement) return null;
   if (state.announcement_seq <= Number(stored)) return null;
+  const dismiss = () => writeStored(key, String(state.announcement_seq));
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-6">
@@ -37,9 +40,21 @@ export function AnnouncementOverlay() {
           📣 Announcement
         </h2>
         <p className="mt-3 whitespace-pre-wrap text-lg leading-snug text-white/85">{state.announcement}</p>
-        <button type="button" className={`${buttonClass} mt-6`} onClick={() => writeStored(key, String(state.announcement_seq))}>
-          Got it
-        </button>
+        {state.recall_round && pathname !== "/guess" ? (
+          // A recall round only lasts about a minute: one tap straight to it.
+          <>
+            <Link href="/guess" className={`${buttonClass} mt-6`} onClick={dismiss}>
+              Answer now
+            </Link>
+            <button type="button" className={`${secondaryButtonClass} mt-3 min-h-11 w-full font-[family-name:var(--font-label)] text-[13px] font-bold uppercase tracking-[0.06em]`} onClick={dismiss}>
+              Later
+            </button>
+          </>
+        ) : (
+          <button type="button" className={`${buttonClass} mt-6`} onClick={dismiss}>
+            Got it
+          </button>
+        )}
       </div>
     </div>
   );

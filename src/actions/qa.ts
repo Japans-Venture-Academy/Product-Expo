@@ -16,7 +16,20 @@ export async function askQuestion(token: string, body: string): Promise<ActionRe
     const state = await getEventState();
     if (!state.qa_open || !state.current_pitch) return fail("QA_CLOSED");
 
-    const { error } = await serviceClient()
+    const db = serviceClient();
+    // A double tap (or a retry after a slow network) sends the same question
+    // twice: keep one, so the founders' list and the "Asked" counts stay honest.
+    const { data: last, error: lastError } = await db
+      .from("questions")
+      .select("startup_id, body")
+      .eq("attendee_id", me.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (lastError) throw lastError;
+    if (last && last.startup_id === state.current_pitch && last.body === text) return ok(null);
+
+    const { error } = await db
       .from("questions")
       .insert({ attendee_id: me.id, startup_id: state.current_pitch, body: text });
     if (error) throw error;

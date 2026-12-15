@@ -102,12 +102,15 @@ export function remoteSteps(teams: readonly Team[], timeline: readonly TimelineI
       },
     );
   });
+  // The pitches are over: nobody is on stage any more, so the phones' Pitch
+  // room and Dashboard stop showing the last team as live.
+  const lastTeam = teams.at(-1)?.id ?? null;
   steps.push(
     {
       label: "Term Sheet open",
       detail: `Investing opens and every phone gets "${TERM_SHEET_ANNOUNCEMENT}" Press T on the stage for the timer.`,
-      do: [phase("investing_open", true), { kind: "announce", text: TERM_SHEET_ANNOUNCEMENT }, at("invest")],
-      undo: [phase("investing_open", false), at("pitches")],
+      do: [{ kind: "pitch", startupId: null }, phase("investing_open", true), { kind: "announce", text: TERM_SHEET_ANNOUNCEMENT }, at("invest")],
+      undo: [phase("investing_open", false), { kind: "pitch", startupId: lastTeam }, at("pitches")],
       confirm: "Open the Term Sheet on every phone?",
     },
     {

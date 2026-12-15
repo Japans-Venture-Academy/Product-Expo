@@ -143,6 +143,9 @@ export default function DashboardPage() {
     const pitching = STARTUPS.find((s) => s.id === state?.current_pitch);
     const recall = STARTUPS.find((s) => s.id === state?.recall_round);
     const roundsDone = state?.recall_closed.length ?? 0;
+    // "Closed" only once the evening has moved past a part; before that it's "Later".
+    const pitchesStarted = !!state && (state.current_pitch !== null || roundsDone > 0 || state.investing_open || state.quiz_revealed || state.investing_revealed);
+    const investingDone = !!state && (state.quiz_revealed || state.investing_revealed);
     body = (
       <>
         <header className="ck-frame">
@@ -166,7 +169,7 @@ export default function DashboardPage() {
             n={1}
             href="/guess"
             label="Deal Screening"
-            status={state?.guessing_open ? "Open" : state?.quiz_revealed ? "Revealed" : "Closed"}
+            status={state?.guessing_open ? "Open" : state?.quiz_revealed ? "Revealed" : pitchesStarted ? "Closed" : "Later"}
             live={!!state?.guessing_open}
           />
           <LogRow n={2} href="/pitch" label="Pitch Meeting" status={pitching?.name ?? "Standby"} live={!!pitching} />
@@ -181,7 +184,7 @@ export default function DashboardPage() {
             n={4}
             href="/invest"
             label="Term Sheet"
-            status={state?.investing_open ? "Open" : state?.investing_revealed ? "Revealed" : "Closed"}
+            status={state?.investing_open ? "Open" : state?.investing_revealed ? "Revealed" : investingDone ? "Closed" : "Later"}
             live={!!state?.investing_open}
           />
           <LogRow n={5} onClick={() => open("results")} label="Exit Day" status={resultsReady ? "Ready" : "Later"} />

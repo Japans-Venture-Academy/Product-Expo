@@ -6,7 +6,7 @@ import { getQuizResults } from "@/actions/guess";
 import { getInvestingResults, type InvestingResults } from "@/actions/invest";
 import { Loading, Notice } from "@/components/ui";
 import { Wrapped } from "@/components/Wrapped";
-import { RECALL_QUESTIONS, SCREENING_IDS, STARTUPS } from "@/content/startups";
+import { STARTUPS } from "@/content/startups";
 import { formatYen } from "@/lib/constants";
 import { useAttendeeQuery } from "@/lib/identity";
 
@@ -67,7 +67,7 @@ function QuizResults({ revealed }: { revealed: boolean }) {
         ))}
       </div>
       <p className="ck-note">
-        Deal Screening {quiz.myScreeningScore}/{SCREENING_IDS.length} · Recall {quiz.myRecallScore}/{RECALL_QUESTIONS.length}
+        Deal Screening {quiz.myScreeningScore}/{quiz.screeningMax} · Recall {quiz.myRecallScore}/{quiz.recallMax}
       </p>
 
       <details className="ck-fold">
@@ -144,7 +144,7 @@ function InvestingRanking({ revealed }: { revealed: boolean }) {
           {winner.name}
         </p>
         <p className="ck-note">
-          {formatYen(winner.total)} from {winner.investorCount} investors
+          {formatYen(winner.total)} from {winner.investorCount} {winner.investorCount === 1 ? "investor" : "investors"}
         </p>
       </div>
       <ol className="ck-rank">
