@@ -7306,6 +7306,26 @@ a.px-pill:active {
 .fb-redbtn:focus-visible {
   outline: 2px dashed rgba(255, 255, 255, 0.6);
 }
+/* Invest pressed too early: the gold "left" number in the header shakes (and turns red-orange). */
+.fb-fund-shake {
+  animation: fb-shake 0.5s steps(8) both;
+}
+@keyframes fb-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20%,
+  60% {
+    transform: translateX(-4px);
+    color: #ff6b4a;
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+    color: #ff6b4a;
+  }
+}
 
 /* ==========================================================================
    Deal Screening (/guess): the stamp office, a room inside the rocket

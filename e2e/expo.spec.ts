@@ -235,8 +235,8 @@ test("the whole event, end to end", async ({ browser }) => {
     // Aiko's fund is ¥1,300,000: +¥100k for 9/10 in Deal Screening (2026-12-11)
     // and +¥200k for a perfect recall round.
     await aiko.goto("/invest");
-    await expect(aiko.getByTestId("fund-total")).toHaveText("¥1,300,000", LIVE);
-    await expect(aiko.getByTestId("fund-breakdown")).toHaveText("¥1M + ¥100k screening + ¥200k due-diligence bonus");
+    // The header's gold number is what's left to invest (2026-12-15); nothing placed yet.
+    await expect(aiko.getByTestId("fund-total")).toHaveText("Left to invest ¥1,300,000", LIVE);
     await aiko.getByRole("button", { name: "About CommuMate" }).click();
     await expect(aiko.getByText(STARTUPS.find((s) => s.id === "commumate")!.hook)).toBeVisible(); // shown once investing is open
     // The investment brief (2026-12-11): sent only now that guessing is closed and investing is open.
@@ -250,8 +250,15 @@ test("the whole event, end to end", async ({ browser }) => {
     await aiko.getByRole("button", { name: "Close" }).click();
     await addSteps(aiko, "CommuMate", 16); // ¥800,000
     await expect(aiko.getByTestId("amount-commumate")).toHaveText("¥800,000");
-    await expect(aiko.getByTestId("left-to-invest")).toHaveText("Left to invest ¥500,000");
-    await expect(aiko.getByRole("button", { name: "Allocate your whole fund to invest" })).toBeDisabled();
+    await expect(aiko.getByTestId("fund-total")).toHaveText("Left to invest ¥500,000");
+    // Not all placed (2026-12-15): the button looks dim and only explains when pressed.
+    const early = aiko.getByRole("button", { name: "Allocate your whole fund to invest" });
+    await expect(early).toHaveAttribute("aria-disabled", "true");
+    // force: Playwright treats aria-disabled as "not clickable" and would wait
+    // forever; a real tap goes through and gets the note.
+    await early.click({ force: true });
+    await expect(aiko.getByText("Fill the tanks first: ¥500,000 still to place.")).toBeVisible();
+    await expect(aiko.getByRole("dialog", { name: "Term sheet" })).toHaveCount(0);
     await addSteps(aiko, "Folio", 10); // ¥500,000: fully allocated
     await addSteps(aiko, "WEARÉ", 1); // nothing left: the fader can't go up
     await expect(aiko.getByTestId("amount-weare")).toHaveText("¥0");
@@ -274,12 +281,12 @@ test("the whole event, end to end", async ({ browser }) => {
     await expect(team).toHaveAttribute("aria-pressed", "true");
     await shot(aiko, "05b-why");
     await why.getByRole("button", { name: "Done" }).click();
-    await expect(aiko.getByRole("button", { name: "Why did you back them? (1/2)" })).toBeVisible();
+    await expect(why).toHaveCount(0); // only asked right after investing; no header link (2026-12-15)
     await expect(host.getByTestId("reasons-commumate")).toContainText("Team 1", LIVE);
 
     // Kenji sees how many people invested, never per-startup amounts.
     await expect(kenji.getByTestId("investor-count")).toHaveText("1 person has invested", PROGRESS);
-    await expect(kenji.getByTestId("fund-total")).toHaveText("¥1,000,000");
+    await expect(kenji.getByTestId("fund-total")).toHaveText("Left to invest ¥1,000,000");
     await addSteps(kenji, "CommuMate", 5); // ¥250,000
     await addSteps(kenji, "WEARÉ", 15); // ¥750,000
     await kenji.getByRole("button", { name: "Invest", exact: true }).click();
