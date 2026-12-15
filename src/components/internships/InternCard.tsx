@@ -52,8 +52,10 @@ export function InternCard({
       if (inner) inner.style.transform = `rotateX(${a1}deg)`;
       return;
     }
-    const W = card.offsetWidth,
-      H = card.offsetHeight;
+    // its size on screen (on the iPad it can be scaled down to fit)
+    const box = card.getBoundingClientRect();
+    const W = box.width,
+      H = box.height;
     const hw = hand.offsetWidth,
       hh = hand.offsetHeight;
     const gripX = W - hw * 0.6; // fingers and palm over the card's right edge, cuff off screen

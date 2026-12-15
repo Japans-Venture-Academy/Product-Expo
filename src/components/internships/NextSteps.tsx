@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import { INTERNSHIPS } from "@/content/internships";
 import { INTERNSHIP_BOARD_URL, type Archetype } from "@/content/interntype";
 
 import { Digits } from "./General";
@@ -29,10 +28,7 @@ function initials(name: string) {
     .join("");
 }
 
-const booths = INTERNSHIPS.filter((i) => i.booth);
-const boothNames = new Intl.ListFormat("en", { style: "long", type: "conjunction" }).format(booths.map((i) => i.company));
-
-export function BoardPage() {
+export function BoardPage({ type }: { type: Archetype }) {
   return (
     <>
       <p className="ib-c-clear">Stage 1 clear!</p>
@@ -57,18 +53,14 @@ export function BoardPage() {
         </li>
       </ol>
       <h2 className="ib-c-title">Find your internship here!</h2>
-      <p className="ib-c-text">Open internships at startups in Japan, all in one place. Your type is a good place to start looking.</p>
+      <p className="ib-c-text">
+        Real internships at startups in Japan, all on one board. Your best fit as {type.name}: {type.fits.join(" · ")}.
+      </p>
       <BoardLink className="ib-c-start">
         <Icon name="play" className="ib-c-cursor" />
         Browse internships
         <Icon name="out" />
       </BoardLink>
-      <p className="ib-c-fine">jvainternshipboard.com · opens in a new tab</p>
-      {booths.length > 0 && (
-        <p className="ib-c-bonus">
-          <b>Bonus</b> <Digits text={`${boothNames} are hiring. ${booths[0].booth}.`} />
-        </p>
-      )}
     </>
   );
 }
@@ -98,7 +90,7 @@ export function CompanyPage({ type }: { type: Archetype }) {
           </span>
           <div>
             <p className="ib-score-name">You</p>
-            <p className="ib-score-why">Press start. Your name goes here next.</p>
+            <p className="ib-score-why">Your name could be next on this list.</p>
           </div>
         </li>
       </ul>
