@@ -62,6 +62,7 @@ jobs:
             echo "ADMIN_PASSWORD=ci-admin-password"
             echo "MAX_ATTENDEES=200"
             echo "EVENT_CODE=JVA-CI"
+            echo "SITE_OPEN=1"
           } > .env.local
           echo "NEXT_PUBLIC_SUPABASE_URL=$api_url"
 
